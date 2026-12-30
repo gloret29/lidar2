@@ -1,6 +1,7 @@
 #include "imu.h"
 
 #include <Wire.h>
+#include <freertos/semphr.h>
 #include <math.h>
 
 #include "config.h"
@@ -21,7 +22,16 @@ float level_ref_[3] = {0.0f, 0.0f, -1.0f};
 bool has_level_ref_ = false;
 bool shock_flag_ = false;
 
+// Wire protège l'échange I2C mais pas son tampon de lecture, que le panneau
+// web et la tâche moteur se partageraient.
+SemaphoreHandle_t i2c_mutex = nullptr;
+struct I2cLock {
+    I2cLock() { xSemaphoreTake(i2c_mutex, portMAX_DELAY); }
+    ~I2cLock() { xSemaphoreGive(i2c_mutex); }
+};
+
 bool writeReg(uint8_t reg, uint8_t val) {
+    I2cLock lock;
     Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
     Wire.write(val);
@@ -29,6 +39,7 @@ bool writeReg(uint8_t reg, uint8_t val) {
 }
 
 bool readBytes(uint8_t reg, uint8_t *buf, size_t len) {
+    I2cLock lock;
     Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
     if (Wire.endTransmission(false) != 0) return false;
@@ -128,6 +139,7 @@ bool isStableBatch(uint16_t samples, uint32_t period_ms, bool (*abort_fn)()) {
 }  // namespace
 
 bool imuInit() {
+    if (!i2c_mutex) i2c_mutex = xSemaphoreCreateMutex();
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.setClock(400000);
 

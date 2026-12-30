@@ -114,7 +114,11 @@ bool scannerHome(bool (*abort_fn)()) {
     auto step = [&]() {
         if (stop_requested || (abort_fn && abort_fn())) return false;
         pulse();
-        delayMicroseconds(interval);
+        // Attente passive, puis fin précise : le cœur reste disponible.
+        const int64_t fin = esp_timer_get_time() + interval;
+        while (fin - esp_timer_get_time() > 2000) vTaskDelay(1);
+        const int64_t reste = fin - esp_timer_get_time();
+        if (reste > 0) delayMicroseconds(static_cast<uint32_t>(reste));
         return true;
     };
     auto abandon = []() {
@@ -190,6 +194,12 @@ void scannerTick() {
     next_step_us += step_interval_us;
 
     if (now > next_step_us + step_interval_us) next_step_us = now + step_interval_us;
+}
+
+uint32_t scannerUsToNextStep() {
+    if (state != ScanState::Scanning) return 0;
+    const uint64_t now = esp_timer_get_time();
+    return now >= next_step_us ? 0 : static_cast<uint32_t>(next_step_us - now);
 }
 
 void scannerEmergencyStop() {

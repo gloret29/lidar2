@@ -20,6 +20,8 @@
 #include <WiFiUdp.h>
 #include <esp_timer.h>
 
+#include <atomic>
+
 #include "config.h"
 #include "control.h"
 #include "ld19.h"
@@ -44,7 +46,8 @@ uint32_t packet_sequence = 0;
 volatile bool level_to_send = false;
 float level_vec[3] = {0.0f, 0.0f, 0.0f};
 volatile uint16_t lidar_speed_dhz = 0;
-volatile uint16_t pending_flags = 0;
+// Écrit par la tâche moteur (cœur 1), lu et effacé par le réseau (cœur 0).
+std::atomic<uint16_t> pending_flags{0};
 
 volatile bool ota_lock = false;
 
@@ -181,7 +184,7 @@ void networkTask(void*) {
         }
 
         // La fin de scan ne part qu'une fois la file vidée, au besoin seule.
-        uint16_t flags = pending_flags;
+        uint16_t flags = pending_flags.load();
         if (uxQueueMessagesWaiting(point_queue) > 0) flags &= ~PKT_FLAG_SCAN_END;
         if (count == 0 && !(flags & PKT_FLAG_SCAN_END)) continue;
 
@@ -243,6 +246,7 @@ bool runScanSequence() {
         bool estop = false, stop = false;
         pollScanCommands(estop, stop);
         if (estop) {
+            scannerEmergencyStop();
             pending_flags |= PKT_FLAG_SCAN_END;
             return false;
         }
@@ -267,7 +271,11 @@ bool runScanSequence() {
         if (stop) scannerRequestStop();
         if (imuHasLevelRef()) pollScanShock(g_ref);
         scannerTick();
-        taskYIELD();
+        // Entre deux pas, rendre le cœur aux tâches moins prioritaires (LED, suivi).
+        if (scannerUsToNextStep() > 2000)
+            vTaskDelay(1);
+        else
+            taskYIELD();
     }
 
     if (imuHasLevelRef()) {

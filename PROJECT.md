@@ -139,7 +139,7 @@ scanner.
 | Pièces 3D | 6 pièces paramétriques, collisions vérifiées par calcul ; pas encore imprimées |
 | Documentation de construction | Complète |
 | Carte électronique | Conçue et contrôlée sous KiCad ; pas encore fabriquée |
-| Firmware | **0.5.0** — compile ; pas encore essayé sur du matériel |
+| Firmware | **0.5.1** — compile ; pas encore essayé sur du matériel |
 | Station hôte | Protocole, transform, Open3D, simulateur UDP, tests |
 | Calibration | Procédures écrites ; `g_zero` relevable depuis le panneau web |
 

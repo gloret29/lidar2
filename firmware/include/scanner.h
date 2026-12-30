@@ -44,6 +44,9 @@ void scannerTick();
 /// Coupe l'alimentation du moteur et abandonne le mouvement en cours.
 void scannerEmergencyStop();
 
+/// Temps restant avant le prochain pas (0 hors balayage).
+uint32_t scannerUsToNextStep();
+
 /// Lecture StallGuard (0..511 typique). -1 si le driver ne répond pas.
 int16_t scannerSgResult();
 
