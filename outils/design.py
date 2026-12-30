@@ -151,9 +151,12 @@ R('R15', '15k', 'C22809', -12.8, -26, 90, 'TMC_VREF', 'GND', 'moteur')
 C('C26', '100nF', 'C14663', -7.8, -26.9, 180, 'TMC_VREF', 'GND', 'moteur')
 C('C20', '100nF', 'C14663', -6.4, -29.9, 180, 'VIN', 'GND', 'moteur')
 C('C21', '100nF', 'C14663', 2.4, -29.9, 0, 'VIN', 'GND', 'moteur')
+# l'ondulation du moteur (~0,37 A) dépasse ce que C22 supporte seul
+C('C29', '10uF 50V', 'C13585', -9, -33, 270, 'VIN', 'GND', 'moteur', C1206)
+C('C30', '10uF 50V', 'C13585', 4.4, -34, 270, 'VIN', 'GND', 'moteur', C1206)
 R('R16', '0.11R', 'C2934288', -4.6, -34.5, 270, 'BRA', 'GND', 'moteur', 'Resistor_SMD:R_1206_3216Metric')
 R('R17', '0.11R', 'C2934288', 0.8, -34.5, 270, 'BRB', 'GND', 'moteur', 'Resistor_SMD:R_1206_3216Metric')
-P('C22', '100uF 35V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', 'C2836442',
+P('C22', '100uF 35V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', 'C88744',
   8, -28, 90, {'1': 'VIN', '2': 'GND'}, 'moteur')
 R('R18', '10k', 'C25804', 14, -25, 90, '+3V3', 'TMC_EN', 'moteur')
 R('R19', '1k', 'C21190', 4.5, -18.8, 0, 'TMC_TX', 'TMC_RX', 'moteur')

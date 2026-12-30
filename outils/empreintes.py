@@ -27,6 +27,18 @@ for code, p in vus.items():
         f = s.split('~')
         if f[0] == 'PAD':
             ee.setdefault(f[8], []).append(((float(f[2]) - ox) * .254, (float(f[3]) - oy) * .254))
+    # fournisseur qui numérote l'anode 1 : KiCad met toujours la cathode en 1
+    noms = {}
+    for s in r['dataStr']['shape']:
+        if s.startswith('P~'):
+            g = s.split('^^')
+            noms[g[4].split('~')[4]] = g[3].split('~')[4]
+    if p['ref'][0] == 'D':
+        if sorted(noms.values()) != ['A', 'K']:
+            print('%-10s %-24s POLARITÉ INCONNUE  <<<' % (code, p['value']))
+        elif noms['1'] == 'A':
+            ee['1'], ee['2'] = ee['2'], ee['1']
+            print('%-10s %-24s anode en 1 chez le fournisseur : broches échangées' % (code, p['value']))
     lib, n = p['fp'].split(':', 1)
     fp = pcbnew.FootprintLoad('/usr/share/kicad/footprints/' + lib + '.pretty', n)
     ki = {}

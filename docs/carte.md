@@ -21,7 +21,7 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
 | Protection surtension | SMBJ18A (tient 18 V, rail prévu 15 V) | C353379 | 0,04 $ |
 | Fusible réarmable | 1812L200/24GR | C18198341 | 0,07 $ |
 | Résistances de mesure 110 mΩ | FRL1206FR110TS | C2934288 | 0,01 $ |
-| Condensateur 100 µF 35 V | RVT100UF35V67RV0034 | C2836442 | 0,04 $ |
+| Condensateur 100 µF 35 V, 300 mA d'ondulation | 35TZV100M6.3X8 | C88744 | 0,13 $ |
 | Bornier à vis 4 points | DB125-3.5-4P | C2757925 | 0,40 $ |
 | Bornier à vis 3 points | voir BOM | C466971 | — |
 | Connecteur moteur | JST B4B-XH-A | C144395 | 0,05 $ |
@@ -44,6 +44,18 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
 - Condensateurs au plus près des broches ; distances contrôlées par `outils/masse.py`.
 - Démarrage progressif (Q1) : appel de courant calculé de 0,2 à 0,65 A au branchement.
 - La v1.0, en 2 couches, avait une masse insuffisante : ne pas la fabriquer.
+
+## Relecture sur fiches techniques (v1.2)
+- Brochage des puces et valeurs relus dans les fiches : CH224A, AP63205, AP2112K,
+  TMC2209, LSM6DS3TR-C, AO3407A ; broches de l'ESP32 comparées au firmware.
+- **LED D4 à D6** : le fournisseur numérote l'anode 1, KiCad la cathode. Elles
+  auraient été posées à l'envers ; `empreintes.py` détecte maintenant ce cas.
+- **C22** : ondulation estimée à 0,37 A pour 0,13 A admis. Remplacé par un modèle
+  300 mA, avec deux céramiques de 10 µF (C29, C30) en parallèle.
+- Échauffements estimés au-dessus de l'ambiante : TMC2209 +20 °C (0,7 A) à +42 °C
+  (1 A), convertisseur 5 V +29 °C (0,6 A), régulateur 3,3 V +35 °C en moyenne,
+  jusqu'à +83 °C si le Wi-Fi émettait en continu (350 mA).
+- Non vérifié : comportement réel, bruit du 5 V, dialogue avec la batterie.
 
 ## Reste à faire
 1. Vérifier l'aperçu JLCPCB (voir `fabrication/README.md`), commander.

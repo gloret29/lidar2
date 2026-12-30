@@ -58,7 +58,7 @@ SURFACES = [
 ]
 # pastilles à fort courant : plusieurs vias
 PLUSIEURS = {'C3': 3, 'C4': 2, 'C6': 3, 'C7': 3, 'C8': 2, 'C9': 3, 'C11': 2, 'C20': 2, 'C21': 2,
-             'C22': 4, 'C23': 2, 'D1': 3, 'R16': 4, 'R17': 4, 'U2': 2, 'U3': 2, 'U1': 4}
+             'C22': 4, 'C29': 3, 'C30': 3, 'C23': 2, 'D1': 3, 'R16': 4, 'R17': 4, 'U2': 2, 'U3': 2, 'U1': 4}
 FICHIER = Path(__file__).resolve().parent / 'vias.json'
 VIA, PERCAGE, ISO = 0.6, 0.3, 0.16
 

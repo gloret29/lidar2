@@ -2,7 +2,7 @@
 
 | Fichier | À déposer où |
 |---|---|
-| `gerbers-lidar-v1.1.zip` | page « Instant Quote » |
+| `gerbers-lidar-v1.2.zip` | page « Instant Quote » |
 | `BOM-JLCPCB.csv` | étape assemblage, « Add BOM File » |
 | `CPL-JLCPCB.csv` | étape assemblage, « Add CPL File » |
 
@@ -31,9 +31,10 @@ L'aperçu de JLCPCB montre chaque pièce posée. Contrôler :
 6. **J1, J2** : ouverture USB vers l'extérieur. **J3, J5, J7** : entrée des fils
    vers l'extérieur.
 
-Une pièce mal tournée se corrige directement dans l'aperçu. La polarité des
-LED, des diodes et de C22 n'a pas pu être vérifiée automatiquement : ne pas
-sauter ces points.
+Une pièce mal tournée se corrige directement dans l'aperçu. Depuis la v1.2, la
+polarité des LED et des diodes est comparée à la bibliothèque du fournisseur
+(`outils/empreintes.py`) et celle de C22 a été relue à la main ; l'aperçu reste
+le dernier contrôle : ne pas sauter ces points.
 
 Le stock change : si une pièce manque, chercher une équivalente de même valeur
 et de **même boîtier**.

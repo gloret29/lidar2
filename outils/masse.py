@@ -38,7 +38,7 @@ for c, u, n, maxi in [('C4', 'U2', 'VIN', 2.5), ('C3', 'U2', 'VIN', 4), ('C5', '
                       ('C9', 'U3', '+3V3', 3), ('C12', 'U5', '+3V3', 2.5), ('C11', 'U5', '+3V3', 3.5),
                       ('C14', 'U6', '+3V3', 3.5), ('C15', 'U6', '+3V3', 3), ('C16', 'U7', 'CPI', 3), ('C17', 'U7', 'VCP', 3),
                       ('C18', 'U7', '5VOUT', 3), ('C19', 'U7', '+3V3', 3), ('C20', 'U7', 'VIN', 3), ('C21', 'U7', 'VIN', 3),
-                      ('C22', 'U7', 'VIN', 10), ('C1', 'U1', 'VBUS_PD', 3), ('C26', 'U7', 'TMC_VREF', 3.5)]:
+                      ('C22', 'U7', 'VIN', 10), ('C29', 'U7', 'VIN', 8), ('C30', 'U7', 'VIN', 8), ('C1', 'U1', 'VBUS_PD', 3), ('C26', 'U7', 'TMC_VREF', 3.5)]:
     P = lambda r: [p.GetPosition() for p in b.FindFootprintByReference(r).Pads() if p.GetNetname() == n]
     m = min(T(math.hypot(p.x - q.x, p.y - q.y)) for p in P(c) for q in P(u))
     print('  %-3s -> %s %-8s %.1f mm (maxi %s)' % (c, u, n, m, maxi))
