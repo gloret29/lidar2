@@ -52,14 +52,22 @@ P('JP1', '12V', 'Jumper:SolderJumper_2_Open',
   {'1': 'PD_CFG1', '2': 'PD_12V'}, 'alim')
 R('R2', '43k', 'C23172', -26, -12.2, 90, 'PD_12V', 'GND', 'alim')
 P('F1', '2A 24V', 'Device:Polyfuse', 'Fuse:Fuse_1812_4532Metric', 'C18198341', -34, -17, 0,
-  {'1': 'VBUS_PD', '2': 'VIN'}, 'alim')
+  {'1': 'VBUS_PD', '2': 'VIN_RAW'}, 'alim')
 P('D1', 'SMBJ18A', 'Device:D_TVS', 'Diode_SMD:D_SMB', 'C353379', -27, -22, 90,
-  {'1': 'VIN', '2': 'GND'}, 'alim')
+  {'1': 'VIN_RAW', '2': 'GND'}, 'alim')
+# Démarrage progressif : Q1 monte à environ 1 V/ms, soit 0,1 A dans les 110 uF
+# (l'USB-C limite la charge branchée d'un coup à 10 uF).
+P('Q1', 'AO3407A', 'Transistor_FET:Q_PMOS_GSD', 'Package_TO_SOT_SMD:SOT-23', 'C347478', -20, -27.4, 0,
+  {'1': 'GATE', '2': 'VIN_RAW', '3': 'VIN'}, 'alim')
+R('R24', '100k', 'C25803', -24.8, -27.4, 90, 'GATE', 'VIN_RAW', 'alim')
+R('R25', '100k', 'C25803', -23.5, -30.4, 180, 'GATE', 'GND', 'alim')
+C('C27', '1uF 50V', 'C15849', -23, -27.4, 90, 'GATE', 'VIN_RAW', 'alim')
+C('C28', '100nF', 'C14663', -19.5, -30.6, 0, 'GATE', 'VIN', 'alim')
 P('D6', 'PD OK', 'Device:LED', LED, 'C2286', -40, 6.0, 0, {'1': 'PD_PG', '2': 'LED_PD'}, 'alim')
 R('R3', '1k', 'C21190', -36, 6.0, 0, '+3V3', 'LED_PD', 'alim')
 R('R4', '100k', 'C25803', -21, -20, 90, 'VIN', 'VIN_SENSE', 'alim')
 R('R5', '15k', 'C22809', -18.5, -20, 90, 'VIN_SENSE', 'GND', 'alim')
-C('C2', '100nF', 'C14663', -16, -20, 90, 'VIN_SENSE', 'GND', 'alim')
+C('C2', '100nF', 'C14663', 12, 39.2, 0, 'VIN_SENSE', 'GND', 'alim')
 
 # ---------------------------------------------------------------- 5 V et 3,3 V
 P('U2', 'AP63205WU', 'Regulator_Switching:AP63205WU', 'Package_TO_SOT_SMD:TSOT-23-6',
@@ -70,8 +78,8 @@ C('C4', '100nF', 'C14663', -27, -0.7, 0, 'VIN', 'GND', 'reg')
 C('C5', '100nF', 'C14663', -26.8, 4.8, 0, 'BST', 'SW', 'reg')
 P('L1', '4.7uH', 'Device:L', 'Inductor_SMD:L_Sunlord_SWPA6045S', 'C78804', -21.5, 3.5, 0,
   {'1': 'SW', '2': '+5V'}, 'reg')
-C('C6', '22uF', 'C45783', -23.5, -2.5, 90, '+5V', 'GND', 'reg', C0805)
-C('C7', '22uF', 'C45783', -20.8, -2.5, 90, '+5V', 'GND', 'reg', C0805)
+C('C6', '22uF', 'C45783', -23.5, -2.5, 270, '+5V', 'GND', 'reg', C0805)
+C('C7', '22uF', 'C45783', -20.8, -2.5, 270, '+5V', 'GND', 'reg', C0805)
 P('D2', 'SS34', 'Device:D_Schottky', 'Diode_SMD:D_SMA', 'C8678', -23, -8.5, 0,
   {'1': 'SYS5', '2': '+5V'}, 'reg')
 P('D3', 'SS34', 'Device:D_Schottky', 'Diode_SMD:D_SMA', 'C8678', -27, 9.2, 0,
@@ -100,10 +108,10 @@ P('U5', 'ESP32-S3-WROOM-1-N16R8', 'RF_Module:ESP32-S3-WROOM-1', 'RF_Module:ESP32
    '12': 'SDA', '13': 'USB_DM', '14': 'USB_DP', '17': 'SCL', '18': 'IMU_INT',
    '23': 'LED', '27': 'BOOT', '31': 'IO38', '32': 'IO39', '36': 'RXD0', '37': 'TXD0',
    '38': 'ENDSTOP', '39': 'VIN_SENSE', '40': 'GND', '41': 'GND'}, 'mcu')
-C('C11', '22uF', 'C45783', -12, 39, 0, '+3V3', 'GND', 'mcu', C0805)
-C('C12', '100nF', 'C14663', -12, 36.8, 0, '+3V3', 'GND', 'mcu')
-R('R9', '10k', 'C25804', -12, 34.4, 0, '+3V3', 'ESP_EN', 'mcu')
-C('C13', '1uF', 'C15849', -12, 32.2, 0, 'ESP_EN', 'GND', 'mcu')
+C('C11', '22uF', 'C45783', -12, 41.0, 180, '+3V3', 'GND', 'mcu', C0805)
+C('C12', '100nF', 'C14663', -11.4, 39.1, 180, '+3V3', 'GND', 'mcu')
+R('R9', '10k', 'C25804', -12, 37.4, 0, '+3V3', 'ESP_EN', 'mcu')
+C('C13', '1uF', 'C15849', -12, 35.6, 180, 'ESP_EN', 'GND', 'mcu')
 P('SW1', 'RESET', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A', 'C318884',
   18, 34, 0, {'1': 'ESP_EN', '2': 'GND'}, 'mcu')
 P('SW2', 'BOOT', 'Switch:SW_Push', 'Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A', 'C318884',
@@ -133,20 +141,21 @@ P('U7', 'TMC2209-LA', 'Driver_Motor:TMC2209-LA',
    '15': '+3V3', '16': 'STEP', '17': 'TMC_VREF', '18': 'GND', '19': 'DIR', '20': 'GND',
    '21': 'MOT_A2', '22': 'VIN', '23': 'BRA', '24': 'MOT_A1', '26': 'MOT_B1', '27': 'BRB',
    '28': 'VIN', '29': 'GND'}, 'moteur')
-C('C16', '22nF 50V', 'C21122', 4, -27.6, 90, 'CPI', 'CPO', 'moteur')
-C('C17', '100nF', 'C14663', 6.2, -27.6, 90, 'VCP', 'VIN', 'moteur')
-C('C18', '4.7uF', 'C19666', 1.8, -21.6, 0, '5VOUT', 'GND', 'moteur')
-C('C19', '100nF', 'C14663', -8, -27.5, 90, '+3V3', 'GND', 'moteur')
+C('C16', '22nF 50V', 'C21122', 2.3, -26.75, 270, 'CPI', 'CPO', 'moteur')
+C('C17', '100nF', 'C14663', 2.7, -24.4, 0, 'VCP', 'VIN', 'moteur')
+C('C18', '4.7uF', 'C19666', 0.4, -22.5, 0, '5VOUT', 'GND', 'moteur')
+C('C19', '100nF', 'C14663', -6.6, -24.7, 180, '+3V3', 'GND', 'moteur')
 # 3,3 V x 15/(4,7+15) = 2,5 V : pleine échelle, quel que soit le firmware
 R('R14', '4.7k', 'C23162', -10.5, -26, 90, '+3V3', 'TMC_VREF', 'moteur')
 R('R15', '15k', 'C22809', -12.8, -26, 90, 'TMC_VREF', 'GND', 'moteur')
-C('C20', '100nF', 'C14663', -6.7, -31.3, 90, 'VIN', 'GND', 'moteur')
-C('C21', '100nF', 'C14663', 3.1, -31.6, 90, 'VIN', 'GND', 'moteur')
+C('C26', '100nF', 'C14663', -7.8, -26.9, 180, 'TMC_VREF', 'GND', 'moteur')
+C('C20', '100nF', 'C14663', -6.4, -29.9, 180, 'VIN', 'GND', 'moteur')
+C('C21', '100nF', 'C14663', 2.4, -29.9, 0, 'VIN', 'GND', 'moteur')
 R('R16', '0.11R', 'C2934288', -4.6, -34.5, 270, 'BRA', 'GND', 'moteur', 'Resistor_SMD:R_1206_3216Metric')
 R('R17', '0.11R', 'C2934288', 0.8, -34.5, 270, 'BRB', 'GND', 'moteur', 'Resistor_SMD:R_1206_3216Metric')
 P('C22', '100uF 35V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', 'C2836442',
-  14, -28, 90, {'1': 'VIN', '2': 'GND'}, 'moteur')
-R('R18', '10k', 'C25804', 8, -23.5, 90, '+3V3', 'TMC_EN', 'moteur')
+  8, -28, 90, {'1': 'VIN', '2': 'GND'}, 'moteur')
+R('R18', '10k', 'C25804', 14, -25, 90, '+3V3', 'TMC_EN', 'moteur')
 R('R19', '1k', 'C21190', 4.5, -18.8, 0, 'TMC_TX', 'TMC_RX', 'moteur')
 
 MOT = {'1': 'MOT_A1', '2': 'MOT_A2', '3': 'MOT_B1', '4': 'MOT_B2'}

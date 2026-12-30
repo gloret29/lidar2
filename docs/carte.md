@@ -27,6 +27,7 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
 | Connecteur moteur | JST B4B-XH-A | C144395 | 0,05 $ |
 | Connecteur LiDAR | ZH1.5 4 points | C2845552 | 0,05 $ |
 | Connecteur fin de course | JST B3B-XH-A | C144394 | 0,05 $ |
+| Transistor de démarrage progressif | AO3407A | C347478 | 0,04 $ |
 | Boutons | TS-1187A | C318884 | 0,02 $ |
 
 ## Choix de conception
@@ -36,6 +37,13 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
 - Entrée fin de course : remplace le homing StallGuard, peu fiable à 1,7 tr/min.
 - Sortie DIAG du driver reliée à une broche, non utilisée.
 - Condensateur sur l'alimentation moteur, fusible, protection contre les surtensions.
+
+## Masse et découplage (v1.1)
+- 4 couches : pistes / plan de masse plein / plan 3,3 V plein / pistes.
+- Un via au ras de chaque pastille de masse et de 3,3 V, plusieurs pour la puissance.
+- Condensateurs au plus près des broches ; distances contrôlées par `outils/masse.py`.
+- Démarrage progressif (Q1) : appel de courant calculé de 0,2 à 0,65 A au branchement.
+- La v1.0, en 2 couches, avait une masse insuffisante : ne pas la fabriquer.
 
 ## Reste à faire
 1. Vérifier l'aperçu JLCPCB (voir `fabrication/README.md`), commander.

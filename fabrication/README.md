@@ -2,13 +2,14 @@
 
 | Fichier | À déposer où |
 |---|---|
-| `gerbers-lidar-v1.0.zip` | page « Instant Quote » |
+| `gerbers-lidar-v1.1.zip` | page « Instant Quote » |
 | `BOM-JLCPCB.csv` | étape assemblage, « Add BOM File » |
 | `CPL-JLCPCB.csv` | étape assemblage, « Add CPL File » |
 
 ## Réglages
 
-- 2 couches, 96 × 96 mm, épaisseur 1,6 mm, cuivre 1 oz, couleur au choix.
+- **4 couches**, 96 × 96 mm, épaisseur 1,6 mm, cuivre 1 oz dehors et 0,5 oz dedans, couleur au choix.
+- Ordre des couches, si demandé : F.Cu, In1.Cu (masse), In2.Cu (3,3 V), B.Cu.
 - Vias « Tented ». Le reste par défaut.
 - **PCB Assembly** activé, type **Standard**, face **Top**.
 - Les borniers et connecteurs traversants sont soudés à la main par JLCPCB,
@@ -23,7 +24,7 @@ J9 (extension) et JP1 (pont 12 V) ne figurent pas dans la commande : c'est voulu
 L'aperçu de JLCPCB montre chaque pièce posée. Contrôler :
 
 1. **U5** (ESP32) : antenne vers le bord de la carte.
-2. **U1, U2, U3, U4, U6, U7** : point de la broche 1 en face du repère imprimé.
+2. **U1, U2, U3, U4, U6, U7, Q1** : point de la broche 1 en face du repère imprimé.
 3. **D1, D2, D3** : trait de cathode du côté du trait imprimé.
 4. **D4, D5, D6** : cathode du côté de la broche 1 (trait imprimé).
 5. **C22** : le « + » en face du « + » imprimé.

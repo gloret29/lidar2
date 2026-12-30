@@ -57,6 +57,9 @@ if ecarts:
     raise SystemExit('écarts schéma / description : %s' % ecarts[:10])
 
 board = pcbnew.BOARD()
+board.SetCopperLayerCount(4)
+board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
+board.SetLayerType(pcbnew.In2_Cu, pcbnew.LT_POWER)
 nets = {}
 for name in sorted(set(pads_net.values())):
     nets[name] = pcbnew.NETINFO_ITEM(board, name)
@@ -146,14 +149,14 @@ texte('ETAT', 18.2, 6, 0.8)
 texte('3V3', 18.8, 3, 0.8)
 texte('GND 3V3 TX RX 38 39', 34.6, 20.6, 0.8, 90)
 texte('Scanner 3D LiDAR', 0, 19.2, 1.3)
-texte('carte v1.0', -19.5, -13.5, 0.9)
+texte('carte v1.1', -19.5, -13.5, 0.9)
 
 # ---- marge de routage : ni piste ni via à moins de 0,4 mm des bords
 def interdit(points, nom):
     z = pcbnew.ZONE(board)
     z.SetIsRuleArea(True)
     z.SetZoneName(nom)
-    z.SetLayerSet(pcbnew.LSET.AllCuMask(2))
+    z.SetLayerSet(pcbnew.LSET.AllCuMask(4))
     z.SetDoNotAllowTracks(True)
     z.SetDoNotAllowVias(True)
     z.SetDoNotAllowPads(False)
@@ -181,7 +184,19 @@ for ref in ('U1', 'U2', 'U6', 'U7', 'J1', 'J2'):
         if pad.GetNetname() == 'GND' and pad.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
             pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 
+# ---- antenne de l'ESP32 : aucune couche de cuivre, plans intérieurs compris
+for src in board.FindFootprintByReference('U5').Zones():
+    o = src.Outline().Outline(0)
+    interdit([(pcbnew.ToMM(o.CPoint(i).x) - 100, 100 - pcbnew.ToMM(o.CPoint(i).y))
+              for i in range(o.PointCount())], 'antenne')
+    board.Zones()[-1].SetDoNotAllowCopperPour(True)
+
+# ---- plans intérieurs pleins : masse (In1), 3,3 V (In2)
+for couche, n in [(pcbnew.In1_Cu, 'GND'), (pcbnew.In2_Cu, '+3V3')]:
+    amorces.zone(board, couche, n, [(-49, -49), (49, -49), (49, 49), (-49, 49)], 'plan ' + n)
+
 amorces.poser(board)
+amorces.vias_plans(board)
 pcbnew.SaveBoard(str(CARTE / 'lidar.kicad_pcb'), board)
 
 
@@ -194,7 +209,7 @@ def classe(nom, piste, via, percage, prio):
             'microvia_diameter': 0.3, 'microvia_drill': 0.1, 'diff_pair_via_gap': 0.25}
 
 
-PUISSANCE = ['VBUS_PD', 'VIN', 'SW', '+5V', 'SYS5', 'VBUS_PROG']
+PUISSANCE = ['VBUS_PD', 'VIN_RAW', 'VIN', 'SW', '+5V', 'SYS5', 'VBUS_PROG']
 MOTEURS = ['MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BRA', 'BRB']
 pro = json.loads((CARTE / 'lidar.kicad_pro').read_text())
 pro['net_settings'] = {

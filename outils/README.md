@@ -5,7 +5,8 @@ Le reste en découle.
 
 ```bash
 ./tout.sh             # schéma, carte, routage, contrôles
-python3 fab.py        # fichiers JLCPCB (refuse s'il reste une erreur)
+python3 masse.py      # vias de masse, découplage, plans (ce que le DRC ignore)
+python3 fab.py        # fichiers JLCPCB (refuse s'il reste une erreur DRC ou de masse)
 python3 empreintes.py # compare les empreintes à celles du fournisseur
 ```
 

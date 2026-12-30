@@ -1,6 +1,6 @@
 # Carte électronique et branchements
 
-Toute l'électronique tient sur une carte de 96 × 96 mm, fabriquée et assemblée
+Toute l'électronique tient sur une carte de 96 × 96 mm à 4 couches, fabriquée et assemblée
 par JLCPCB (sources dans [`../carte/`](../carte/), commande dans
 [`../fabrication/`](../fabrication/)). Il ne reste à brancher que la batterie,
 le moteur, le LiDAR et le fin de course.
@@ -44,10 +44,12 @@ l'aveugle. La borne 3V ne sert qu'à un éventuel capteur actif.
 ## Alimentation
 
 ```
-USB-C ALIM ─ CH224A (demande 15 V) ─ fusible 2 A ─ protection 18 V ─┬─ TMC2209 ─ moteur
-                                                                   └─ AP63205 5 V ─┬─ LiDAR
-                                              USB-C PROG 5 V ─ diode ─┬─ diode ────┘
-                                                                      └─ AP2112K 3,3 V ─ ESP32, IMU
+USB-C ALIM ─ CH224A (demande 15 V) ─ fusible 2 A ─ protection 18 V ─ démarrage progressif
+   ├─ TMC2209 ─ moteur
+   └─ AP63205, 5 V
+        ├─ LiDAR
+        └─ diode ─┐
+USB-C PROG ─ diode ─┴─ AP2112K, 3,3 V ─ ESP32, capteur d'inclinaison
 ```
 
 - La carte demande **15 V**. Souder le pont **JP1** pour demander **12 V**, si

@@ -302,6 +302,10 @@
       },
       {
         "netclass": "Puissance",
+        "pattern": "VIN_RAW"
+      },
+      {
+        "netclass": "Puissance",
         "pattern": "VIN"
       },
       {

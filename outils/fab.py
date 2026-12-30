@@ -11,15 +11,17 @@ subprocess.run(['kicad-cli', 'pcb', 'drc', '--severity-error', '--schematic-pari
                 '-o', str(rapport), str(PCB)], check=True, capture_output=True)
 d = json.loads(rapport.read_text())
 defauts = d['violations'] + d['unconnected_items'] + d['schematic_parity']
+if subprocess.run([sys.executable, str(R / 'outils' / 'masse.py')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+    sys.exit('refus : contrôle de la masse en échec (masse.py)')
 if defauts:
     sys.exit('refus : %d erreurs sur la carte (%s)' % (len(defauts), {x['type'] for x in defauts}))
 
 g = Path(tempfile.mkdtemp())
 run = lambda *a: subprocess.run(['kicad-cli', 'pcb', 'export', *a], check=True, capture_output=True)
-run('gerbers', '-l', 'F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts',
+run('gerbers', '-l', 'F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts',
     '--subtract-soldermask', '-o', str(g) + '/', str(PCB))
 run('drill', '--format', 'excellon', '--excellon-separate-th', '-o', str(g) + '/', str(PCB))
-with zipfile.ZipFile(OUT / 'gerbers-lidar-v1.0.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(OUT / 'gerbers-lidar-v1.1.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(g.iterdir()):
         z.write(f, f.name)
 shutil.rmtree(g)
