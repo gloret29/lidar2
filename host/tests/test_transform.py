@@ -157,20 +157,35 @@ class TestLeverArm:
 
 
 class TestLevelling:
+    """Carte sous le plateau : à niveau, l'IMU lit (0, 0, -1)."""
+
+    def test_identity_without_measurement(self):
+        assert np.allclose(Calibration().level_matrix, np.eye(3))
+
     def test_identity_when_already_level(self):
-        calib = Calibration(g_zero=(0.0, 0.0, -1.0))
+        calib = Calibration(g_scan=(0.0, 0.0, -1.0))
         assert np.allclose(calib.level_matrix, np.eye(3))
 
     def test_tilt_is_corrected(self):
         """Une base penchée de 5 deg est redressée."""
-        tilt = np.radians(5.0)
-        g = (np.sin(tilt), 0.0, -np.cos(tilt))
-        calib = Calibration(g_zero=g)
-        corrected = calib.level_matrix @ np.array(g)
-        assert corrected == pytest.approx([0, 0, -1], abs=1e-9)
+        t = np.radians(5.0)
+        calib = Calibration(g_scan=(np.sin(t), 0.0, -np.cos(t)))
+        up_in_base = np.array([np.sin(t), 0.0, np.cos(t)])
+        assert calib.level_matrix @ up_in_base == pytest.approx([0, 0, 1], abs=1e-9)
+
+    def test_sensor_bias_is_cancelled(self):
+        """Le même écart base à niveau et pendant le scan ne change rien."""
+        g = (0.03, -0.02, -0.999)
+        assert np.allclose(Calibration(g_zero=g, g_scan=g).level_matrix, np.eye(3))
+
+    def test_set_gravity_refreshes_matrix(self):
+        calib = Calibration()
+        assert np.allclose(calib.level_matrix, np.eye(3))
+        calib.set_gravity((0.1, 0.0, -0.995))
+        assert not np.allclose(calib.level_matrix, np.eye(3))
 
     def test_levelling_preserves_distances(self):
-        calib = Calibration(g_zero=(0.1, 0.05, -0.99))
+        calib = Calibration(g_scan=(0.1, 0.05, -0.99))
         pts = polar_to_cartesian(
             np.full(50, 2.0), np.linspace(0, 359, 50),
             np.linspace(0, 180, 50), calib,

@@ -23,7 +23,7 @@
 #include "config.h"
 #include "control.h"
 #include "ld19.h"
-#include "mpu6050.h"
+#include "imu.h"
 #include "ota.h"
 #include "protocol.h"
 #include "scanner.h"
@@ -41,6 +41,8 @@ TaskHandle_t lidar_task_handle = nullptr;
 TaskHandle_t network_task_handle = nullptr;
 
 uint32_t packet_sequence = 0;
+volatile bool level_to_send = false;
+float level_vec[3] = {0.0f, 0.0f, 0.0f};
 volatile uint16_t lidar_speed_dhz = 0;
 volatile uint16_t pending_flags = 0;
 
@@ -65,10 +67,10 @@ bool imuAbortRequested() {
 }
 
 bool pollScanShock(const float g_ref[3]) {
-    if (!mpu6050Ready()) return false;
-    if (!mpu6050DetectShock(g_ref)) return false;
+    if (!imuReady()) return false;
+    if (!imuDetectShock(g_ref)) return false;
     pending_flags |= PKT_FLAG_SHOCK_DETECTED;
-    mpu6050SetShockFlag(true);
+    imuSetShockFlag(true);
     Serial.println("[main] choc détecté — scan suspect");
     return true;
 }
@@ -92,6 +94,10 @@ void lidarTask(void*) {
             lidar_speed_dhz = static_cast<uint16_t>(frame.speed_dps / 36);
             statusSetLidarStats(g_parser.framesOk(), g_parser.framesBad(),
                                 lidar_speed_dhz);
+            ld19SpeedControl(frame.speed_dps / 360.0f);
+            // Hors balayage, rien ne part : psi ne décrirait pas le scan.
+            if (scannerState() != ScanState::Scanning) continue;
+
             const uint64_t now = esp_timer_get_time();
             const int32_t psi = scannerPsiMdeg();
 
@@ -112,6 +118,29 @@ void lidarTask(void*) {
         statusSetQueueDepth(uxQueueMessagesWaiting(point_queue));
         vTaskDelay(1);
     }
+}
+
+// Les points sont déjà en place derrière l'en-tête ; `extra` sert aux paquets
+// sans point.
+void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_start,
+                int32_t psi_end, uint16_t flags, const void* extra, size_t extra_len) {
+    PacketHeader h{};
+    h.magic = PACKET_MAGIC;
+    h.version = PROTOCOL_VERSION;
+    h.flags = flags;
+    h.sequence = packet_sequence++;
+    h.point_count = count;
+    h.lidar_speed_dhz = lidar_speed_dhz;
+    h.t_start_us = t_start;
+    h.psi_start_mdeg = psi_start;
+    h.psi_end_mdeg = psi_end;
+    memcpy(buffer, &h, sizeof(h));
+    if (extra_len) memcpy(buffer + sizeof(h), extra, extra_len);
+
+    udp.beginPacket(net_settings.udp_host.c_str(), UDP_PORT);
+    udp.write(buffer, sizeof(h) + count * sizeof(RawPoint) + extra_len);
+    udp.endPacket();
+    statusSetPackets(packet_sequence);
 }
 
 void networkTask(void*) {
@@ -141,25 +170,23 @@ void networkTask(void*) {
             count++;
         }
 
-        if (count == 0 || WiFi.status() != WL_CONNECTED) continue;
+        if (WiFi.status() != WL_CONNECTED) continue;
 
-        PacketHeader h{};
-        h.magic = PACKET_MAGIC;
-        h.version = PROTOCOL_VERSION;
-        h.flags = pending_flags;
-        h.sequence = packet_sequence++;
-        h.point_count = count;
-        h.lidar_speed_dhz = lidar_speed_dhz;
-        h.t_start_us = t_start;
-        h.psi_start_mdeg = psi_start;
-        h.psi_end_mdeg = psi_end;
-        pending_flags = 0;
-        memcpy(buffer, &h, sizeof(h));
+        // Vecteur gravité du scan : paquet sans point, suivi de 3 floats.
+        if (level_to_send) {
+            // Tampon séparé : des points attendent peut-être déjà dans `buffer`.
+            uint8_t level_buf[sizeof(PacketHeader) + sizeof(level_vec)];
+            sendPacket(level_buf, 0, 0, 0, 0, PKT_FLAG_LEVEL_VALID, level_vec, sizeof(level_vec));
+            level_to_send = false;
+        }
 
-        udp.beginPacket(net_settings.udp_host.c_str(), UDP_PORT);
-        udp.write(buffer, sizeof(PacketHeader) + count * sizeof(RawPoint));
-        udp.endPacket();
-        statusSetPackets(packet_sequence);
+        // La fin de scan ne part qu'une fois la file vidée, au besoin seule.
+        uint16_t flags = pending_flags;
+        if (uxQueueMessagesWaiting(point_queue) > 0) flags &= ~PKT_FLAG_SCAN_END;
+        if (count == 0 && !(flags & PKT_FLAG_SCAN_END)) continue;
+
+        sendPacket(buffer, count, t_start, psi_start, psi_end, flags, nullptr, 0);
+        pending_flags &= ~flags;
     }
 }
 
@@ -171,24 +198,25 @@ bool runScanSequence() {
 
     scannerEnable();
     pending_flags |= PKT_FLAG_SCAN_START;
-    mpu6050SetShockFlag(false);
+    imuSetShockFlag(false);
 
     float g_ref[3] = {0.0f, 0.0f, -1.0f};
-    if (mpu6050Ready()) {
+    if (imuReady()) {
         scannerSetState(ScanState::Levelling);
-        if (!mpu6050MeasureLevel(g_ref, imuAbortRequested)) {
+        if (!imuMeasureLevel(g_ref, imuAbortRequested)) {
             Serial.println("[main] nivellement IMU échoué");
             pending_flags |= PKT_FLAG_SCAN_END;
             scannerSetState(ScanState::Fault);
             return false;
         }
-        pending_flags |= PKT_FLAG_LEVEL_VALID;
-        mpu6050StoreLevelRef(g_ref);
+        memcpy(level_vec, g_ref, sizeof(level_vec));
+        level_to_send = true;
+        imuStoreLevelRef(g_ref);
     } else {
         Serial.println("[main] IMU absent — nivellement ignoré");
     }
 
-    if (!scannerHome()) {
+    if (!scannerHome(imuAbortRequested)) {
         Serial.println("[main] homing échoué");
         pending_flags |= PKT_FLAG_SCAN_END;
         return false;
@@ -223,12 +251,11 @@ bool runScanSequence() {
             pending_flags |= PKT_FLAG_SCAN_END;
             return false;
         }
-        if (mpu6050HasLevelRef()) pollScanShock(g_ref);
+        if (imuHasLevelRef()) pollScanShock(g_ref);
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 
     scannerStartSweep();
-    uint32_t last_shock_ms = millis();
     while (scannerState() == ScanState::Scanning) {
         bool estop = false, stop = false;
         pollScanCommands(estop, stop);
@@ -238,15 +265,12 @@ bool runScanSequence() {
             return false;
         }
         if (stop) scannerRequestStop();
-        if (mpu6050HasLevelRef() && millis() - last_shock_ms >= 100) {
-            last_shock_ms = millis();
-            pollScanShock(g_ref);
-        }
+        if (imuHasLevelRef()) pollScanShock(g_ref);
         scannerTick();
         taskYIELD();
     }
 
-    if (mpu6050HasLevelRef()) {
+    if (imuHasLevelRef()) {
         Serial.println("[main] contrôle IMU post-balayage");
         const uint32_t t0 = millis();
         while (millis() - t0 < 2000) {
@@ -258,7 +282,7 @@ bool runScanSequence() {
                 pending_flags |= PKT_FLAG_SCAN_END;
                 return false;
             }
-            vTaskDelay(pdMS_TO_TICKS(50));
+            vTaskDelay(pdMS_TO_TICKS(5));
         }
     }
 
@@ -288,7 +312,7 @@ void motionTask(void*) {
                 break;
             case ScanCommand::Rehome:
                 scannerEnable();
-                if (scannerHome()) scannerSetState(ScanState::Idle);
+                if (scannerHome(imuAbortRequested)) scannerSetState(ScanState::Idle);
                 break;
             case ScanCommand::Stop:
                 scannerRequestStop();
@@ -302,6 +326,7 @@ void motionTask(void*) {
 
 bool otaIsBusy() {
     switch (scannerState()) {
+        case ScanState::Levelling:
         case ScanState::Homing:
         case ScanState::Spinup:
         case ScanState::Scanning:
@@ -335,12 +360,12 @@ void setup() {
 
     settingsLoad();
 
+    Serial1.setRxBufferSize(4096);  // avant begin(), sinon ignoré
     Serial1.begin(LIDAR_BAUD, SERIAL_8N1, LIDAR_RX_PIN, -1);
-    Serial1.setRxBufferSize(4096);
 
     scannerInit();
     settingsApplyHardware();
-    mpu6050Init();
+    imuInit();
 
     wifiCheckResetButton();
     if (!wifiSetup(net_settings)) {
@@ -371,6 +396,9 @@ void setup() {
 
 void loop() {
     static uint32_t last = 0;
+    // LED : allumée pendant un balayage.
+    pinMode(STATUS_LED_PIN, OUTPUT);
+    digitalWrite(STATUS_LED_PIN, scannerState() == ScanState::Scanning ? HIGH : LOW);
     if (millis() - last > 2000) {
         last = millis();
         const DeviceStatus d = statusSnapshot();

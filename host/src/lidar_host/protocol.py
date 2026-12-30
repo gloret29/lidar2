@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from lidar_host import HEADER_SIZE, PACKET_MAGIC, POINT_SIZE, PROTOCOL_VERSION
+from lidar_host import (FLAG_LEVEL_VALID, HEADER_SIZE, PACKET_MAGIC, POINT_SIZE,
+                        PROTOCOL_VERSION)
 
 _HEADER = struct.Struct("<IHHIHHQii")
 assert _HEADER.size == HEADER_SIZE
@@ -27,6 +28,7 @@ class Packet:
     theta_deg: np.ndarray   # (N,) élévation
     intensity: np.ndarray   # (N,) uint8
     dt_us: np.ndarray       # (N,) décalage depuis t_start
+    gravity: tuple[float, float, float] | None = None  # paquet de nivellement
 
     def __len__(self) -> int:
         return int(self.rho_m.shape[0])
@@ -71,6 +73,11 @@ def parse_packet(data: bytes) -> Packet | None:
         offset=HEADER_SIZE,
     )
 
+    # Paquet de nivellement : aucun point, puis le vecteur gravité (repère IMU).
+    gravity = None
+    if count == 0 and flags & FLAG_LEVEL_VALID and len(data) >= HEADER_SIZE + 12:
+        gravity = struct.unpack_from("<3f", data, HEADER_SIZE)
+
     return Packet(
         sequence=sequence,
         flags=flags,
@@ -82,4 +89,5 @@ def parse_packet(data: bytes) -> Packet | None:
         theta_deg=raw["theta_cdeg"].astype(np.float64) / 100.0,
         intensity=raw["intensity"].copy(),
         dt_us=raw["dt_us"].astype(np.float64),
+        gravity=gravity,
     )

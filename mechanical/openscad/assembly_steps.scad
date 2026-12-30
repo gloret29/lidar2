@@ -12,7 +12,9 @@ include <lib.scad>
 use <base_plate.scad>
 use <bearing_tower.scad>
 use <lidar_cradle.scad>
-use <electronics_box.scad>
+use <enclosure.scad>
+use <motor_mount.scad>
+use <spacer.scad>
 
 step = 1;   // surchargé en ligne de commande : -D step=N
 
@@ -82,12 +84,11 @@ module step02() {
             color("#4a90d9") base_plate();
 }
 
-// Étape 3 — moteur vissé sous le plateau
+// Étape 3 — moteur vissé à son support, puis support vissé au plateau
 module step03() {
-    rotate([180, 0, 0]) {
-        translate([0, 0, -plate_t]) color("#4a90d9") base_plate();
-        translate([0, 0, -plate_t - nema_len]) ghost_nema17();
-    }
+    translate([0, 0, -plate_t]) color("#4a90d9") base_plate();
+    ghost_nema17();
+    color("#c9a227") motor_mount();
 }
 
 // Étape 4 — roulements dans la colonne (seule)
@@ -101,6 +102,7 @@ module step04() {
 module step05() {
     translate([0, 0, -plate_t]) color("#4a90d9") base_plate();
     ghost_nema17();
+    color("#c9a227") motor_mount();
     translate([0, 0, 52]) ghost_coupler();
 }
 
@@ -146,7 +148,8 @@ module step09() {
 
 // Étape 10 — boîtier électronique
 module step10() {
-    color("#9b6bc4") electronics_box();
+    translate([0, 0, -plate_t]) color("#4a90d9") base_plate();
+    color("#9b6bc4") enclosure();
 }
 
 // Étape 11 — câble LiDAR + assemblage complet
@@ -161,9 +164,8 @@ module step11() {
         ghost_lidar();
     }
     ghost_lidar_cable();
-    translate([0, 0, -plate_t - box_iz / 2 - 8])
-        rotate([0, 0, 45])
-            color("#9b6bc4") electronics_box();
+    translate([0, 0, bearing_hi_z + bearing_w]) spacer();
+    color("#9b6bc4") enclosure();
 }
 
 module dispatch() {

@@ -98,3 +98,10 @@ def test_full_packet():
     assert len(pkt) == 120
     assert pkt.rho_m[-1] == pytest.approx(1.119)
     assert np.all(pkt.theta_deg < 360.0)
+
+
+def test_level_packet_carries_gravity():
+    data = build_packet([], flags=0x0004) + struct.pack("<3f", 0.1, -0.2, -0.97)
+    pkt = parse_packet(data)
+    assert len(pkt) == 0
+    assert pkt.gravity == pytest.approx((0.1, -0.2, -0.97), abs=1e-6)

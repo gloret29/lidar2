@@ -1,0 +1,50 @@
+"""Compare chaque empreinte KiCad à celle de la pièce LCSC (bibliothèque EasyEDA/JLCPCB).
+
+Donne la rotation et le décalage à appliquer au fichier de placement, et
+l'écart restant : une valeur élevée signale une empreinte incompatible.
+"""
+import json, math, sys, urllib.request
+from pathlib import Path
+import pcbnew
+from design import PARTS
+
+SORTIE = Path(__file__).resolve().parent / 'rotations.json'
+vus, res = {}, {}
+for p in PARTS:
+    if p['lcsc']:
+        vus.setdefault(p['lcsc'], p)
+for code, p in vus.items():
+    req = urllib.request.Request('https://easyeda.com/api/products/%s/components?version=6.4.19.5' % code,
+                                 headers={'User-Agent': 'generic-client'})
+    try:
+        r = json.load(urllib.request.urlopen(req, timeout=30))['result']
+        ds = r['packageDetail']['dataStr']
+    except Exception as e:
+        print('%-10s %-24s pas d’empreinte (%s)' % (code, p['value'], type(e).__name__)); continue
+    ox, oy = float(ds['head']['x']), float(ds['head']['y'])
+    ee = {}
+    for s in ds['shape']:
+        f = s.split('~')
+        if f[0] == 'PAD':
+            ee.setdefault(f[8], []).append(((float(f[2]) - ox) * .254, (float(f[3]) - oy) * .254))
+    lib, n = p['fp'].split(':', 1)
+    fp = pcbnew.FootprintLoad('/usr/share/kicad/footprints/' + lib + '.pretty', n)
+    ki = {}
+    for q in fp.Pads():
+        ki.setdefault(q.GetNumber(), []).append((pcbnew.ToMM(q.GetPosition().x), pcbnew.ToMM(q.GetPosition().y)))
+    com = [k for k in ki if k and len(ki[k]) == 1 and len(ee.get(k, [])) == 1]
+    best = None
+    for a in (0, 90, 180, 270):
+        c, s = round(math.cos(math.radians(a))), round(math.sin(math.radians(a)))
+        # rotation antihoraire à l'écran (y vers le bas)
+        pts = [((ee[k][0][0] * c + ee[k][0][1] * s, -ee[k][0][0] * s + ee[k][0][1] * c), ki[k][0]) for k in com]
+        if not pts: break
+        dx = sum(b[0] - e[0] for e, b in pts) / len(pts); dy = sum(b[1] - e[1] for e, b in pts) / len(pts)
+        err = max(math.hypot(b[0] - e[0] - dx, b[1] - e[1] - dy) for e, b in pts)
+        if best is None or err < best[1] - 1e-3: best = (a, err, dx, dy)
+    if best is None:
+        print('%-10s %-24s broches non comparables ki=%s ee=%s' % (code, p['value'], sorted(ki)[:8], sorted(ee)[:8])); continue
+    res[code] = {'rot': best[0], 'dx': round(best[2], 3), 'dy': round(best[3], 3), 'err': round(best[1], 3)}
+    print('%-10s %-24s rot %3d  décalage %6.2f %6.2f  écart max %.2f mm  (%d/%d broches) %s' % (
+        code, p['value'], best[0], best[2], best[3], best[1], len(com), len(ki), '  <<<' if best[1] > .3 else ''))
+SORTIE.write_text(json.dumps(res, indent=1))

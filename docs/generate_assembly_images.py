@@ -17,14 +17,14 @@ OPENSCAD = "openscad"
 MECH_STEPS = [
     ("01", "Préparation tige Ø8 × 115 mm", 0, 12, 820, 280, "d8dce0"),
     ("02", "Insert trépied 1/4\"-20", 35, 28, 760, 620, "4a90d9"),
-    ("03", "NEMA 17 sous le plateau", 35, 22, 760, 620, "4a90d9"),
+    ("03", "Moteur, support et plateau", 35, 22, 760, 620, "4a90d9"),
     ("04", "Deux roulements 608ZZ", 35, 18, 760, 700, "5aa469"),
     ("05", "Accouplement 5→8 mm", 35, 20, 760, 680, "5aa469"),
     ("06", "Colonne sur le plateau", 38, 16, 760, 780, "5aa469"),
     ("07", "Tige + accouplement serré", 38, 14, 760, 820, "5aa469"),
     ("08", "LD19 sur le berceau", 40, 18, 760, 620, "e8a33d"),
     ("09", "Berceau sur la tige", 38, 12, 700, 900, "6f7c8a"),
-    ("10", "Boîtier électronique", 35, 28, 760, 560, "9b6bc4"),
+    ("10", "Boîtier sous le plateau", 35, 28, 760, 560, "9b6bc4"),
     ("11", "Câble LiDAR en hélice", 38, 12, 700, 900, "6f7c8a"),
 ]
 
@@ -58,7 +58,7 @@ def step12_svg() -> str:
     cards = [
         ("12a", "Sans moteur", "LD19 + Wi-Fi", "Moniteur série : trames LD19\nPortail LiDAR-Scanner-Setup"),
         ("12b", "300 mA", "Rotation ±10°", "StealthChop quasi silencieux\nPas de vibration"),
-        ("12c", "Homing", "StallGuard", "Ajuster SGTHRS (~80)\n10 essais répétables"),
+        ("12c", "Homing", "Fin de course", "Clic, recul de 2°\n10 essais répétables"),
         ("12d", "700 mA", "Scan 180°", "Balayage complet\nVérifier nuage UDP"),
     ]
     x0 = 30

@@ -1,4 +1,4 @@
-#include "mpu6050.h"
+#include "imu.h"
 
 #include <Wire.h>
 #include <math.h>
@@ -7,16 +7,14 @@
 
 namespace {
 
-constexpr uint8_t kRegSmplrtDiv = 0x19;
-constexpr uint8_t kRegConfig = 0x1A;
-constexpr uint8_t kRegAccelConfig = 0x1C;
-constexpr uint8_t kRegAccelXoutH = 0x3B;
-constexpr uint8_t kRegPwrMgmt1 = 0x6B;
-constexpr uint8_t kRegWhoAmI = 0x75;
-constexpr uint8_t kWhoAmIExpected = 0x68;
+constexpr uint8_t kRegWhoAmI = 0x0F;
+constexpr uint8_t kRegCtrl1Xl = 0x10;
+constexpr uint8_t kRegCtrl3C = 0x12;
+constexpr uint8_t kRegOutXlXl = 0x28;
+constexpr uint8_t kWhoAmIExpected = 0x6A;  // LSM6DS3TR-C
 
-// ±2 g : 16 384 LSB/g
-constexpr float kLsbPerG = 16384.0f;
+// ±2 g : 0,061 mg/LSB
+constexpr float kLsbPerG = 16393.0f;
 
 bool ready_ = false;
 float level_ref_[3] = {0.0f, 0.0f, -1.0f};
@@ -24,17 +22,17 @@ bool has_level_ref_ = false;
 bool shock_flag_ = false;
 
 bool writeReg(uint8_t reg, uint8_t val) {
-    Wire.beginTransmission(MPU6050_ADDR);
+    Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
     Wire.write(val);
     return Wire.endTransmission() == 0;
 }
 
 bool readBytes(uint8_t reg, uint8_t *buf, size_t len) {
-    Wire.beginTransmission(MPU6050_ADDR);
+    Wire.beginTransmission(IMU_ADDR);
     Wire.write(reg);
     if (Wire.endTransmission(false) != 0) return false;
-    if (Wire.requestFrom(static_cast<uint8_t>(MPU6050_ADDR), len) != len)
+    if (Wire.requestFrom(static_cast<uint8_t>(IMU_ADDR), len) != len)
         return false;
     for (size_t i = 0; i < len; i++) buf[i] = Wire.read();
     return true;
@@ -42,10 +40,11 @@ bool readBytes(uint8_t reg, uint8_t *buf, size_t len) {
 
 bool readRaw(int16_t &ax, int16_t &ay, int16_t &az) {
     uint8_t buf[6];
-    if (!readBytes(kRegAccelXoutH, buf, 6)) return false;
-    ax = static_cast<int16_t>((buf[0] << 8) | buf[1]);
-    ay = static_cast<int16_t>((buf[2] << 8) | buf[3]);
-    az = static_cast<int16_t>((buf[4] << 8) | buf[5]);
+    if (!readBytes(kRegOutXlXl, buf, 6)) return false;
+    // LSM6DS3 : octet de poids faible en premier
+    ax = static_cast<int16_t>((buf[1] << 8) | buf[0]);
+    ay = static_cast<int16_t>((buf[3] << 8) | buf[2]);
+    az = static_cast<int16_t>((buf[5] << 8) | buf[4]);
     return true;
 }
 
@@ -90,8 +89,8 @@ bool readAvg(float g[3], uint16_t samples, uint32_t period_ms,
 }
 
 bool isStableBatch(uint16_t samples, uint32_t period_ms, bool (*abort_fn)()) {
-    float buf[MPU6050_STABLE_CHECK_SAMPLES][3];
-    if (samples > MPU6050_STABLE_CHECK_SAMPLES) samples = MPU6050_STABLE_CHECK_SAMPLES;
+    float buf[IMU_STABLE_CHECK_SAMPLES][3];
+    if (samples > IMU_STABLE_CHECK_SAMPLES) samples = IMU_STABLE_CHECK_SAMPLES;
 
     float mean[3] = {0.0f, 0.0f, 0.0f};
     for (uint16_t i = 0; i < samples; i++) {
@@ -123,60 +122,57 @@ bool isStableBatch(uint16_t samples, uint32_t period_ms, bool (*abort_fn)()) {
         if (dev > max_dev) max_dev = dev;
     }
 
-    return max_dev <= MPU6050_STABLE_MAX_DEV_G;
+    return max_dev <= IMU_STABLE_MAX_DEV_G;
 }
 
 }  // namespace
 
-bool mpu6050Init() {
+bool imuInit() {
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.setClock(400000);
 
     uint8_t who = 0;
     if (!readBytes(kRegWhoAmI, &who, 1) || who != kWhoAmIExpected) {
-        Serial.printf("[mpu6050] absent ou inattendu (WHO_AM_I=0x%02X)\n", who);
+        Serial.printf("[imu] absent ou inattendu (WHO_AM_I=0x%02X)\n", who);
         ready_ = false;
         return false;
     }
 
-    if (!writeReg(kRegPwrMgmt1, 0x00)) return false;
-    delay(10);
-    // DLPF ≈ 44 Hz accel ; SMPLRT_DIV=9 → 100 Hz
-    if (!writeReg(kRegConfig, 0x03)) return false;
-    if (!writeReg(kRegSmplrtDiv, 9)) return false;
-    if (!writeReg(kRegAccelConfig, 0x00)) return false;
+    // BDU + incrément d'adresse, puis accéléromètre 104 Hz, ±2 g
+    if (!writeReg(kRegCtrl3C, 0x44)) return false;
+    if (!writeReg(kRegCtrl1Xl, 0x40)) return false;
     delay(50);
 
     ready_ = true;
-    Serial.println("[mpu6050] initialisé (±2 g, 100 Hz)");
+    Serial.println("[imu] initialisé (±2 g, 104 Hz)");
     return true;
 }
 
-bool mpu6050Ready() { return ready_; }
+bool imuReady() { return ready_; }
 
-bool mpu6050MeasureLevel(float g[3], bool (*abort_fn)()) {
+bool imuMeasureLevel(float g[3], bool (*abort_fn)()) {
     if (!ready_) return false;
 
-    Serial.println("[mpu6050] nivellement : immobilité requise");
+    Serial.println("[imu] nivellement : immobilité requise");
 
-    if (!isStableBatch(MPU6050_STABLE_CHECK_SAMPLES, 1000 / MPU6050_SAMPLE_HZ,
+    if (!isStableBatch(IMU_STABLE_CHECK_SAMPLES, 1000 / IMU_SAMPLE_HZ,
                        abort_fn)) {
-        Serial.println("[mpu6050] base instable avant nivellement");
+        Serial.println("[imu] base instable avant nivellement");
         return false;
     }
 
-    const uint32_t period_ms = 1000 / MPU6050_SAMPLE_HZ;
+    const uint32_t period_ms = 1000 / IMU_SAMPLE_HZ;
     double sx = 0.0, sy = 0.0, sz = 0.0;
 
-    for (uint16_t i = 0; i < MPU6050_LEVEL_SAMPLES; i++) {
+    for (uint16_t i = 0; i < IMU_LEVEL_SAMPLES; i++) {
         if (abort_fn && abort_fn()) {
-            Serial.println("[mpu6050] nivellement interrompu");
+            Serial.println("[imu] nivellement interrompu");
             return false;
         }
 
         int16_t ax, ay, az;
         if (!readRaw(ax, ay, az)) {
-            Serial.println("[mpu6050] lecture I2C échouée");
+            Serial.println("[imu] lecture I2C échouée");
             return false;
         }
 
@@ -184,31 +180,31 @@ bool mpu6050MeasureLevel(float g[3], bool (*abort_fn)()) {
         sy += ay / kLsbPerG;
         sz += az / kLsbPerG;
 
-        if ((i + 1) % MPU6050_SAMPLE_HZ == 0) {
-            Serial.printf("[mpu6050] nivellement %u/%u s\n",
-                          (i + 1) / MPU6050_SAMPLE_HZ,
-                          MPU6050_LEVEL_SAMPLES / MPU6050_SAMPLE_HZ);
+        if ((i + 1) % IMU_SAMPLE_HZ == 0) {
+            Serial.printf("[imu] nivellement %u/%u s\n",
+                          (i + 1) / IMU_SAMPLE_HZ,
+                          IMU_LEVEL_SAMPLES / IMU_SAMPLE_HZ);
         }
 
-        if (i + 1 < MPU6050_LEVEL_SAMPLES) delay(period_ms);
+        if (i + 1 < IMU_LEVEL_SAMPLES) delay(period_ms);
     }
 
-    g[0] = static_cast<float>(sx / MPU6050_LEVEL_SAMPLES);
-    g[1] = static_cast<float>(sy / MPU6050_LEVEL_SAMPLES);
-    g[2] = static_cast<float>(sz / MPU6050_LEVEL_SAMPLES);
+    g[0] = static_cast<float>(sx / IMU_LEVEL_SAMPLES);
+    g[1] = static_cast<float>(sy / IMU_LEVEL_SAMPLES);
+    g[2] = static_cast<float>(sz / IMU_LEVEL_SAMPLES);
 
     const float mag = vectorNorm(g);
     if (mag < 0.90f || mag > 1.10f) {
-        Serial.printf("[mpu6050] |g|=%.3f g hors plage\n", mag);
+        Serial.printf("[imu] |g|=%.3f g hors plage\n", mag);
         return false;
     }
 
     normalize(g);
-    Serial.printf("[mpu6050] g=(%.4f, %.4f, %.4f)\n", g[0], g[1], g[2]);
+    Serial.printf("[imu] g=(%.4f, %.4f, %.4f)\n", g[0], g[1], g[2]);
     return true;
 }
 
-float mpu6050TiltDeg(const float ref[3], const float cur[3]) {
+float imuTiltDeg(const float ref[3], const float cur[3]) {
     float a[3] = {ref[0], ref[1], ref[2]};
     float b[3] = {cur[0], cur[1], cur[2]};
     normalize(a);
@@ -219,36 +215,50 @@ float mpu6050TiltDeg(const float ref[3], const float cur[3]) {
     return acosf(dot) * 57.2957795f;
 }
 
-bool mpu6050DetectShock(const float ref[3]) {
-    if (!ready_) return false;
+// Non bloquant : un échantillon toutes les 5 ms, verdict tous les 10.
+// Le moteur n'est donc jamais retardé de plus d'une lecture I2C.
+bool imuDetectShock(const float ref[3]) {
+    static float sum[3] = {0.0f, 0.0f, 0.0f};
+    static uint8_t n = 0;
+    static uint32_t last_ms = 0;
 
-    float cur[3];
-    if (!mpu6050ReadGravity(cur)) return false;
+    if (!ready_ || millis() - last_ms < 5) return false;
+    last_ms = millis();
 
-    return mpu6050TiltDeg(ref, cur) > MPU6050_SHOCK_DEG;
+    int16_t ax, ay, az;
+    if (!readRaw(ax, ay, az)) return false;
+    float g[3];
+    rawToG(ax, ay, az, g);
+    for (int i = 0; i < 3; i++) sum[i] += g[i];
+    if (++n < 10) return false;
+
+    const float cur[3] = {sum[0] / n, sum[1] / n, sum[2] / n};
+    sum[0] = sum[1] = sum[2] = 0.0f;
+    n = 0;
+    return imuTiltDeg(ref, cur) > IMU_SHOCK_DEG;
 }
 
-bool mpu6050ReadGravity(float g[3]) {
+bool imuReadGravity(float g[3]) {
     if (!ready_) return false;
     if (!readAvg(g, 10, 5, nullptr)) return false;
     return true;
 }
 
-void mpu6050StoreLevelRef(const float g[3]) {
+void imuStoreLevelRef(const float g[3]) {
     level_ref_[0] = g[0];
     level_ref_[1] = g[1];
     level_ref_[2] = g[2];
     has_level_ref_ = true;
 }
 
-bool mpu6050HasLevelRef() { return has_level_ref_; }
+bool imuHasLevelRef() { return has_level_ref_; }
 
-void mpu6050GetLevelRef(float g[3]) {
+void imuGetLevelRef(float g[3]) {
     g[0] = level_ref_[0];
     g[1] = level_ref_[1];
     g[2] = level_ref_[2];
 }
 
-void mpu6050SetShockFlag(bool v) { shock_flag_ = v; }
+void imuSetShockFlag(bool v) { shock_flag_ = v; }
 
-bool mpu6050ShockFlag() { return shock_flag_; }
+bool imuShockFlag() { return shock_flag_; }

@@ -100,7 +100,7 @@ Voir [web.md](web.md) pour la commande, les diagnostics et les réglages.
 
 ```
   1. Nivellement IMU        10 s   moyennage de la gravité
-  2. Homing StallGuard       5 s   zéro d'azimut absolu
+  2. Homing sur fin de course       5 s   zéro d'azimut absolu
   3. Stabilisation STL-19P   3 s   montée en vitesse
   4. Balayage 0 → fin °  45-180 s  selon vitesse / amplitude
   5. Contrôle de choc        2 s   relecture de l'IMU
@@ -212,7 +212,7 @@ des dizaines de millions de points — pour 15 000 à 50 000 €.
 | Balayage bruyant | StealthChop non actif | Vérifier la liaison UART du TMC2209 |
 | Pastille Entraînement Ko | TMC2209 absent ou EN relâché | Câblage UART GPIO 7/15 ; rehomer après estop |
 | Pastille Entraînement Alerte | TMC OK, homing jamais fait | **Rehomer** depuis le panneau |
-| MPU6050 Ko | I2C absent (GPIO 8/9) | Vérifier alim 3,3 V et adresse 0x68 |
+| LSM6DS3 Ko | I2C absent (GPIO 8/9) | Vérifier alim 3,3 V et adresse 0x6A |
 
 ## 7. Entretien
 

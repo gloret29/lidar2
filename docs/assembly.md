@@ -9,7 +9,7 @@ nomenclature [`bom.md`](bom.md) complète.
 Illustrations dans [`assembly/`](assembly/) — régénérables via
 [`generate_assembly_images.py`](generate_assembly_images.py).
 
-> Les pièces **imprimées** sont en couleur (bleu, vert, orange, violet) ; les
+> Les pièces **imprimées** sont en couleur (bleu, vert, jaune, orange, violet) ; les
 > volumes **gris, rouge ou ambre** représentent les composants achetés (moteur,
 > roulements, tige, accouplement, LiDAR, câble).
 
@@ -40,44 +40,30 @@ le bossage est encore accessible de partout.
 Contrôle : visser une vis 1/4"-20 à la main, elle doit entrer d'équerre et sans
 point dur.
 
-## Étape 3 — Moteur sur le plateau
+## Étape 3 — Moteur sur son support
 
-![Étape 3 — NEMA 17 vissé sous le plateau](assembly/step-03.png)
+![Étape 3 — moteur et support sur le plateau](assembly/step-03.png)
 
-1. Poser le plateau **à l'envers** sur l'établi.
-2. Présenter le NEMA 17, arbre vers le haut, bossage de centrage engagé dans
-   son dégagement.
-3. Orienter la sortie de câble vers le repère gravé (azimut 0°, côté
-   passe-câble).
-4. Visser **par le dessous** : vis à travers le plateau et la bride du moteur,
-   **écrou M3** côté moteur (les 17HS4401 courants ont des **trous traversants**,
-   pas de taraudage — les vis fournies avec le moteur conviennent).
-5. Serrer en croix, sans forcer.
+1. Poser à chaud les inserts M3 : 3 dans les pieds de `motor_mount`, 4 dans les
+   entretoises du plateau, 4 dans le dessous du plateau.
+2. Visser le support sur la **face avant** du moteur, 4 vis M3×8 à tête fraisée.
+3. Poser l'ensemble sur le plateau, connecteur du moteur côté 0° (repère gravé),
+   et visser les 3 pieds par le dessous (M3×8, têtes noyées).
 
-Contrôle : l'arbre doit tourner librement, sans point dur, et le moteur ne doit
-pas basculer.
+Contrôle : l'arbre tourne librement et aucune tête de vis ne dépasse dessous.
 
 ## Étape 4 — Roulements dans la colonne
 
 ![Étape 4 — deux 608ZZ dans la colonne](assembly/step-04.png)
 
-Les deux roulements s'insèrent **par le haut**.
+1. Retourner la colonne et pousser le premier 608ZZ **par le dessous**, dans la
+   gorge, jusqu'à son épaulement.
+2. Remettre la colonne à l'endroit et insérer le second **par le dessus**,
+   jusqu'à son épaulement.
+3. Toujours appuyer sur la bague extérieure, avec un tube de Ø ≈ 21 mm.
 
-1. Poser la colonne verticalement, bride en bas.
-2. Engager le premier 608ZZ dans le col. Il traverse librement le dégagement
-   Ø23,5 puis rencontre son logement à z 82.
-3. Le pousser **d'équerre** jusqu'à ce qu'il porte sur l'épaulement. Utiliser
-   un tube ou une douille de Ø ≈ 21 mm ; ne jamais appuyer sur la bague
-   intérieure.
-4. Insérer le second 608ZZ, qui s'arrête dans son logement à z 122.
-
-Contrôle : les deux roulements doivent être bien perpendiculaires à l'axe. Une
-tige Ø8 passée à travers les deux doit coulisser librement, sans point dur —
-c'est le test décisif de la coaxialité.
-
-> Si la tige coince, les roulements ne sont pas d'équerre. Les ressortir et
-> recommencer : ce défaut se traduirait par un point dur à chaque tour et par
-> des pas perdus.
+Contrôle : la tige Ø8 passe dans les deux roulements sans point dur. Sinon,
+ressortir les roulements et recommencer.
 
 ## Étape 5 — Accouplement
 
@@ -131,36 +117,31 @@ résistance de détente : c'est normal.
    (fente **16 mm** ouverte en bas, à travers la platine).
 4. Visser les **3 M2,5** dans les oreilles (latérales + haute, loin du câble).
 5. Centrer le plan optique sur la hauteur cible, puis serrer.
-6. Passer le câble par le trou central de la platine.
+6. Passer le câble par la fente de la platine.
 
-## Étape 9 — Berceau sur la tige
+## Étape 9 — Fin de course, entretoise et berceau
 
 ![Étape 9 — tête tournante sur la tige](assembly/step-09.png)
 
-1. Enfiler le moyeu du berceau sur la tige, jusqu'à ce qu'il porte sur la bague
-   intérieure du roulement supérieur.
-2. Orienter le secteur de butée en regard du contrefort de la colonne.
-3. Serrer la vis M3×25 du collier, progressivement.
+1. Visser le microrupteur (2 vis M2×10) sur la console de la colonne, poussoir
+   vers la zone de rotation. Souder deux fils sur **C** et **NC**.
+2. Enfiler l'entretoise de 11 mm : elle doit porter sur la bague **intérieure**
+   du roulement haut.
+3. Enfiler le berceau jusqu'à l'entretoise, puis serrer la vis M3×25.
 
-Contrôle : la tête complète doit tourner d'un bloc, sans jeu entre le berceau
-et la tige. En butée, le secteur doit rencontrer franchement le contrefort.
+Contrôle : à la main, le volet du berceau actionne le microrupteur (clic) **avant**
+de toucher la butée, et la tête tourne ensuite librement sur plus de 180°.
 
-## Étape 10 — Électronique
+## Étape 10 — Carte et boîtier
 
-![Étape 10 — boîtier électronique](assembly/step-10.png)
+![Étape 10 — boîtier sous le plateau](assembly/step-10.png)
 
-Câbler **hors tension**, en suivant [`wiring.md`](wiring.md).
-
-1. Disposer les modules dans le boîtier : ESP32-S3 côté USB, TMC2209 avec son
-   dissipateur, buck et trigger PD à l'opposé.
-2. Fixer par vis autotaraudeuses dans les bossages, ou par rilsan.
-3. Coller le MPU6050 **à plat au fond**, face parallèle au plateau.
-4. Souder la résistance de 1 kΩ sur la ligne TX vers **PDN** (pas USART).
-   Ne pas câbler DIAG : le homing passe par l'UART.
-5. Mesurer les tensions du trigger PD (12 V) et du buck (5 V) **avant** de les
-   relier aux consommateurs.
-6. Fermer le couvercle, 4 vis M3×8.
-7. Sangler le boîtier sur la colonne centrale du trépied par rilsan.
+1. Descendre les câbles du moteur, du LiDAR et du fin de course par les deux
+   lumières du plateau.
+2. Visser la carte sous le plateau, **composants vers le bas**, prises USB-C à
+   l'opposé du repère d'azimut (4 vis M3×6).
+3. Brancher selon [`wiring.md`](wiring.md), **hors tension**.
+4. Fermer le boîtier (4 vis M3×16) après la première mise sous tension.
 
 ## Étape 11 — Câble du LiDAR
 
@@ -184,8 +165,9 @@ Dans cet ordre, sans jamais brûler d'étape.
 **12b — Moteur à faible courant.** Régler 300 mA, faire tourner de 10° dans les
 deux sens. Écouter : le balayage doit être quasi silencieux en StealthChop.
 
-**12c — Prise de référence.** Lancer le homing StallGuard. Ajuster `SGTHRS`
-jusqu'à une détection franche et répétable sur dix essais.
+**12c — Prise de référence.** Lancer **Rehomer** : la tête part lentement vers le
+microrupteur, s'arrête au clic et recule de 2°. Si elle force, couper
+l'alimentation et vérifier le câblage du fin de course.
 
 **12d — Scan complet.** Passer à 700 mA et lancer un balayage de 180°.
 

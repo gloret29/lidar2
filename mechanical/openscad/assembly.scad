@@ -13,6 +13,9 @@ include <lib.scad>
 use <base_plate.scad>
 use <bearing_tower.scad>
 use <lidar_cradle.scad>
+use <motor_mount.scad>
+use <spacer.scad>
+use <enclosure.scad>
 
 show_ghost = true;   // pièces du commerce
 show_plane = true;   // plan de balayage du LiDAR
@@ -63,6 +66,18 @@ module assembly() {
 
     // colonne
     color("#5aa469") bearing_tower();
+
+    color("#c9a227") motor_mount();
+    color("#dddddd") translate([0, 0, bearing_hi_z + bearing_w]) spacer();
+    color("#666a70") enclosure();
+    color("#1b7f3a")
+        translate([0, 0, -plate_t - pcb_standoff - pcb_t])
+            difference() {
+                linear_extrude(pcb_t)
+                    polygon([[26, 48], [48, 26], [48, -26], [26, -48],
+                             [-26, -48], [-48, -26], [-48, 26], [-26, 48]]);
+                translate([0, 0, -1]) cylinder(d = pcb_hole_d, h = 4);
+            }
 
     if (show_ghost) {
         ghost_nema17();

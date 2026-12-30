@@ -22,8 +22,9 @@ PARTS=(
     "base_plate:4a90d9:35:26"
     "bearing_tower:5aa469:35:16"
     "lidar_cradle:e8a33d:40:18"
-    "electronics_box:9b6bc4:35:30"
-    "electronics_lid:9b6bc4:35:30"
+    "motor_mount:c9a227:35:24"
+    "spacer:c0392b:35:24"
+    "enclosure:9b6bc4:35:30"
 )
 
 for entry in "${PARTS[@]}"; do

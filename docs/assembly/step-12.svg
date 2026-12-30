@@ -29,8 +29,8 @@
 <path d="M400,190 L420,190" class="arrow"/>
 <rect x="420" y="50" width="175" height="320" rx="8" class="box"/>
 <text x="432" y="78" class="label">12c — Homing</text>
-<text x="432" y="98" class="small">StallGuard</text>
-<text x="432" y="130" class="small">Ajuster SGTHRS (~80)</text>
+<text x="432" y="98" class="small">Fin de course</text>
+<text x="432" y="130" class="small">Clic, recul de 2°</text>
 <text x="432" y="148" class="small">10 essais répétables</text>
 <path d="M595,190 L615,190" class="arrow"/>
 <rect x="615" y="50" width="175" height="320" rx="8" class="box"/>

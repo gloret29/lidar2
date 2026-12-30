@@ -32,7 +32,7 @@ une courbure d'autant plus marquée que la surface est proche.
 
 ## 2. Zéro d'azimut
 
-Le contact StallGuard définit le zéro mécanique, qui ne coïncide pas avec le
+Le fin de course définit le zéro mécanique, qui ne coïncide pas avec le
 zéro souhaité pour le repère.
 
 1. Lancer un homing.
@@ -43,7 +43,7 @@ zéro souhaité pour le repère.
 5. Reporter l'écart dans `psi_offset`.
 
 Répétabilité attendue : mieux que 0,5° sur dix homings. Au-delà, revoir
-`SGTHRS` ou la rigidité du contrefort.
+la fixation du microrupteur.
 
 ## 3. Pas par degré
 
@@ -62,7 +62,7 @@ courant.
 
 ## 4. Nivellement par l'IMU
 
-Le MPU6050 est solidaire de la base fixe. Il ne mesure qu'une chose, mais il la
+Le capteur d'inclinaison (LSM6DS3) est soudé sur la carte, vissée sous le plateau. Il ne mesure qu'une chose, mais il la
 mesure bien : la direction de la gravité au repos.
 
 Séquence, exécutée automatiquement au début de chaque scan :
@@ -71,24 +71,25 @@ Séquence, exécutée automatiquement au début de chaque scan :
 2. Acquérir 1 000 échantillons d'accéléromètre à 100 Hz (10 s).
 3. Moyenner pour obtenir $\mathbf{g} = (g_x, g_y, g_z)$.
 4. En déduire tangage et roulis de la base.
-5. Construire $R_{\text{level}}$ et la stocker dans l'en-tête du scan.
+5. L'envoyer à la station hôte, qui en déduit $R_{\text{level}}$.
 
 Le moyennage sur 10 s réduit le bruit d'un facteur $\sqrt{1000} \approx 32$ :
 d'environ 1° instantané à mieux que 0,05°. C'est précisément le régime où un
 capteur bon marché devient exploitable.
 
-**Étalonnage du montage.** L'IMU n'est jamais collée parfaitement d'équerre.
+**Étalonnage du montage.** La carte n'est jamais parfaitement parallèle au plateau.
 Une fois pour toutes :
 
 1. Mettre le plateau de base rigoureusement de niveau (niveau à bulle de
    précision posé dessus, croisé à 90°).
-2. Ouvrir le panneau web : section **Matériel** → **MPU6050** doit être **OK**.
+2. Ouvrir le panneau web : section **Matériel** → **IMU** doit être **OK**.
 3. Relever le triplet affiché `g=(gx, gy, gz)` (ou les champs JSON
    `imu_gx`, `imu_gy`, `imu_gz` via `/api/status`).
 4. Reporter ces valeurs dans `host/calibration.json` sous la clé `g_zero`.
 
 Toute mesure ultérieure s'exprime relativement à `g_zero`, ce qui élimine
-l'erreur de collage.
+l'erreur de montage. Composants vers le bas, la valeur attendue est proche de
+`(0, 0, -1)` : un signe opposé indique une carte montée à l'envers.
 
 **Détection de choc.** Pendant le scan, l'IMU est relue périodiquement. Si
 $\mathbf{g}$ dérive de plus de 0,3°, le trépied a bougé : le scan est marqué

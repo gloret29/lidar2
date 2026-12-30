@@ -61,36 +61,10 @@ le PC fait le XYZ.*
 
 Ouvrir [bom.md](bom.md) et cocher, section par section :
 
-**A — Déjà commandé**
-
-- [ ] A1 STL-19P (FHL-LD19P)
-- [ ] A2 ESP32-S3 DevKitC-1 **N16R8**
-- [ ] A3 Driver TMC2209
-- [ ] A4 Moteur NEMA 17 **pas à pas 4 fils** (pas de BLDC brushless)
-- [ ] A5 MPU6050
-- [ ] A6 Roulements 608ZZ (×2 min.)
-- [ ] A7 Insert laiton 1/4"-20 UNC **× 10 × 8 mm**
-- [ ] A8 Trigger USB-C PD
-- [ ] A9 Buck 12 V → 5 V 3 A
-- [ ] A10 Power bank USB-C PD
-
-**B — À acquérir**
-
-- [ ] B1 Tige Ø8 (≥ 120 mm, à recouper à 115 mm)
-- [ ] B2 Accouplement flexible 5 → 8 mm
-- [ ] B3–B7 Visserie M3 / M2,5 (voir [bom.md](bom.md))
-- [ ] B8 Colliers rilsan
-- [ ] B9 Fil silicone AWG24–26
-- [ ] B10 Niveau à bulle (optionnel)
-
-**C — Pièces imprimées** (réalisées à l’[étape 3](#étape-3--impression-3d), pas à acheter)
-
-- [ ] C0 `test_fits` (coupon — en premier)
-- [ ] C1 `base_plate`
-- [ ] C2 `bearing_tower`
-- [ ] C3 `lidar_cradle`
-- [ ] C4 `electronics_box`
-- [ ] C5 `electronics_lid`
+- [ ] A — carte électronique assemblée (JLCPCB)
+- [ ] B — LiDAR, moteur, power bank, microrupteur, câbles
+- [ ] C — roulements, tige, accouplement, inserts, visserie
+- [ ] D — pièces imprimées (étape 3)
 
 **D — Outillage**
 
@@ -180,7 +154,9 @@ Ordre recommandé :
 | 1 | `base_plate` | Imprimée **retournée** |
 | 2 | `bearing_tower` | 5 périmètres, 40 % — pièce critique |
 | 3 | `lidar_cradle` | Imprimée **couchée** |
-| 4 | `electronics_box` + `electronics_lid` | |
+| 4 | `motor_mount` | Imprimé **retourné** |
+| 5 | `spacer` | Debout |
+| 6 | `enclosure` | Fond sur le lit |
 
 Environ 9 h / 220 g PETG au total.
 
@@ -199,13 +175,13 @@ Suivre **strictement** l’ordre du guide de montage. Résumé :
 |---|---|---|
 | 1 | Recouper la tige à **115 mm**, ébavurer | Longueur exacte |
 | 2 | Pose à chaud de l’insert 1/4"-20 dans le plateau | Vis trépied d’équerre |
-| 3 | NEMA 17 sous le plateau (4× M3 + écrou M3) | Arbre libre, moteur stable |
-| 4 | Deux 608ZZ dans la colonne (par le haut) | Portage sur épaulements |
-| 5 | Colonne sur plateau (4× M3×20) | Bride à plat, pas de jeu |
-| 6 | Accouplement flexible 5→8 | Vis serrées, pas de contrainte |
-| 7 | Tige dans les roulements + accouplement | Tourne libre, sans frottement |
-| 8 | Berceau + STL-19P sur la tige | Plan optique vertical, 3× M2,5, serrage M3 |
-| 9 | Boîtier électronique (sans fermer le couvercle) | Sanglage trépied plus tard |
+| 3 | Moteur vissé au support, support vissé au plateau | Arbre libre |
+| 4 | Roulement bas **par le dessous**, roulement haut par le dessus | Appui sur les épaulements |
+| 5 | Accouplement, puis colonne sur plateau (4× M3×20) | Bride à plat |
+| 6 | Microrupteur sur la colonne | Clic franc |
+| 7 | Tige, puis entretoise de 11 mm | Tourne sans frottement |
+| 8 | Berceau + LiDAR sur la tige | Volet côté microrupteur |
+| 9 | Carte sous le plateau, puis boîtier | Prises USB en face des ouvertures |
 
 **Contrôle final mécanique.**
 
@@ -216,48 +192,10 @@ Suivre **strictement** l’ordre du guide de montage. Résumé :
 
 ---
 
-## Étape 5 — Câblage et alimentation
+## Étape 5 — Branchements
 
-Fiche et **plans SVG** : [wiring.md](wiring.md)
-([ensemble](wiring/01_ensemble.svg),
-[alimentation](wiring/02_alimentation.svg),
-[signaux](wiring/03_signaux.svg),
-[brochage](wiring/04_brochage.svg)).
-
-### 5.1 Alimentation (hors ESP32 d’abord)
-
-1. Power bank → trigger USB-C PD réglé sur **12 V**.  
-2. 12 V → entrée TMC2209 (VM) **et** entrée du buck.  
-3. Buck réglé / vérifié à **5,0 V** à vide.  
-4. Mesurer au multimètre **avant** de brancher ESP32 / LD19.
-
-**Contrôle.** 12 V ±5 % sur le rail moteur ; 5,0 V ±0,1 V sur le rail logique.
-
-### 5.2 Signaux
-
-Suivre le tableau de [wiring.md](wiring.md) (GPIO S3) :
-
-| Fonction | Broches typiques |
-|---|---|
-| LD19 UART RX + PWM | GPIO 18, 17 |
-| TMC STEP / DIR / EN | GPIO 4, 5, 6 |
-| TMC UART | GPIO 7, 15 → **PDN** (pas USART) ; pas de DIAG |
-| MPU6050 I2C | GPIO 8, 9 |
-| Wi‑Fi reset | BOOT (GPIO 0) |
-
-Rappels :
-
-- MPU6050 en **3,3 V**, pas 5 V  
-- Résistance 1 kΩ sur la ligne UART TMC si le module le demande  
-- Ne **jamais** utiliser GPIO 33–37 sur le N16R8 (PSRAM)
-
-### 5.3 Courant TMC2209 (Vref)
-
-Régler le potentiomètre selon [wiring.md](wiring.md) pour viser ~700 mA RMS
-en scan (formule / table du doc). StealthChop via UART sera peaufiné au flash.
-
-**Contrôle.** Multimètre sur Vref ; driver froid à l’arrêt ; pas d’odeur de
-brûlé au premier essai moteur.
+Suivre [wiring.md](wiring.md) : ordre des fils, puis première mise sous tension
+en quatre temps, le moteur en dernier.
 
 ---
 
@@ -330,7 +268,7 @@ Sur le panneau, sans lancer de long scan :
 - [ ] **Matériel** : Wi‑Fi OK ; LiDAR / entraînement / IMU cohérents avec le câblage réel
 - [ ] Diagnostics : état `idle`, heap raisonnable, RSSI visible
 - [ ] Réglages : valeurs par défaut présentes
-- [ ] Bouton **Rehomer** : pastille Entraînement → OK (ajuster StallGuard si échec)
+- [ ] Bouton **Rehomer** : pastille Entraînement → OK (sinon, vérifier le microrupteur et son câble)
 - [ ] **Arrêt d'urgence** : moteur coupé, Entraînement → Ko (EN relâché)
 - [ ] **Redémarrer** : l'ESP revient en ~10 s, page joignable
 
@@ -347,7 +285,7 @@ Fiches : [operation.md](operation.md), [open3d.md](open3d.md).
 
 - Pièce peu meublée, **volets fermés**, miroirs couverts  
 - Scanner sur trépied, à ~1,5 m, de niveau (bulle)  
-- Power bank pleine, boîtier sanglé sur la colonne du trépied  
+- Power bank pleine, accrochée au trépied  
 
 ### 8.2 PC hôte
 
@@ -368,7 +306,7 @@ Surveiller :
 |---|---|
 | Nuage vide | IP hôte / même LAN / pare-feu UDP 9000 |
 | Murs courbes | Normal tant que non calibré — noter pour l’étape 9 |
-| Homing raté | Monter / baisser seuil StallGuard sur le panneau |
+| Homing raté | Microrupteur non actionné ou mal câblé (contact NF entre S et G) ; alimentation sous 10,5 V |
 | Vibrations | Courant trop haut / StealthChop / sol instable |
 | CRC mauvais | Câble UART LD19, masse, 5 V |
 
@@ -410,7 +348,7 @@ Rescanner une position de contrôle après chaque correction majeure.
    `lidar-mesh salon.pcd --output salon.ply --depth 8`  
 
 OTA pour les évolutions firmware : [ota.md](ota.md).  
-Réglages fins (StallGuard, courants, vitesse) : [web.md](web.md).
+Réglages fins (courants, vitesse) : [web.md](web.md).
 
 ---
 
@@ -419,10 +357,10 @@ Réglages fins (StallGuard, courants, vitesse) : [web.md](web.md).
 - [ ] BOM A+B complet  
 - [ ] Coupon `test_fits` validé, pièces imprimées  
 - [ ] Mécanique montée, rotation libre jusqu’à butée  
-- [ ] 12 V / 5 V mesurés, Vref TMC réglé  
-- [ ] Firmware scanner **0.4.x** flashé (OTA ou USB)
+- [ ] LED « PD OK » allumée, 5 V mesuré sur le bornier LiDAR  
+- [ ] Firmware scanner **0.5.x** flashé (OTA ou USB)
 - [ ] Section **Matériel** du web : tous les composants câblés en **OK**
-- [ ] Homing StallGuard fiable  
+- [ ] Prise de référence fiable  
 - [ ] Au moins un `.pcd` réel enregistré  
 - [ ] `calibration.json` renseigné (même approximatif)  
 - [ ] Un second scan + `lidar-register` réussis  

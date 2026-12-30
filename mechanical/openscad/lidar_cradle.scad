@@ -10,8 +10,8 @@
 //  Contrainte de non-collision : tout ce qui se trouve en
 //  x > plate_x doit rester sous z = 42.7 (dessous du LD19).
 //
-//  Impression : COUCHÉ, platine à plat sur le plateau
-//  (rotate([0, -90, 0])). Supports sous le moyeu uniquement.
+//  Impression : COUCHÉ, dos de la platine à plat sur le plateau
+//  (rotate([0, -90, 0])). Supports sous le moyeu et le volet.
 // ============================================================
 
 include <lib.scad>
@@ -62,13 +62,15 @@ module lidar_cradle() {
             translate([5, -9, 4]) cube([14, 18, 15]);
 
             // ---------- Secteur de butée (chevauche le moyeu) ----------
+            // Descend de 4 mm sous le moyeu pour actionner le microrupteur.
             rotate([0, 0, 180])
-                difference() {
-                    cylinder(d = 48, h = 10);
-                    translate([0, 0, -1]) cylinder(d = hub_d - 2, h = 12);
-                    rotate([0, 0, 13]) translate([-40, 0, -1]) cube([80, 80, 12]);
-                    rotate([0, 0, -13]) translate([-40, -80, -1]) cube([80, 80, 12]);
-                }
+                translate([0, 0, -4])
+                    difference() {
+                        cylinder(d = 48, h = 14);
+                        translate([0, 0, -1]) cylinder(d = hub_d - 4, h = 16);
+                        rotate([0, 0, 13]) translate([-40, 0, -1]) cube([80, 80, 16]);
+                        rotate([0, 0, -13]) translate([-40, -80, -1]) cube([80, 80, 16]);
+                    }
 
             // ---------- Épaulement : le voile naît DANS le moyeu ----------
             // Bloc -X qui traverse la paroi (r=9), hors fente de collier (+X).
@@ -93,13 +95,6 @@ module lidar_cradle() {
             translate([plate_x - 1, -(lidar_w / 2 + 2.5), lidar_bottom - 2.5])
                 cube([3.5, lidar_w + 5, lidar_h + 5]);
 
-            // ---------- Nervures dorsales (écartées des trous M2,5 à Y ±23,4) ----------
-            for (s = [-1, 1])
-                translate([plate_back, s * 18 - 2, plate_lo])
-                    hull() {
-                        cube([0.1, 4, plate_hi - plate_lo]);
-                        translate([-13, 0, 0]) cube([0.1, 4, 26]);
-                    }
         }
 
         // ---------- Alésage de la tige ----------

@@ -85,14 +85,54 @@ void Ld19Parser::decode(Ld19Frame &out) const {
     }
 }
 
-void ld19SetSpeed(float hz) {
-    // Le LD19 attend un signal carré de 30 kHz ; le rapport cyclique fixe
-    // la consigne, asservie en boucle fermée par le capteur lui-même.
-    // Broche laissée à la masse => régulation interne à 10 Hz.
-    hz = constrain(hz, 5.0f, 13.0f);
-    const float duty = constrain((hz - 5.0f) / 8.0f * 0.6f + 0.2f, 0.05f, 0.95f);
+namespace {
 
-    ledcSetup(0, 30000, 8);
-    ledcAttachPin(LIDAR_PWM_PIN, 0);
-    ledcWrite(0, static_cast<uint32_t>(duty * 255));
+float target_hz = 0.0f;
+float duty = 0.0f;
+
+void writeDuty(float d) {
+    ledcWrite(0, static_cast<uint32_t>(d * 255.0f));
+}
+
+// Manuel LD19 : la commande externe ne s'active que si le rapport cyclique
+// reste entre 45 et 55 % pendant au moins 100 ms (30 kHz).
+void armExternalControl() {
+    writeDuty(0.50f);
+    delay(150);
+    writeDuty(duty);
+}
+
+}  // namespace
+
+void ld19SetSpeed(float hz) {
+    static bool attached = false;
+    target_hz = constrain(hz, 5.0f, 13.0f);
+    duty = target_hz * 0.04f;  // point de départ : environ 40 % pour 10 Hz
+    if (!attached) {
+        ledcSetup(0, 30000, 8);
+        ledcAttachPin(LIDAR_PWM_PIN, 0);
+        attached = true;
+    }
+    armExternalControl();
+}
+
+void ld19SpeedControl(float measured_hz) {
+    static uint32_t last_ms = 0;
+    static uint8_t off = 0;
+    if (target_hz <= 0.0f || millis() - last_ms < 500) return;
+    last_ms = millis();
+
+    const float err = target_hz - measured_hz;
+    // Capteur resté en régulation interne (10 Hz) : réarmer.
+    if (fabsf(err) > 1.0f && fabsf(measured_hz - 10.0f) < 0.2f) {
+        if (++off >= 8) {
+            off = 0;
+            armExternalControl();
+            return;
+        }
+    } else {
+        off = 0;
+    }
+    duty = constrain(duty + err * 0.01f, 0.05f, 0.95f);
+    writeDuty(duty);
 }

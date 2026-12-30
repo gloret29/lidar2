@@ -7,6 +7,7 @@
   "steps_per_degree": 8.889,
   "timestamp_offset_us": 0,
   "g_zero": [0.0, 0.0, -1.0],
+  "imu_to_scanner": [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
 
   "rho_min_m": 0.05,
   "rho_max_m": 12.0,

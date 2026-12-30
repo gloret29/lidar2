@@ -39,3 +39,11 @@ captures/
 # Secrets
 .env
 secrets.h
+
+# Outils de génération de la carte
+outils/freerouting/
+outils/pio/
+outils/venv/
+carte/*-backups/
+carte/*.kicad_prl
+fp-info-cache

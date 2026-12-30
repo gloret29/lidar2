@@ -95,11 +95,11 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
     <dt>Wi‑Fi</dt><dd id="hw_wifi">…</dd>
     <dt>LiDAR</dt><dd id="hw_lidar">…</dd>
     <dt>Entraînement</dt><dd id="hw_drive">…</dd>
-    <dt>MPU6050</dt><dd id="hw_imu">…</dd>
+    <dt>Inclinaison</dt><dd id="hw_imu">…</dd>
   </dl>
 </section>
 <section>
-  <h2>MPU6050</h2>
+  <h2>Inclinaison</h2>
   <p class="hint">Base fixe (I2C GPIO 8/9). Relever <strong>g (live)</strong> pour <code>g_zero</code> dans <code>calibration.json</code>.</p>
   <dl class="grid">
     <dt>État</dt><dd id="imu_status">…</dd>
@@ -119,7 +119,7 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
     <dt>LiDAR</dt><dd id="lidar">…</dd>
     <dt>CRC</dt><dd id="crc">…</dd>
     <dt>File / paquets</dt><dd id="queue">…</dd>
-    <dt>StallGuard</dt><dd id="sg">…</dd>
+    <dt>Charge moteur</dt><dd id="sg">…</dd>
     <dt>Wi‑Fi / heap</dt><dd id="net">…</dd>
   </dl>
 </section>
@@ -129,8 +129,7 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
   <form id="setform">
     <label class="field"><span>Fréquence LiDAR (Hz)</span><input name="lidar_hz" type="number" step="0.1" min="5" max="13"></label>
     <label class="field"><span>Vitesse balayage (°/s)</span><input name="speed" type="number" step="0.1" min="0.5" max="10"></label>
-    <label class="field"><span>Fin de balayage (°)</span><input name="end_deg" type="number" step="1" min="10" max="360"></label>
-    <label class="field"><span>Seuil StallGuard</span><input name="sg" type="number" step="1" min="1" max="255"></label>
+    <label class="field"><span>Fin de balayage (°)</span><input name="end_deg" type="number" step="1" min="10" max="180"></label>
     <label class="field"><span>Courant scan (mA)</span><input name="i_scan" type="number" step="10" min="200" max="1200"></label>
     <label class="field"><span>Courant homing (mA)</span><input name="i_home" type="number" step="10" min="100" max="800"></label>
     <div class="row">
@@ -240,7 +239,7 @@ async function refresh(){
     }
     $('hw_drive').innerHTML=hwLine(d.hw_motor_ok,d.hw_motor_warn,driveDetail);
     $('hw_imu').innerHTML=hwLine(d.imu_ok,false,
-      d.imu_ok?'live · voir section MPU6050':'I2C absent (GPIO 8/9)');
+      d.imu_ok?'live · voir section Inclinaison':'I2C absent (GPIO 8/9)');
     refreshImu(d);
     $('psi').textContent=d.psi_deg.toFixed(2)+' °';
     $('lidar').textContent=d.lidar_hz_meas.toFixed(2)+' Hz (consigne '+d.lidar_hz.toFixed(1)+')';
@@ -248,7 +247,7 @@ async function refresh(){
     const pct=tot? (100*d.frames_ok/tot).toFixed(1):'—';
     $('crc').textContent=d.frames_ok+' ok / '+d.frames_bad+' mauvais ('+pct+' %)';
     $('queue').textContent=d.queue_depth+' · '+d.packets_sent+' paquets';
-    $('sg').textContent=d.sg_result<0?'n/d':d.sg_result+' (seuil '+d.stallguard+')';
+    $('sg').textContent=d.sg_result<0?'n/d':String(d.sg_result)';
     $('net').textContent=d.rssi+' dBm · '+(d.heap_free/1024).toFixed(0)+' ko';
     const busy=d.scan_busy||d.ota_busy;
     $('start').disabled=busy;
@@ -287,7 +286,6 @@ async function loadSettings(){
   form.lidar_hz.value=s.lidar_hz;
   form.speed.value=s.scan_speed_deg_s;
   form.end_deg.value=s.scan_end_deg;
-  form.sg.value=s.stallguard;
   form.i_scan.value=s.current_scan_ma;
   form.i_home.value=s.current_homing_ma;
 }
@@ -371,7 +369,7 @@ void handleStatus() {
              "{\"version\":\"%s\",\"ip\":\"%s\",\"state\":\"%s\","
              "\"psi_deg\":%.3f,\"lidar_hz_meas\":%.2f,\"lidar_hz\":%.2f,"
              "\"frames_ok\":%u,\"frames_bad\":%u,\"queue_depth\":%u,"
-             "\"packets_sent\":%u,\"sg_result\":%d,\"stallguard\":%u,"
+             "\"packets_sent\":%u,\"sg_result\":%d,\"vin_v\":%.1f,"
              "\"rssi\":%d,\"heap_free\":%u,\"uptime_s\":%u,"
              "\"ota_busy\":%s,\"scan_busy\":%s,"
              "\"imu_ok\":%s,\"imu_shock\":%s,\"imu_has_ref\":%s,"
@@ -387,7 +385,7 @@ void handleStatus() {
              static_cast<unsigned>(d.frames_ok),
              static_cast<unsigned>(d.frames_bad),
              static_cast<unsigned>(d.queue_depth),
-             static_cast<unsigned>(d.packets_sent), d.sg_result, s.stallguard,
+             static_cast<unsigned>(d.packets_sent), d.sg_result, scannerVinVolts(),
              static_cast<int>(d.rssi), static_cast<unsigned>(d.heap_free),
              static_cast<unsigned>(d.uptime_s), d.ota_busy ? "true" : "false",
              d.scan_busy ? "true" : "false", d.imu_ok ? "true" : "false",
@@ -428,6 +426,9 @@ void handleCommand() {
     if ((c == ScanCommand::Start || c == ScanCommand::Rehome) && busy())
         return sendJson(409, "{\"error\":\"balayage deja en cours\"}");
 
+    // Coupure immédiate : la tâche moteur peut être occupée.
+    if (c == ScanCommand::EStop) scannerEmergencyStop();
+
     if (!controlSend(c))
         return sendJson(503, "{\"error\":\"file de commandes pleine\"}");
 
@@ -451,8 +452,8 @@ String settingsJson() {
     char body[320];
     snprintf(body, sizeof(body),
              "{\"lidar_hz\":%.2f,\"scan_speed_deg_s\":%.2f,\"scan_end_deg\":%.1f,"
-             "\"stallguard\":%u,\"current_scan_ma\":%u,\"current_homing_ma\":%u}",
-             s.lidar_hz, s.scan_speed_deg_s, s.scan_end_deg, s.stallguard,
+             "\"current_scan_ma\":%u,\"current_homing_ma\":%u}",
+             s.lidar_hz, s.scan_speed_deg_s, s.scan_end_deg,
              s.current_scan_ma, s.current_homing_ma);
     return String(body);
 }
@@ -475,7 +476,6 @@ void handleSettingsPost() {
         if (server.hasArg("lidar_hz")) s.lidar_hz = server.arg("lidar_hz").toFloat();
         if (server.hasArg("speed")) s.scan_speed_deg_s = server.arg("speed").toFloat();
         if (server.hasArg("end_deg")) s.scan_end_deg = server.arg("end_deg").toFloat();
-        if (server.hasArg("sg")) s.stallguard = server.arg("sg").toInt();
         if (server.hasArg("i_scan")) s.current_scan_ma = server.arg("i_scan").toInt();
         if (server.hasArg("i_home")) s.current_homing_ma = server.arg("i_home").toInt();
     }

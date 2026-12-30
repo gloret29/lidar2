@@ -46,7 +46,7 @@ une erreur de conception s'était glissée initialement (voir
 | Tâche | Cœur | Priorité | Rôle |
 |---|---|---|---|
 | `lidar_task` | 1 | 5 | Lecture UART, décodage des trames LD19, mise en file |
-| `motion_task` | 1 | 4 | Nivellement IMU (10 s), homing StallGuard, profil de balayage |
+| `motion_task` | 1 | 4 | Nivellement IMU (10 s), homing sur fin de course, profil de balayage |
 | `network_task` | 0 | 3 | Agrégation en datagrammes, émission UDP |
 | `ota_task` / `web_task` | 0 | 2 | Panneau web + OTA firmware **et** LittleFS ([web.md](web.md), [ota.md](ota.md)) |
 | `loop()` | 0 | 1 | Télémétrie sur le port série |

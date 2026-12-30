@@ -1,4 +1,8 @@
-# Scanner 3D LiDAR DIY
+# Scanner 3D LiDAR DIY — version 2, carte unique
+
+Nouvelle version de [lidar](https://github.com/gloret29/lidar) : les modules sont
+remplacés par une carte à faire assembler, avec des borniers pour le moteur, le
+LiDAR et le fin de course.
 
 Scanner d'intérieur sur trépied photo, à base d'un LiDAR 2D **STL-19P**
 (FHL-LD19P, famille LD19) dont le plan de balayage vertical est mis en rotation
@@ -8,7 +12,7 @@ nuage de points 3D.
 
 ![Vue d'assemblage](mechanical/renders/assembly.png)
 
-**Environ 205 € de matériel**, pour un nuage de 225 000 à 900 000 points par
+Un nuage de 225 000 à 900 000 points par
 scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 
 ## Documentation
@@ -30,7 +34,9 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 | [docs/printing.md](docs/printing.md) | Réglages d'impression, calibration des ajustements |
 | [docs/mechanical.md](docs/mechanical.md) | Conception cotée, justification des choix |
 | [docs/assembly.md](docs/assembly.md) | Montage mécanique détaillé |
-| [docs/wiring.md](docs/wiring.md) | Brochage, alimentation, plans SVG, réglage TMC2209 |
+| [docs/carte.md](docs/carte.md) | Choix de conception et composants de la carte |
+| [fabrication/README.md](fabrication/README.md) | **Commander la carte chez JLCPCB** |
+| [docs/wiring.md](docs/wiring.md) | **Carte, connecteurs, première mise sous tension** |
 | [docs/wifi.md](docs/wifi.md) | Configuration réseau par portail captif |
 | [docs/web.md](docs/web.md) | Panneau web : commande, matériel, diagnostics, réglages |
 | [docs/ota.md](docs/ota.md) | Mise à jour du firmware par le réseau |
@@ -65,7 +71,10 @@ dans [docs/geometry.md](docs/geometry.md).
 ## Structure du dépôt
 
 ```
-lidar/
+lidar2/
+├── carte/               schéma et circuit KiCad 9
+├── fabrication/         fichiers de commande JLCPCB
+├── outils/              scripts qui génèrent la carte et la commande
 ├── firmware/            ESP32-S3 (PlatformIO / Arduino / FreeRTOS)
 │   ├── boards/          DevKitC-1 N16R8 (16 Mo + PSRAM)
 │   ├── data/            image LittleFS
@@ -178,13 +187,14 @@ points, pour 15 000 à 50 000 €.
 
 ## Matériel
 
-ESP32-S3 DevKitC-1 (N16R8) · LiDAR STL-19P (FHL-LD19P) · NEMA 17 pas à pas
-(17HS4401 ou équivalent 4 fils) · TMC2209 · MPU6050 · 2 × roulements 608ZZ ·
-power bank USB-C PD + trigger 12 V + buck 5 V · châssis imprimé en 3D avec
-insert laiton 1/4"-20 × 10 × 8 mm.
-
-Nomenclature détaillée, y compris les compléments à acquérir, dans
+Carte unique (ESP32-S3, TMC2209, LSM6DS3, alimentation USB-C PD) · LiDAR
+STL-19P · NEMA 17 · microrupteur de fin de course · 2 roulements 608ZZ · power
+bank USB-C PD 15 V · châssis imprimé en 3D. Liste complète dans
 [docs/bom.md](docs/bom.md).
+
+> **Prototype.** La carte passe les contrôles électriques et de fabrication de
+> KiCad, le firmware compile et les tests du logiciel hôte réussissent, mais
+> rien n'a encore été essayé sur du matériel.
 
 ## Licence
 

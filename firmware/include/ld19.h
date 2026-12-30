@@ -52,3 +52,6 @@ private:
 
 /// Règle la vitesse de rotation via la broche PWM (5 à 13 Hz).
 void ld19SetSpeed(float hz);
+
+/// Asservissement à appeler avec la vitesse mesurée dans les trames.
+void ld19SpeedControl(float measured_hz);

@@ -60,8 +60,8 @@ défaut.
 
 ### Palier de butée en haut
 
-Le roulement supérieur (z 122) reprend la charge axiale : le moyeu du berceau
-prend appui sur sa bague intérieure. Le chemin d'effort est donc
+Le roulement supérieur (z 122) reprend la charge axiale : le berceau prend
+appui sur sa bague intérieure par l'entretoise `spacer` de 11 mm. Le chemin d'effort est donc
 LiDAR → berceau → bague intérieure → billes → bague extérieure → épaulement de
 la colonne → plateau → trépied. Le roulement inférieur (z 82) ne travaille
 qu'en radial.
@@ -95,16 +95,17 @@ La platine du berceau, elle, est parallèle au plan de balayage et décalée de
 
 | Cote | Valeur |
 |---|---|
-| Diamètre | 126 |
+| Diamètre | 130 |
 | Épaisseur | 8 |
-| Bossage trépied | Ø30 × 16 vers le bas |
+| Bossage trépied | Ø30 × 19,6 vers le bas |
 | Logement d'insert | Ø8,4 × 13, par le dessous — insert **1/4"-20 × 10 × 8 mm** |
-| Fixation moteur | 4 × M3 traversants, carré 31 — **écrou M3** côté bride NEMA |
+| Support moteur | 3 × M3 par le dessous, inserts dans `motor_mount` |
+| Carte | 4 entretoises de 4 mm, inserts M3 |
 | Fixation colonne | 4 × M3 sur Ø106, écrous noyés par le dessous |
-| Passage de câbles | Lumière 18 × 8 à 180° |
+| Passages de câbles | 2 lumières 9 × 6 à ±35° |
 
-Les vis du moteur passent par le plateau ; l'**écrou M3** se pose côté bride
-NEMA (trous traversants sur les 17HS4401 courants).
+Les trous taraudés d'un NEMA 17 sont côté arbre : le moteur est donc tenu par sa
+face avant, sur `motor_mount`, dont les trois pieds se vissent au plateau.
 
 ### C2 — Colonne à roulements
 
@@ -119,7 +120,7 @@ NEMA (trous traversants sur les 17HS4401 courants).
 | Cavité moteur | Ø62 jusqu'à z 42 |
 | Gorge d'accouplement | Ø26 |
 | Logement roulement bas | Ø22,15 × 7 à z 82 |
-| Dégagement intermédiaire | Ø23,5 |
+| Épaulement entre roulements | Ø19,8 |
 | Logement roulement haut | Ø22,15 × 7 à z 122 |
 
 Les trois fenêtres hexagonales à z 64 donnent accès **aux vis de
@@ -127,7 +128,7 @@ l'accouplement**, inaccessibles une fois la colonne posée. Elles ne sont pas
 décoratives.
 
 Le contrefort dorsal sert de **butée mécanique** pour la prise de référence
-d'azimut par StallGuard, sans capteur.
+d'azimut. Un microrupteur est actionné juste avant le contact.
 
 ### C3 — Berceau LiDAR
 
@@ -137,7 +138,7 @@ d'azimut par StallGuard, sans capteur.
 |---|---|
 | Moyeu | Ø18, serrage sur 40 mm de tige, alésage Ø8,45, rétreint à Ø12 en tête |
 | Fente de serrage | 1,8 mm + vis M3×25 |
-| Platine | 5 mm d'épaisseur, à x = −22 (= décalage optique) |
+| Platine | 7 mm d'épaisseur, à x = −22 (= décalage optique) |
 | Fixation STL-19P | 3 × M2,5 — 2 oreilles à **10,77 mm** du bord câble, 1 à **42,69 mm** (entraxe 31,92) |
 | Passage câble | Fente **16 mm** ouverte en bas, **traversante** platine + rebord |
 | Rebord de centrage | **54 × 46,3**, hauteur 2,5 |
@@ -149,14 +150,12 @@ Le connecteur et les **2 oreilles** sont du même côté (bas du berceau) ;
 l'oreille simple est à l'opposé.
 Mesurer quand même le décalage optique sur l'exemplaire réel.
 
-### C4/C5 — Boîtier électronique
+### Boîtier
 
-![Boîtier](../mechanical/renders/electronics_box.png)
+![Boîtier](../mechanical/renders/enclosure.png)
 
-Volume intérieur 106 × 76 × 34. Il se **sangle sur la colonne centrale du
-trépied** par deux berceaux en Ø32 sous le fond. L'électronique reste ainsi au
-sol : la tête tournante ne porte que le LiDAR et son câble, et le trépied
-n'est pas déséquilibré par une masse en porte-à-faux.
+Cuvette de 19 mm vissée sous le plateau, autour de la carte. Les deux prises
+USB-C sont côté −X. Le capteur d'inclinaison est ainsi solidaire de l'axe.
 
 ## 5. Contraintes de non-collision vérifiées
 
@@ -170,7 +169,7 @@ ont été validées par rendu.
 | Cavité de la colonne Ø62 / diagonale NEMA 17 Ø59,8 | 1,1 mm au rayon |
 | Paroi de la colonne au droit de la cavité | 4,2 mm mini |
 | Vis de colonne (R 53) hors du cône (R 48) | 5 mm, têtes accessibles |
-| Nervures dorsales du berceau côté −X | hors volume LiDAR |
+| Rotation libre de la tête (colonne et microrupteur) | environ 295° pour 180° utiles |
 
 **La tige ne doit pas dépasser 115 mm** : au-delà elle pénètre dans le corps
 du STL-19P (encombrement plus haut que l'ancien LD19 plat 38,6 mm).
@@ -203,8 +202,9 @@ extérieur ou en voiture.
 | `base_plate` | 4 | 30 % | **Retournée**, bossage trépied vers le haut | Non | ~1 h 30 |
 | `bearing_tower` | **5** | **40 %** | Bride sur le plateau | Non | ~4 h |
 | `lidar_cradle` | 4 | 35 % | **Couchée**, platine à plat (`rotate -90° Y`) | Sous le moyeu | ~1 h |
-| `electronics_box` | 3 | 20 % | Ouverture vers le haut | Non | ~1 h |
-| `electronics_lid` | 3 | 20 % | À plat | Non | ~15 min |
+| `motor_mount` | 4 | 40 % | **Retourné** | Non | |
+| `spacer` | 3 | 100 % | Debout | Non | |
+| `enclosure` | 3 | 20 % | Fond sur le lit | Non | |
 
 **Total** : environ 9 h et 220 g de filament.
 

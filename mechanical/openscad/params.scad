@@ -94,10 +94,10 @@ insert_qtr_l = 13;
 // ------------------------------------------------------------
 //  Plateau de base
 // ------------------------------------------------------------
-plate_d = 126;
+plate_d = 130;
 plate_t = 8;
 tripod_boss_d = 30;
-tripod_boss_h = 16;
+tripod_boss_h = 19.6;    // dépasse de 0,6 mm sous le boîtier
 tower_bolt_circle = 106;   // hors du cône : têtes de vis accessibles
 
 // ------------------------------------------------------------
@@ -117,7 +117,8 @@ tower_throat_z = 78;
 
 bearing_lo_z = 82;        // face inférieure du roulement bas
 bearing_hi_z = 122;       // face inférieure du roulement haut
-bearing_relief_d = 23.5;
+bearing_relief_d = 23.5;   // au-dessus du roulement haut : passage
+bearing_shoulder_d = 19.8; // entre les roulements : appui des bagues extérieures
 
 // ------------------------------------------------------------
 //  Berceau LiDAR  (cotes en repère d'assemblage global)
@@ -130,13 +131,48 @@ web_z0 = 176;
 web_z1 = 188;
 web_hw = 7;              // demi-largeur en Y
 plate_x = -22;           // face de fixation du LiDAR (= -lidar_optical_offset)
-cradle_plate_t = 5;
+cradle_plate_t = 7;
 optical_z = 205;         // hauteur du centre optique  => centre du nuage
 
 // ------------------------------------------------------------
-//  Boîtier électronique
+//  Carte électronique v1.0 (voir carte/) et boîtier sous plateau
+//  Repère carte -> scanner : x inchangé, y inversé, composants vers le bas.
 // ------------------------------------------------------------
-box_ix = 106;
-box_iy = 76;
-box_iz = 34;
-box_wall = 2.5;
+pcb_half = 48;            // demi-côté du circuit (96 x 96, coins coupés)
+pcb_t = 1.6;
+pcb_hole_d = 32;          // passage du bossage trépied
+pcb_screw = 33.5;         // vis M3 en (+-33,5 ; +-33,5)
+pcb_standoff = 4;         // sous le plateau : laisse passer les soudures
+box_h = 19;               // hauteur sous le plateau
+box_floor = 2;
+box_wall = 2;
+box_in_half = 55;         // demi-côté intérieur
+box_in_r = 63;            // rayon intérieur sur les diagonales
+box_post_r = 59;
+box_post_angles = [58, 135, 225, 302];
+cable_angles = [35, -35]; // passages de câbles plateau + colonne
+cable_r = 56.5;
+
+insert_m3_d = 4.2;        // insert laiton M3 à chaud
+insert_m3_l = 5.5;
+
+// ------------------------------------------------------------
+//  Support moteur (vissé par la face avant du NEMA 17)
+// ------------------------------------------------------------
+mount_t = 4;
+mount_d = 57;
+mount_leg_d = 7.5;
+mount_leg_r = 25.5;
+mount_leg_angles = [90, 180, 270];   // la face à 0° reste libre : connecteur
+
+// ------------------------------------------------------------
+//  Microrupteur de fin de course (20 x 10 x 6,4 mm, contact NF)
+// ------------------------------------------------------------
+sw_l = 20;                // radial
+sw_w = 10;                // sens d'actionnement
+sw_h = 6.4;               // épaisseur (axe des vis)
+sw_hole_pitch = 9.5;
+sw_hole_d = 1.8;          // avant-trou pour vis M2
+sw_button = 1.2;          // dépassement du poussoir libre
+sw_z0 = 135.5;            // face d'appui du microrupteur
+buttress_top = 143;       // ne rien mettre plus haut : les oreilles passent à 144

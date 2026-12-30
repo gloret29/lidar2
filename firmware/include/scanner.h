@@ -20,14 +20,17 @@ enum class ScanState : uint8_t {
 
 void scannerInit();
 
-/// Applique courants et seuil StallGuard depuis les réglages.
+/// Applique les courants depuis les réglages.
 void scannerApplySettings(const ScanSettings& s);
 
 /// Réactive le driver après un arrêt d'urgence.
 void scannerEnable();
 
-/// Prise de référence StallGuard via UART (SG_RESULT), sans broche DIAG.
-bool scannerHome();
+/// Prise de référence sur le fin de course. abort_fn() true => abandon.
+bool scannerHome(bool (*abort_fn)() = nullptr);
+
+/// Tension d'alimentation moteur mesurée sur la carte.
+float scannerVinVolts();
 
 /// Démarre un balayage continu selon les réglages courants.
 void scannerStartSweep();
@@ -53,7 +56,7 @@ uint8_t scannerTmcVersion();
 /// true si la broche EN est active (moteur alimenté).
 bool scannerMotorEnabled();
 
-/// true si le dernier homing StallGuard a réussi.
+/// true si la dernière prise de référence a réussi.
 bool scannerHomedOk();
 
 int32_t scannerPsiMdeg();

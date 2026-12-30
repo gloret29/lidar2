@@ -42,6 +42,9 @@ class CloudAccumulator:
             self.shock = True
         if packet.flags & FLAG_SCAN_END:
             self.finished = True
+        if packet.gravity is not None:
+            # Arrive avant les points : le balayage ne commence qu'ensuite.
+            self.calib.set_gravity(packet.gravity)
 
         mask = valid_mask(packet.rho_m, packet.intensity, self.calib)
         if not mask.any():
@@ -131,6 +134,9 @@ def main() -> None:
 
     if acc.shock:
         print("[receiver] ATTENTION : choc détecté, le scan est suspect")
+
+    if acc.calib.g_scan is None:
+        print("[receiver] pas de mesure d'inclinaison reçue : nuage non redressé")
 
     points = acc.snapshot()
     print(f"[receiver] {len(points):,} points au total")

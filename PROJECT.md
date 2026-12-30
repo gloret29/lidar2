@@ -66,27 +66,28 @@ roulements **608ZZ** sur tige acier Ø8.
 > **Incompatible** : moteur brushless BLDC type 42BL3802 (Amazon B097JKJ9VV) —
 > pas de pilotage STEP/DIR, ne convient pas au TMC2209 ni au firmware.
 
-Prise de référence d'azimut par **StallGuard4** contre une butée imprimée :
-aucun capteur de fin de course.
+Prise de référence d'azimut par un **microrupteur de fin de course** à contact
+normalement fermé, actionné juste avant une butée imprimée.
 
 ### Calcul et télémétrie
 
-**ESP32-S3 DevKitC-1 (N16R8)**, 16 Mo de Flash et 8 Mo de PSRAM. Configuration
-réseau par portail captif WiFiManager.
+Carte unique assemblée par JLCPCB (sources dans `carte/`) : **ESP32-S3-WROOM-1
+N16R8**, TMC2209, capteur d'inclinaison et alimentation. Configuration réseau
+par portail captif WiFiManager.
 
-**MPU6050** monté sur la **base fixe** — et non sur la tête tournante. Il ne
+**LSM6DS3TR-C** monté sur la **base fixe** — et non sur la tête tournante. Il ne
 sert qu'au nivellement statique et à la détection de choc, jamais à la
 correction angulaire point par point : son bruit de 0,5 à 1° dégraderait la
 mesure d'un facteur 2 à 4 par rapport au moteur.
 
 ### Alimentation
 
-Power bank USB-C PD → trigger 12 V (TMC2209) → buck 12 V/5 V 3 A (ESP32 et
-LD19). Consommation d'environ 8 à 12 W en balayage.
+Power bank USB-C PD 15 V (ou 12 V) → TMC2209, et convertisseur 5 V intégré pour
+le LiDAR et l'ESP32. Consommation estimée de 8 à 12 W en balayage.
 
 ### Châssis
 
-Cinq pièces imprimées en PETG, paramétriques (OpenSCAD), avec insert laiton
+Six pièces imprimées en PETG, paramétriques (OpenSCAD), avec insert laiton
 1/4"-20 UNC pour trépied photo. Hauteur totale 229 mm, tête tournante de 110 g.
 
 ## Chaîne logicielle
@@ -134,10 +135,11 @@ scanner.
 
 | Volet | Statut |
 |---|---|
-| Géométrie et mathématiques | Validées, 38 tests automatisés |
-| Pièces 3D | 6 pièces paramétriques, rendues et vérifiées |
+| Géométrie et mathématiques | Validées, 44 tests automatisés |
+| Pièces 3D | 6 pièces paramétriques, collisions vérifiées par calcul ; pas encore imprimées |
 | Documentation de construction | Complète |
-| Firmware | **0.4.5** — homing StallGuard par UART (sans DIAG) ; LiDAR / moteur en attente de câblage UART |
+| Carte électronique | Conçue et contrôlée sous KiCad ; pas encore fabriquée |
+| Firmware | **0.5.0** — compile ; pas encore essayé sur du matériel |
 | Station hôte | Protocole, transform, Open3D, simulateur UDP, tests |
 | Calibration | Procédures écrites ; `g_zero` relevable depuis le panneau web |
 

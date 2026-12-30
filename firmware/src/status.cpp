@@ -2,7 +2,7 @@
 
 #include <WiFi.h>
 
-#include "mpu6050.h"
+#include "imu.h"
 #include "ota.h"
 #include "settings.h"
 
@@ -34,12 +34,12 @@ void fillHardwareHealth(DeviceStatus& d) {
         d.motor_warn = true;
     }
 
-    d.imu_ok = mpu6050Ready();
-    d.imu_shock = mpu6050ShockFlag();
-    d.imu_has_ref = mpu6050HasLevelRef();
+    d.imu_ok = imuReady();
+    d.imu_shock = imuShockFlag();
+    d.imu_has_ref = imuHasLevelRef();
     if (d.imu_has_ref) {
         float g_ref[3];
-        mpu6050GetLevelRef(g_ref);
+        imuGetLevelRef(g_ref);
         d.imu_ref_gx = g_ref[0];
         d.imu_ref_gy = g_ref[1];
         d.imu_ref_gz = g_ref[2];
@@ -61,14 +61,14 @@ void fillHardwareHealth(DeviceStatus& d) {
     }
 
     float g_live[3] = {0.0f, 0.0f, -1.0f};
-    if (d.imu_ok && mpu6050ReadGravity(g_live)) {
+    if (d.imu_ok && imuReadGravity(g_live)) {
         d.imu_gx = g_live[0];
         d.imu_gy = g_live[1];
         d.imu_gz = g_live[2];
-        if (mpu6050HasLevelRef()) {
+        if (imuHasLevelRef()) {
             float g_ref[3];
-            mpu6050GetLevelRef(g_ref);
-            d.imu_tilt_deg = mpu6050TiltDeg(g_ref, g_live);
+            imuGetLevelRef(g_ref);
+            d.imu_tilt_deg = imuTiltDeg(g_ref, g_live);
         } else {
             d.imu_tilt_deg = 0.0f;
         }

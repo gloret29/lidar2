@@ -30,7 +30,13 @@ class Calibration:
     theta_offset_deg: float = 0.0
     steps_per_degree: float = 8.889
     timestamp_offset_us: int = 0
+    # Gravité lue par l'IMU base à niveau, et gravité du scan en cours
+    # (transmise par le firmware). Toutes deux dans le repère de l'IMU.
     g_zero: tuple[float, float, float] = (0.0, 0.0, -1.0)
+    g_scan: tuple[float, float, float] | None = None
+    # Repère IMU -> repère du scanner. Carte v1.0 sous le plateau, composants
+    # vers le bas, côté connecteur LiDAR vers le repère d'azimut zéro.
+    imu_to_scanner: tuple = ((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0))
     rho_min_m: float = 0.05
     rho_max_m: float = 12.0
     intensity_min: int = 0
@@ -56,19 +62,34 @@ class Calibration:
             steps_per_degree=float(raw.get("steps_per_degree", 8.889)),
             timestamp_offset_us=int(raw.get("timestamp_offset_us", 0)),
             g_zero=tuple(raw.get("g_zero", [0.0, 0.0, -1.0])),
+            imu_to_scanner=tuple(tuple(r) for r in raw.get(
+                "imu_to_scanner", [[1, 0, 0], [0, -1, 0], [0, 0, -1]])),
             rho_min_m=float(raw.get("rho_min_m", 0.05)),
             rho_max_m=float(raw.get("rho_max_m", 12.0)),
             intensity_min=int(raw.get("intensity_min", 0)),
         )
 
+    def set_gravity(self, g: tuple[float, float, float]) -> None:
+        """Enregistre la gravité mesurée au début du scan."""
+        self.g_scan = g
+        self._level = None
+
     @property
     def level_matrix(self) -> np.ndarray:
-        """Rotation amenant g_zero sur (0, 0, -1)."""
+        """Rotation qui redresse le nuage d'une base penchée.
+
+        Elle amène la verticale mesurée pendant le scan sur la verticale
+        relevée base à niveau. Sans mesure, le nuage n'est pas modifié.
+        """
         if self._level is None:
-            self._level = _rotation_between(
-                np.asarray(self.g_zero, dtype=np.float64),
-                np.array([0.0, 0.0, -1.0]),
-            )
+            if self.g_scan is None:
+                self._level = np.eye(3)
+            else:
+                m = np.asarray(self.imu_to_scanner, dtype=np.float64)
+                self._level = _rotation_between(
+                    m @ np.asarray(self.g_scan, dtype=np.float64),
+                    m @ np.asarray(self.g_zero, dtype=np.float64),
+                )
         return self._level
 
 
@@ -79,7 +100,12 @@ def _rotation_between(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     v = np.cross(na, nb)
     c = float(np.dot(na, nb))
     if np.linalg.norm(v) < 1e-9:
-        return np.eye(3) if c > 0 else -np.eye(3)
+        if c > 0:
+            return np.eye(3)
+        # Demi-tour autour d'un axe perpendiculaire (jamais une symétrie).
+        axis = np.cross(na, [1.0, 0.0, 0.0] if abs(na[0]) < 0.9 else [0.0, 1.0, 0.0])
+        axis /= np.linalg.norm(axis)
+        return 2.0 * np.outer(axis, axis) - np.eye(3)
     vx = np.array([
         [0.0, -v[2], v[1]],
         [v[2], 0.0, -v[0]],

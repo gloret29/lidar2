@@ -5,7 +5,7 @@
 //  Voir docs/wiring.md pour la justification du brochage.
 // ============================================================
 
-#define FIRMWARE_VERSION "0.4.5"
+#define FIRMWARE_VERSION "0.5.0"
 
 // ---- WiFiManager : portail captif, aucun identifiant en dur ----
 #define WIFIMANAGER_AP_NAME "LiDAR-Scanner-Setup"
@@ -46,23 +46,34 @@
 #define LIDAR_BAUD 230400
 #define LIDAR_TARGET_HZ 5.0f  // 5 Hz : double la résolution angulaire
 
-// ---- MPU6050 (I2C) — monté sur la base FIXE ----
+// ---- LSM6DS3TR-C (I2C), soudé sur la carte fixée au plateau ----
 #define I2C_SDA_PIN 8
 #define I2C_SCL_PIN 9
-#define MPU6050_ADDR 0x68
-#define MPU6050_SAMPLE_HZ 100
-#define MPU6050_LEVEL_SAMPLES 1000  // 10 s à 100 Hz
-#define MPU6050_STABLE_CHECK_SAMPLES 50
-#define MPU6050_STABLE_MAX_DEV_G 0.02f  // écart-type instantané max (~0,02 g)
-#define MPU6050_SHOCK_DEG 0.3f
+#define IMU_ADDR 0x6A
+#define IMU_INT_PIN 10
+#define IMU_SAMPLE_HZ 100
+#define IMU_LEVEL_SAMPLES 1000  // 10 s à 100 Hz
+#define IMU_STABLE_CHECK_SAMPLES 50
+#define IMU_STABLE_MAX_DEV_G 0.02f  // écart-type instantané max (~0,02 g)
+#define IMU_SHOCK_DEG 0.3f
 
 // ---- TMC2209 ----
 #define STEP_PIN 4
 #define DIR_PIN 5
 #define EN_PIN 6
-#define TMC_TX_PIN 7   // via résistance 1 kOhm vers PDN (TWOTREES V2.0, pas USART)
+#define TMC_TX_PIN 7   // via R19 (1 kOhm) vers PDN_UART
 #define TMC_RX_PIN 15
 #define TMC_ADDRESS 0
+#define TMC_DIAG_PIN 16  // câblé, non utilisé
+
+// ---- Carte v1.0 ----
+// Fin de course : contact NF entre S et G. Ouvert (actionné ou fil coupé) = HAUT.
+#define ENDSTOP_PIN 2
+#define ENDSTOP_ACTIVE HIGH
+#define STATUS_LED_PIN 21
+#define VIN_SENSE_PIN 1
+#define VIN_DIVIDER ((100.0f + 15.0f) / 15.0f)
+#define VIN_MIN_V 10.5f   // en dessous, l'USB-C n'a pas accordé 12/15 V
 
 #define MICROSTEPS 16
 #define STEPS_PER_REV (200 * MICROSTEPS)          // 3200
@@ -78,7 +89,8 @@
 #define SCAN_END_DEG 180.0f
 #define SCAN_SPEED_DEG_S 2.0f
 #define HOMING_SPEED_DEG_S 10.0f
-#define STALLGUARD_THRESHOLD 80
+#define HOMING_MAX_DEG 200.0f    // course maximale avant de déclarer un défaut
+#define HOMING_BACKOFF_DEG 2.0f
 
 // ---- Protocole ----
 #define PACKET_MAGIC 0x4C444152  // "LDAR"

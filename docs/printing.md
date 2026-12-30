@@ -23,8 +23,9 @@ déforme dès 50 °C — proscrit dans une voiture en été.
 | `base_plate` | 4 | 30 % | **Retournée**, bossage vers le haut | Non |
 | `bearing_tower` | **5** | **40 %** | Bride sur le plateau | Non |
 | `lidar_cradle` | 4 | 35 % | **Couchée**, platine à plat | Sous le moyeu |
-| `electronics_box` | 3 | 20 % | Ouverture vers le haut | Non |
-| `electronics_lid` | 3 | 20 % | À plat | Non |
+| `motor_mount` | 4 | 40 % | **Retourné** | Non |
+| `spacer` | 3 | 100 % | Debout | Non |
+| `enclosure` | 3 | 20 % | Fond sur le lit | Non |
 
 Durée totale : environ 9 h, pour 220 g de filament.
 

@@ -38,7 +38,7 @@ module bearing_tower() {
             cylinder(d = bearing_od + fit_press, h = bearing_w);
         // dégagement entre roulements
         translate([0, 0, bearing_lo_z + bearing_w])
-            cylinder(d = bearing_relief_d, h = bearing_hi_z - bearing_lo_z - bearing_w);
+            cylinder(d = bearing_shoulder_d, h = bearing_hi_z - bearing_lo_z - bearing_w + 0.01);
         // roulement haut (ajustement serré)
         translate([0, 0, bearing_hi_z])
             cylinder(d = bearing_od + fit_press, h = bearing_w);
@@ -60,14 +60,11 @@ module bearing_tower() {
             rotate([0, 0, 120 * i])
                 translate([0, 0, 64]) hex_window(across = 19, depth = 200);
 
-        // ---------- Sortie du câble moteur ----------
-        rotate([0, 0, 180])
-            translate([0, 0, 22]) hex_window(across = 22, depth = 200);
-
-        // ---------- Encoche de bride : passage des câbles sous la colonne ----------
-        rotate([0, 0, 180])
-            translate([tower_cavity_d / 2 - 2, -4.5, -0.1])
-                cube([30, 9, tower_flange_t + 0.2]);
+        // ---------- Passages de câbles sous la bride ----------
+        for (a = cable_angles)
+            rotate([0, 0, a])
+                translate([tower_cavity_d / 2 - 2, -4.5, -0.1])
+                    cube([cable_r - tower_cavity_d / 2 + 5, 9, tower_flange_t + 0.2]);
 
         // ---------- Aération de la cavité moteur ----------
         for (i = [0:2])
@@ -79,25 +76,36 @@ module bearing_tower() {
             cube([9, 2.4, 1.2]);
     }
 
-    // ---------- Butée mécanique de référence (homing StallGuard) ----------
-    // Contrefort fixe contre lequel vient buter le secteur du berceau.
-    // Définit le zéro d'azimut absolu, sans capteur.
+    // ---------- Butée mécanique et appui du fin de course ----------
+    // Le volet du berceau actionne le microrupteur juste avant de buter.
     rotate([0, 0, 180])
         difference() {
             union() {
-                // contrefort triangulaire adossé au col
                 hull() {
                     translate([8, -4.5, 74]) cube([10, 9, 10]);
-                    translate([13, -4.5, 100]) cube([11, 9, 52]);
+                    translate([13, -4.5, 100]) cube([11, 9, buttress_top - 100]);
                 }
-                // raccord au cône
                 hull() {
                     translate([8, -4.5, 74]) cube([10, 9, 10]);
                     translate([20, -4.5, 74]) cube([8, 9, 6]);
                 }
+                // tablette sous le microrupteur (à 45°, sans support d'impression)
+                switch_y1 = 4.5 + 1.0 - sw_button;   // face avant du corps
+                hull() {
+                    translate([15, switch_y1 - sw_w, sw_z0 - 2]) cube([sw_l + 1, sw_w, 2]);
+                    translate([13, -4.5, sw_z0 - 14]) cube([10, 9, 2]);
+                }
             }
             // ne pas empiéter sur l'alésage des roulements
             cylinder(d = tower_top_d - 0.01, h = 200);
+            // logement du microrupteur
+            translate([16, 4.5 + 1.0 - sw_button - sw_w, sw_z0])
+                cube([sw_l, sw_w, sw_h + 2]);
+            // avant-trous M2
+            for (s = [-1, 1])
+                translate([16 + sw_l / 2 + s * sw_hole_pitch / 2,
+                           4.5 + 1.0 - sw_button - sw_w + 2.6, sw_z0 - 9])
+                    cylinder(d = sw_hole_d, h = 9.1);
         }
 }
 
