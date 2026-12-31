@@ -1,99 +1,90 @@
-# Carte électronique et branchements
+# Carte v2.0 : soudure, branchements, mise sous tension
 
-Toute l'électronique tient sur une carte de 96 × 96 mm à 4 couches, fabriquée et assemblée
-par JLCPCB (sources dans [`../carte/`](../carte/), commande dans
-[`../fabrication/`](../fabrication/)). Il ne reste à brancher que la batterie,
-le moteur, le LiDAR et le fin de course.
+![Carte](../mechanical/renders/carte.png)
 
-## Branchements
+Schéma : [`carte/schema.pdf`](../carte/schema.pdf).
 
-Chaque élément a **deux connecteurs câblés en parallèle** : un bornier à vis et
-un connecteur enfichable. N'en utiliser qu'un.
+## 1. Souder
 
-| Élément | Bornier | Enfichable | Ordre des contacts |
+Du plus bas au plus haut :
+
+1. Résistances et diodes. Le trait des diodes va du côté de la pastille **K**.
+2. Condensateurs de 100 nF. C2 se trouve sous le module TMC2209.
+3. Barrettes femelles. Pour l'ESP32 : J10 toujours, puis **J11** (écart 25,4 mm)
+   ou **J12** (écart 22,9 mm).
+4. Module GY-521 : le souder **directement** par ses broches mâles, bien à plat.
+   Un capteur d'inclinaison qui bouge dans un support fausse le nivellement.
+   Broche VCC à gauche, module au-dessus de la carte, composants vers le haut.
+5. Borniers, ouvertures vers le bord de la carte, puis la prise 12 V.
+6. Condensateurs chimiques : la patte longue va du côté **+**.
+7. **Un seul** convertisseur 5 V : U3 (3 broches), ou le module externe sur J9.
+
+> **Module 5 V externe :** régler sa sortie à **5,0 V au multimètre avant** de le
+> relier à J9. Au-delà de 5,5 V, il détruit le LiDAR et l'ESP32.
+
+## 2. Sens des modules
+
+| Module | Repère |
+|---|---|
+| ESP32-S3 | prises USB vers « < USB » (bord gauche), broche 3V3 côté « 3V3 » |
+| TMC2209 | broches **VM** et **EN** à gauche, **DIR** à droite, comme imprimé |
+| GY-521 | **VCC** à gauche, **INT** à droite |
+
+Un TMC2209 enfiché à l'envers est détruit à la mise sous tension.
+
+## 3. Borniers
+
+| Bornier | Fil |
+|---|---|
+| LIDAR **5V** | vert |
+| LIDAR **GND** | jaune |
+| LIDAR **PWM** | noir |
+| LIDAR **TX** | blanc |
+| BUTEE **S** et **G** | contact **NF** du microrupteur (bornes COM et NC) |
+| MOTEUR **A+ A−** | noir, bleu |
+| MOTEUR **B+ B−** | vert, rouge |
+| **+12V GND** | facultatif, à la place de la prise ronde |
+
+Contrôler au multimètre le jaune et le vert du LiDAR avant de brancher : ces
+couleurs ne suivent pas l'usage. Ne jamais débrancher le moteur sous tension.
+
+## 4. Brochage
+
+| Signal | GPIO | Signal | GPIO |
 |---|---|---|---|
-| Alimentation | — | J1, USB-C « ALIM » | power bank USB-C PD, 12 V ou 15 V |
-| Programmation | — | J2, USB-C « PROG » | PC |
-| Moteur NEMA 17 | J3 | J4, JST XH 4 points | A+, A−, B+, B− |
-| LiDAR STL-19P | J5 | J6, ZH 1,5 mm 4 points | TX, PWM, GND, 5 V |
-| Fin de course | J7 | J8, JST XH 3 points | S, G, 3V |
+| STEP | 4 | LiDAR TX → ESP32 | 18 |
+| DIR | 5 | LiDAR PWM | 17 |
+| EN | 6 | SDA | 8 |
+| UART vers TMC2209 | 7 | SCL | 9 |
+| UART depuis TMC2209 | 15 | Fin de course | 2 |
+| Mesure du 12 V | 1 | Bouton BOOT | 0 |
 
-**Vérifier l'ordre des fils avant de brancher un connecteur enfichable** : les
-câbles du commerce croisent souvent les contacts. Le repère fiable est le nom
-imprimé sur la carte, pas la couleur.
+GPIO 26 à 37 : réservés à la mémoire de l'ESP32, à ne pas utiliser.
 
-### Couleurs relevées sur les pièces du projet
+## 5. Première mise sous tension
 
-| LiDAR | Carte | | Moteur | Carte |
-|---|---|---|---|---|
-| Blanc | TX | | Noir | A+ |
-| Noir | PWM | | Bleu | A− |
-| Jaune | GND | | Vert | B+ |
-| Vert | 5 V | | Rouge | B− |
+| Étape | Branché | Attendu |
+|---|---|---|
+| 1 | rien, hors tension | pas de court-circuit entre +12V et GND, ni entre 5V et GND |
+| 2 | 12 V seul, **sans aucun module** | 11,2 à 12,5 V sur VM, 4,8 à 5,2 V sur la borne LIDAR 5V |
+| 3 | ESP32 et TMC2209, sans moteur ni LiDAR | le portail Wi-Fi apparaît, TMC2209 reconnu |
+| 4 | LiDAR | trames reçues, environ 5 tours/s |
+| 5 | fin de course | l'état change quand on appuie dessus |
+| 6 | moteur, tête **sans** câble LiDAR | **Rehomer** trouve la butée |
 
-Sur le LiDAR, le **jaune est la masse** et le **noir est le PWM**. Une bobine du
-moteur = une paire (noir + bleu, vert + rouge) : au multimètre, quelques ohms
-entre les deux fils d'une même paire, rien entre deux paires.
+Couper le 12 V entre deux étapes. À l'étape 6, si la tête s'éloigne du
+microrupteur, couper le 12 V et inverser les deux fils **A+** et **A−**.
 
-### Fin de course
+L'USB et le 12 V peuvent être branchés ensemble. Par l'USB seul, l'ESP32
+fonctionne, mais le LiDAR et le moteur ne sont pas alimentés.
 
-Microrupteur à **contact normalement fermé** (bornes C et NC) entre **S** et
-**G**. Un fil coupé est ainsi vu comme « actionné » : le moteur ne part pas à
-l'aveugle. La borne 3V ne sert qu'à un éventuel capteur actif.
+## 6. Marges calculées
 
-## Alimentation
+| Point | Valeur | Limite |
+|---|---|---|
+| Tension moteur (12 V moins D1) | environ 11,6 V | seuil d'arrêt du firmware : 10,5 V |
+| Mesure du 12 V sur l'ESP32 | 1,5 V | environ 3 V |
+| Contact du fin de course | 1,5 mA | |
+| Sortie 5 V : ESP32 0,5 A en pointe, LiDAR 0,3 A | 0,8 A | 1 A |
 
-```
-USB-C ALIM ─ CH224A (demande 15 V) ─ fusible 2 A ─ protection 18 V ─ démarrage progressif
-   ├─ TMC2209 ─ moteur
-   └─ AP63205, 5 V
-        ├─ LiDAR
-        └─ diode ─┐
-USB-C PROG ─ diode ─┴─ AP2112K, 3,3 V ─ ESP32, capteur d'inclinaison
-```
-
-- La carte demande **15 V**. Souder le pont **JP1** pour demander **12 V**, si
-  la power bank ne propose pas 15 V.
-- La LED **PD OK** s'allume quand la power bank a accordé la tension. Avant cet
-  accord, la carte reste coupée : un simple chargeur 5 V sur ALIM ne l'alimente pas. En dessous
-  de 10,5 V, le firmware refuse de lancer le moteur.
-- Sur USB **PROG** seul, l'ESP32 et le capteur d'inclinaison fonctionnent, mais
-  **ni le LiDAR ni le moteur**. Les deux prises peuvent être branchées ensemble,
-  dans n'importe quel ordre : les réglages du TMC2209 sont renvoyés avant chaque
-  prise de référence (firmware 0.5.2 et suivants).
-
-## Broches de l'ESP32-S3
-
-| Fonction | GPIO | | Fonction | GPIO |
-|---|---|---|---|---|
-| STEP / DIR / EN | 4 / 5 / 6 | | LiDAR RX / PWM | 18 / 17 |
-| TMC UART TX / RX | 7 / 15 | | Fin de course | 2 |
-| TMC DIAG | 16 | | Mesure de l'alimentation | 1 |
-| I2C SDA / SCL | 8 / 9 | | LED d'état | 21 |
-| IMU INT | 10 | | BOOT | 0 |
-
-J9 (non monté) sort IO38, IO39 et le port série pour des extensions.
-Les GPIO 33 à 37 sont pris par la PSRAM.
-
-## Moteur
-
-Le courant se règle **uniquement par le panneau web** (700 mA par défaut) : pas
-de potentiomètre sur la carte. Résistances de mesure de 0,11 Ω.
-
-**Ne jamais brancher ni débrancher le moteur sous tension** : cela détruit le
-TMC2209.
-
-## Première mise sous tension
-
-1. **Rien de branché**, USB-C PROG sur le PC : LED 3V3 allumée. Flasher.
-2. Avant de brancher ALIM, regarder que **R1** (56 kΩ, près de U1) est bien soudée :
-   elle fixe la demande de 15 V, et sans elle la carte pourrait demander 20 V ou plus.
-   Puis USB-C ALIM sur la power bank, toujours sans moteur ni LiDAR : LED « PD OK ».
-   Mesurer **4,8 à 5,2 V** entre 5V et GND du bornier LiDAR.
-3. Débrancher, relier le LiDAR et le fin de course, rebrancher. Sur le panneau
-   web, le LiDAR doit passer à OK.
-4. Débrancher, relier le moteur, rebrancher. Lancer **Rehomer**, une main prête
-   à couper l'alimentation.
-
-Rien ne doit chauffer au point de ne plus pouvoir y laisser le doigt ; le
-TMC2209 est nettement tiède en balayage, c'est normal.
+Rien n'a encore été mesuré sur une carte réelle.

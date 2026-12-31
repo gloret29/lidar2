@@ -32,11 +32,11 @@ class Calibration:
     timestamp_offset_us: int = 0
     # Gravité lue par l'IMU base à niveau, et gravité du scan en cours
     # (transmise par le firmware). Toutes deux dans le repère de l'IMU.
-    g_zero: tuple[float, float, float] = (0.0, 0.0, -1.0)
+    g_zero: tuple[float, float, float] = (0.0, 0.0, 1.0)
     g_scan: tuple[float, float, float] | None = None
-    # Repère IMU -> repère du scanner. Carte v1.0 sous le plateau, composants
-    # vers le bas, côté connecteur LiDAR vers le repère d'azimut zéro.
-    imu_to_scanner: tuple = ((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0))
+    # Repère IMU -> repère du scanner. Carte v2.0, composants vers le haut,
+    # flèche X du module vers la prise 12 V. Voir docs/calibration.md, § 4.
+    imu_to_scanner: tuple = ((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
     rho_min_m: float = 0.05
     rho_max_m: float = 12.0
     intensity_min: int = 0
@@ -61,9 +61,9 @@ class Calibration:
             theta_offset_deg=float(raw.get("theta_offset_deg", 0.0)),
             steps_per_degree=float(raw.get("steps_per_degree", 8.889)),
             timestamp_offset_us=int(raw.get("timestamp_offset_us", 0)),
-            g_zero=tuple(raw.get("g_zero", [0.0, 0.0, -1.0])),
+            g_zero=tuple(raw.get("g_zero", [0.0, 0.0, 1.0])),
             imu_to_scanner=tuple(tuple(r) for r in raw.get(
-                "imu_to_scanner", [[1, 0, 0], [0, -1, 0], [0, 0, -1]])),
+                "imu_to_scanner", [[0, -1, 0], [1, 0, 0], [0, 0, 1]])),
             rho_min_m=float(raw.get("rho_min_m", 0.05)),
             rho_max_m=float(raw.get("rho_max_m", 12.0)),
             intensity_min=int(raw.get("intensity_min", 0)),

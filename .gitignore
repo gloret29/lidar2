@@ -47,3 +47,4 @@ outils/venv/
 carte/*-backups/
 carte/*.kicad_prl
 fp-info-cache
+carte/*.net

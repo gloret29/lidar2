@@ -159,7 +159,7 @@ Le résidu se mesure et se compense en post-traitement : voir
 
 ## 5. Redressement selon la gravité
 
-L'axe de lacet n'est vertical que si le trépied est de niveau. Le LSM6DS3,
+L'axe de lacet n'est vertical que si le trépied est de niveau. Le MPU6050,
 solidaire de la **base fixe**, mesure le vecteur gravité au repos :
 
 $$
@@ -174,12 +174,12 @@ $$
 $$
 
 Une seule mesure statique, moyennée sur quelques secondes, suffit — et c'est
-justement le régime où un LSM6DS3 est précis.
+justement le régime où un MPU6050 est précis.
 
 ### Ce qu'il ne faut PAS faire
 
 Injecter la mesure d'inclinaison de l'IMU **point par point** dans $\psi$ ou
-$\theta$. Le bruit d'un LSM6DS3 est de 0,5 à 1° :
+$\theta$. Le bruit d'un MPU6050 est de 0,5 à 1° :
 
 | Distance | Erreur induite par 1° |
 |---|---|

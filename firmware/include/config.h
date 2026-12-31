@@ -5,7 +5,7 @@
 //  Voir docs/wiring.md pour la justification du brochage.
 // ============================================================
 
-#define FIRMWARE_VERSION "0.5.2"
+#define FIRMWARE_VERSION "0.6.0"
 
 // ---- WiFiManager : portail captif, aucun identifiant en dur ----
 #define WIFIMANAGER_AP_NAME "LiDAR-Scanner-Setup"
@@ -46,10 +46,10 @@
 #define LIDAR_BAUD 230400
 #define LIDAR_TARGET_HZ 5.0f  // 5 Hz : double la résolution angulaire
 
-// ---- LSM6DS3TR-C (I2C), soudé sur la carte fixée au plateau ----
+// ---- MPU6050 (I2C), module GY-521 soudé sur la carte ----
 #define I2C_SDA_PIN 8
 #define I2C_SCL_PIN 9
-#define IMU_ADDR 0x6A
+#define IMU_ADDR 0x68
 #define IMU_INT_PIN 10
 #define IMU_SAMPLE_HZ 100
 #define IMU_LEVEL_SAMPLES 1000  // 10 s à 100 Hz
@@ -61,19 +61,18 @@
 #define STEP_PIN 4
 #define DIR_PIN 5
 #define EN_PIN 6
-#define TMC_TX_PIN 7   // via R19 (1 kOhm) vers PDN_UART
+#define TMC_TX_PIN 7   // via R4 (1 kOhm) vers PDN_UART
 #define TMC_RX_PIN 15
 #define TMC_ADDRESS 0
-#define TMC_DIAG_PIN 16  // câblé, non utilisé
 
-// ---- Carte v1.0 ----
+// ---- Carte porteuse v2.0 ----
 // Fin de course : contact NF entre S et G. Ouvert (actionné ou fil coupé) = HAUT.
 #define ENDSTOP_PIN 2
 #define ENDSTOP_ACTIVE HIGH
-#define STATUS_LED_PIN 21
+#define STATUS_LED_PIN 21  // pas de LED sur la carte v2.0 : broche libre
 #define VIN_SENSE_PIN 1
 #define VIN_DIVIDER ((100.0f + 15.0f) / 15.0f)
-#define VIN_MIN_V 10.5f   // en dessous, l'USB-C n'a pas accordé 12/15 V
+#define VIN_MIN_V 10.5f   // bloc 12 V absent ou trop faible
 
 #define MICROSTEPS 16
 #define STEPS_PER_REV (200 * MICROSTEPS)          // 3200

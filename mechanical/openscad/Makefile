@@ -14,7 +14,7 @@ OPENSCAD ?= openscad
 STL_DIR  := ../stl
 PNG_DIR  := ../renders
 
-PARTS := test_fits test_lidar_fit base_plate bearing_tower lidar_cradle motor_mount spacer enclosure
+PARTS := test_ajustements test_lidar_fit boitier tour butee berceau
 
 STLS := $(addprefix $(STL_DIR)/,$(addsuffix .stl,$(PARTS)))
 PNGS := $(addprefix $(PNG_DIR)/,$(addsuffix .png,$(PARTS)))
@@ -23,7 +23,7 @@ PNGS := $(addprefix $(PNG_DIR)/,$(addsuffix .png,$(PARTS)))
 
 all: $(STLS)
 
-renders: $(PNGS) $(PNG_DIR)/assembly.png
+renders: $(PNGS) $(PNG_DIR)/assemblage.png
 
 $(STL_DIR)/%.stl: %.scad params.scad lib.scad
 	@mkdir -p $(STL_DIR)
@@ -34,10 +34,10 @@ $(PNG_DIR)/%.png: %.scad params.scad lib.scad
 	$(OPENSCAD) -o $@ --imgsize=1000,800 --colorscheme=Tomorrow \
 		--viewall --autocenter --projection=perspective $<
 
-$(PNG_DIR)/assembly.png: assembly.scad params.scad lib.scad
+$(PNG_DIR)/assemblage.png: assemblage.scad params.scad lib.scad
 	@mkdir -p $(PNG_DIR)
 	$(OPENSCAD) -o $@ --imgsize=900,1300 --colorscheme=Tomorrow \
-		--viewall --autocenter --projection=perspective assembly.scad
+		--viewall --autocenter --projection=perspective assemblage.scad
 
 clean:
 	rm -f $(STL_DIR)/*.stl $(PNG_DIR)/*.png

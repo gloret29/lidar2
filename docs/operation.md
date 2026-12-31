@@ -208,11 +208,11 @@ des dizaines de millions de points — pour 15 000 à 50 000 €.
 | Trous sur surfaces sombres | Réflectivité faible | Se rapprocher |
 | Nuage bruité près du sol | Réflexion rasante | Normal, filtrer |
 | Perte de paquets UDP | Wi-Fi saturé | Se rapprocher du point d'accès |
-| Le scan s'arrête en cours | Coupure de la power bank | Vérifier le seuil de veille |
+| Le scan s'arrête en cours | Coupure du 12 V | Vérifier le bloc secteur (2 A) et la prise |
 | Balayage bruyant | StealthChop non actif | Vérifier la liaison UART du TMC2209 |
 | Pastille Entraînement Ko | TMC2209 absent ou EN relâché | Câblage UART GPIO 7/15 ; rehomer après estop |
 | Pastille Entraînement Alerte | TMC OK, homing jamais fait | **Rehomer** depuis le panneau |
-| LSM6DS3 Ko | I2C absent (GPIO 8/9) | Vérifier alim 3,3 V et adresse 0x6A |
+| MPU6050 Ko | I2C absent (GPIO 8/9) | Vérifier alim 3,3 V et adresse 0x68 |
 
 ## 7. Entretien
 
@@ -222,7 +222,7 @@ des dizaines de millions de points — pour 15 000 à 50 000 €.
 | Mensuel | Vérifier le serrage du berceau et de l'accouplement |
 | Mensuel | Contrôler l'usure du câble tournant |
 | Semestriel | Refaire la calibration complète |
-| Au besoin | Remplacer les 608ZZ (il en reste 38 au tiroir) |
+| Au besoin | Resserrer le collier du berceau sur l'arbre |
 
 Le STL-19P est donné pour plus de 10 000 h, soit largement au-delà d'un usage
 amateur.

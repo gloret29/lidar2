@@ -36,7 +36,7 @@ void setCurrent(uint16_t ma) {
     driver.rms_current(ma);
 }
 
-// Le TMC2209 perd ses réglages si ALIM est coupée pendant que PROG alimente
+// Le TMC2209 perd ses réglages si le 12 V est coupé pendant que l'USB alimente
 // l'ESP32 : tout est donc renvoyé avant chaque prise de référence.
 void configureDriver(uint16_t ma) {
     UartLock lock;
@@ -129,7 +129,7 @@ bool scannerHome(bool (*abort_fn)()) {
         return false;
     };
 
-    if (scannerVinVolts() < VIN_MIN_V) return fault("tension moteur insuffisante (USB-C 12/15 V ?)");
+    if (scannerVinVolts() < VIN_MIN_V) return fault("tension moteur insuffisante (bloc 12 V branché ?)");
     if (!scannerTmcOk()) return fault("TMC2209 absent (UART)");
     configureDriver(i_home_ma);
     if (!driverConfigured()) return fault("réglage du TMC2209 refusé (micropas)");

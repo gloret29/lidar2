@@ -60,8 +60,8 @@ contrepartie sur trépied.
 
 NEMA 17 **pas à pas 4 fils** (ex. **17HS4401**) piloté par **TMC2209** en
 1/16 de pas, StealthChop2, en prise directe. Résolution : 0,1125° par
-micro-pas, soit 3,5 fois plus fin que le pas de balayage. Guidage par deux
-roulements **608ZZ** sur tige acier Ø8.
+micro-pas, soit 3,5 fois plus fin que le pas de balayage. Le berceau
+serre directement l'arbre du moteur.
 
 > **Incompatible** : moteur brushless BLDC type 42BL3802 (Amazon B097JKJ9VV) —
 > pas de pilotage STEP/DIR, ne convient pas au TMC2209 ni au firmware.
@@ -71,24 +71,25 @@ normalement fermé, actionné juste avant une butée imprimée.
 
 ### Calcul et télémétrie
 
-Carte unique assemblée par JLCPCB (sources dans `carte/`) : **ESP32-S3-WROOM-1
-N16R8**, TMC2209, capteur d'inclinaison et alimentation. Configuration réseau
+Carte porteuse à deux couches (sources dans `carte/`), à souder soi-même. Elle
+reçoit des modules : **ESP32-S3 DevKitC-1 N16R8**, TMC2209, GY-521 et 5 V. Configuration réseau
 par portail captif WiFiManager.
 
-**LSM6DS3TR-C** monté sur la **base fixe** — et non sur la tête tournante. Il ne
+**MPU6050** monté sur la **base fixe** — et non sur la tête tournante. Il ne
 sert qu'au nivellement statique et à la détection de choc, jamais à la
 correction angulaire point par point : son bruit de 0,5 à 1° dégraderait la
 mesure d'un facteur 2 à 4 par rapport au moteur.
 
 ### Alimentation
 
-Power bank USB-C PD 15 V (ou 12 V) → TMC2209, et convertisseur 5 V intégré pour
+Bloc secteur 12 V, 2 A → TMC2209, et convertisseur 5 V enfiché pour
 le LiDAR et l'ESP32. Consommation estimée de 8 à 12 W en balayage.
 
 ### Châssis
 
-Six pièces imprimées en PETG, paramétriques (OpenSCAD), avec insert laiton
-1/4"-20 UNC pour trépied photo. Hauteur totale 229 mm, tête tournante de 110 g.
+Quatre pièces imprimées en PETG, paramétriques (OpenSCAD), avec insert laiton
+1/4"-20 UNC pour trépied photo. Le berceau serre directement l'arbre du moteur.
+Hauteur totale 217 mm.
 
 ## Chaîne logicielle
 
@@ -136,10 +137,10 @@ scanner.
 | Volet | Statut |
 |---|---|
 | Géométrie et mathématiques | Validées, 44 tests automatisés |
-| Pièces 3D | 6 pièces paramétriques, collisions vérifiées par calcul ; pas encore imprimées |
+| Pièces 3D | 4 pièces paramétriques, collisions vérifiées par calcul ; pas encore imprimées |
 | Documentation de construction | Complète |
 | Carte électronique | Conçue et contrôlée sous KiCad ; pas encore fabriquée |
-| Firmware | **0.5.2** — compile ; pas encore essayé sur du matériel |
+| Firmware | **0.6.0** — compile ; pas encore essayé sur du matériel |
 | Station hôte | Protocole, transform, Open3D, simulateur UDP, tests |
 | Calibration | Procédures écrites ; `g_zero` relevable depuis le panneau web |
 

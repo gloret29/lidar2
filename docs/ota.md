@@ -192,4 +192,4 @@ le mot de passe OTA, et rouvre le portail captif.
 | La page demande sans cesse le mot de passe | Identifiant oublié | L'identifiant est `admin` |
 | `Not Enough Space` | Schéma sans OTA | Rétablir `default_16MB.csv` |
 | Redémarre sur l'ancienne version | Écriture incomplète | Vérifier le Wi-Fi, réessayer |
-| Coupure à mi-parcours, systématique | Alimentation limite | Brancher sur secteur plutôt que power bank |
+| Coupure à mi-parcours, systématique | Alimentation limite | Vérifier le bloc 12 V (2 A) |

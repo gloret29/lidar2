@@ -8,17 +8,18 @@
 
 namespace {
 
-constexpr uint8_t kRegWhoAmI = 0x0F;
-constexpr uint8_t kRegCtrl1Xl = 0x10;
-constexpr uint8_t kRegCtrl3C = 0x12;
-constexpr uint8_t kRegOutXlXl = 0x28;
-constexpr uint8_t kWhoAmIExpected = 0x6A;  // LSM6DS3TR-C
+constexpr uint8_t kRegSmplrtDiv = 0x19;
+constexpr uint8_t kRegConfig = 0x1A;
+constexpr uint8_t kRegAccelConfig = 0x1C;
+constexpr uint8_t kRegAccelXoutH = 0x3B;
+constexpr uint8_t kRegPwrMgmt1 = 0x6B;
+constexpr uint8_t kRegWhoAmI = 0x75;
 
-// ±2 g : 0,061 mg/LSB
-constexpr float kLsbPerG = 16393.0f;
+// ±2 g
+constexpr float kLsbPerG = 16384.0f;
 
 bool ready_ = false;
-float level_ref_[3] = {0.0f, 0.0f, -1.0f};
+float level_ref_[3] = {0.0f, 0.0f, 1.0f};
 bool has_level_ref_ = false;
 bool shock_flag_ = false;
 
@@ -51,11 +52,11 @@ bool readBytes(uint8_t reg, uint8_t *buf, size_t len) {
 
 bool readRaw(int16_t &ax, int16_t &ay, int16_t &az) {
     uint8_t buf[6];
-    if (!readBytes(kRegOutXlXl, buf, 6)) return false;
-    // LSM6DS3 : octet de poids faible en premier
-    ax = static_cast<int16_t>((buf[1] << 8) | buf[0]);
-    ay = static_cast<int16_t>((buf[3] << 8) | buf[2]);
-    az = static_cast<int16_t>((buf[5] << 8) | buf[4]);
+    if (!readBytes(kRegAccelXoutH, buf, 6)) return false;
+    // MPU6050 : octet de poids fort en premier
+    ax = static_cast<int16_t>((buf[0] << 8) | buf[1]);
+    ay = static_cast<int16_t>((buf[2] << 8) | buf[3]);
+    az = static_cast<int16_t>((buf[4] << 8) | buf[5]);
     return true;
 }
 
@@ -144,19 +145,25 @@ bool imuInit() {
     Wire.setClock(400000);
 
     uint8_t who = 0;
-    if (!readBytes(kRegWhoAmI, &who, 1) || who != kWhoAmIExpected) {
+    // 0x68 : MPU6050 d'origine ; 0x70, 0x72 et 0x98 : puces compatibles que
+    // portent beaucoup de modules GY-521 (mêmes registres d'accéléromètre).
+    if (!readBytes(kRegWhoAmI, &who, 1) ||
+        (who != 0x68 && who != 0x70 && who != 0x72 && who != 0x98)) {
         Serial.printf("[imu] absent ou inattendu (WHO_AM_I=0x%02X)\n", who);
         ready_ = false;
         return false;
     }
 
-    // BDU + incrément d'adresse, puis accéléromètre 104 Hz, ±2 g
-    if (!writeReg(kRegCtrl3C, 0x44)) return false;
-    if (!writeReg(kRegCtrl1Xl, 0x40)) return false;
+    // Sortie de veille, filtre 44 Hz, 100 Hz, ±2 g
+    if (!writeReg(kRegPwrMgmt1, 0x00)) return false;
+    delay(10);
+    if (!writeReg(kRegConfig, 0x03)) return false;
+    if (!writeReg(kRegSmplrtDiv, 9)) return false;
+    if (!writeReg(kRegAccelConfig, 0x00)) return false;
     delay(50);
 
     ready_ = true;
-    Serial.println("[imu] initialisé (±2 g, 104 Hz)");
+    Serial.println("[imu] initialisé (±2 g, 100 Hz)");
     return true;
 }
 

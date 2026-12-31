@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 // ============================================================
-//  LSM6DS3TR-C — sur la carte, solidaire du plateau, I2C
+//  MPU6050 (GY-521) — sur la carte, solidaire du boîtier, I2C
 //
 //  Nivellement statique au début de chaque scan et détection
 //  de choc pendant le balayage. Voir docs/calibration.md § 4.

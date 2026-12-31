@@ -1,8 +1,8 @@
-# Scanner 3D LiDAR DIY — version 2, carte unique
+# Scanner 3D LiDAR DIY — version économique
 
-Nouvelle version de [lidar](https://github.com/gloret29/lidar) : les modules sont
-remplacés par une carte à faire assembler, avec des borniers pour le moteur, le
-LiDAR et le fin de course.
+Une petite carte à deux couches, à souder soi-même, reçoit des modules du
+commerce. Le LiDAR est monté directement sur l'arbre du moteur : quatre pièces
+imprimées suffisent.
 
 Scanner d'intérieur sur trépied photo, à base d'un LiDAR 2D **STL-19P**
 (FHL-LD19P, famille LD19) dont le plan de balayage vertical est mis en rotation
@@ -10,7 +10,7 @@ autour d'un axe vertical. L'ESP32-S3
 acquiert les mesures et les diffuse en Wi-Fi ; la station hôte reconstruit le
 nuage de points 3D.
 
-![Vue d'assemblage](mechanical/renders/assembly.png)
+![Vue d'assemblage](mechanical/renders/assemblage.png)
 
 Un nuage de 225 000 à 900 000 points par
 scan (selon durée), à ±5 cm, en 45 à 180 secondes.
@@ -29,14 +29,12 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 
 | Document | Contenu |
 |---|---|
-| [docs/build.md](docs/build.md) | **Guide pas à pas** : de la commande au premier scan |
-| [docs/bom.md](docs/bom.md) | Nomenclature complète, y compris les pièces manquantes |
+| [docs/bom.md](docs/bom.md) | Ce qui est déjà en main, ce qu'il faut acheter |
 | [docs/printing.md](docs/printing.md) | Réglages d'impression, calibration des ajustements |
-| [docs/mechanical.md](docs/mechanical.md) | Conception cotée, justification des choix |
+| [mechanical/README.md](mechanical/README.md) | Pièces 3D et choix de conception |
 | [docs/assembly.md](docs/assembly.md) | Montage mécanique détaillé |
-| [docs/carte.md](docs/carte.md) | Choix de conception et composants de la carte |
-| [fabrication/README.md](fabrication/README.md) | **Commander la carte chez JLCPCB** |
-| [docs/wiring.md](docs/wiring.md) | **Carte, connecteurs, première mise sous tension** |
+| [fabrication/README.md](fabrication/README.md) | **Commander la carte nue chez JLCPCB** |
+| [docs/wiring.md](docs/wiring.md) | **Soudure, branchements, première mise sous tension** |
 | [docs/wifi.md](docs/wifi.md) | Configuration réseau par portail captif |
 | [docs/web.md](docs/web.md) | Panneau web : commande, matériel, diagnostics, réglages |
 | [docs/ota.md](docs/ota.md) | Mise à jour du firmware par le réseau |
@@ -73,7 +71,7 @@ dans [docs/geometry.md](docs/geometry.md).
 ```
 lidar2/
 ├── carte/               schéma et circuit KiCad 9
-├── fabrication/         fichiers de commande JLCPCB
+├── fabrication/         circuit nu et liste des composants
 ├── outils/              scripts qui génèrent la carte et la commande
 ├── firmware/            ESP32-S3 (PlatformIO / Arduino / FreeRTOS)
 │   ├── boards/          DevKitC-1 N16R8 (16 Mo + PSRAM)
@@ -94,8 +92,9 @@ lidar2/
 
 ## Démarrage rapide
 
-Le parcours complet (commande → impression → montage → firmware → premier
-scan) est dans **[docs/build.md](docs/build.md)**.
+Dans l'ordre : [commander la carte](fabrication/README.md),
+[imprimer](docs/printing.md), [souder et brancher](docs/wiring.md),
+[monter](docs/assembly.md), puis [calibrer](docs/calibration.md).
 
 ### 1. Pièces mécaniques
 
@@ -104,7 +103,7 @@ cd mechanical/openscad
 make                       # STL dans ../stl/
 ```
 
-Imprimer **`test_fits` en premier** pour calibrer les ajustements, reporter les
+Imprimer **`test_ajustements` en premier** pour calibrer les ajustements, reporter les
 valeurs dans `params.scad`, puis relancer `make`. Détails dans
 [docs/printing.md](docs/printing.md).
 
@@ -118,8 +117,7 @@ pio device monitor
 
 Au premier démarrage, se connecter au point d'accès `LiDAR-Scanner-Setup` pour
 configurer le Wi-Fi, l'adresse de la station hôte et le mot de passe OTA.
-Puis téléverser le firmware scanner : `pio run -e ota -t upload` (voir
-[docs/build.md](docs/build.md) § 6.2).
+Puis téléverser le firmware scanner : `pio run -e ota -t upload`.
 
 Le scanner **reste au repos** après connexion. Ouvrir
 `http://lidar-scanner.local/` pour lancer un balayage, vérifier l'état du
@@ -187,9 +185,9 @@ points, pour 15 000 à 50 000 €.
 
 ## Matériel
 
-Carte unique (ESP32-S3, TMC2209, LSM6DS3, alimentation USB-C PD) · LiDAR
-STL-19P · NEMA 17 · microrupteur de fin de course · 2 roulements 608ZZ · power
-bank USB-C PD 15 V · châssis imprimé en 3D. Liste complète dans
+Carte porteuse nue · modules ESP32-S3 DevKitC-1, TMC2209 et MPU6050 · LiDAR
+STL-19P · NEMA 17 · microrupteur de fin de course · bloc secteur 12 V · quatre
+pièces imprimées. Liste complète dans
 [docs/bom.md](docs/bom.md).
 
 > **Prototype.** La carte passe les contrôles électriques et de fabrication de

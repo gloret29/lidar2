@@ -1,0 +1,52 @@
+// Vue d'ensemble (visualisation). psi : rotation de la tête, 0 = en butée, 182 = fin de balayage.
+include <lib.scad>
+use <boitier.scad>
+use <tour.scad>
+use <butee.scad>
+use <berceau.scad>
+psi = 0;
+plan = true;
+eclate = 0;
+
+module moteur() {
+    translate([-nema_body / 2, -nema_body / 2, -platine_t - nema_len]) cube([nema_body, nema_body, nema_len]);
+    translate([0, 0, -platine_t]) cylinder(d = nema_boss_d, h = 2);
+    translate([0, 0, -platine_t]) cylinder(d = nema_shaft_d, h = nema_shaft_l);
+    translate([-8.5, -nema_body / 2 - 8, -platine_t - nema_len]) cube([17, nema_body / 2 + 8, 11]);
+}
+module carte() {
+    translate([0, pcb_y, z_carte]) {
+        linear_extrude(pcb_t) difference() {
+            square([pcb_l, pcb_w], center = true);
+            translate(pcb_encoche) translate([0, -20]) square([30, 20]);
+        }
+        translate([-41.5, -29.5, pcb_t + 8.5]) cube([69, 28, 5]);       // ESP32
+        translate([-2.5, 3, pcb_t]) cube([21, 15.5, 22]);              // TMC2209 et radiateur
+        translate([-31, 21.7, pcb_t]) cube([61, 9.3, 10]);              // borniers
+        translate([28, 2.5, pcb_t]) cube([14, 9, 11]);                  // jack
+        translate([-8, 14, pcb_t]) cylinder(d = 10, h = 20);            // 470 uF
+        translate([-39.5, 1.5, pcb_t]) cube([21, 16, 14]);              // MPU6050
+        translate([18.5, 5, pcb_t]) cube([9, 11.6, 17.5]);              // convertisseur 5 V
+    }
+}
+module micro() mirror([0, 1, 0]) {
+    translate([-(sw_x0 + sw_l), butee_y + 1 - sw_button - sw_w, butee_t]) cube([sw_l, sw_w, sw_h]);
+    translate([-24, butee_y, butee_t + 2]) cube([2, 1, 2]);
+}
+module lidar() {
+    translate([plate_x, -lidar_w / 2, optical_z - lidar_h / 2]) cube([lidar_thk, lidar_w, lidar_h]);
+}
+module assemblage() {
+    translate([0, 0, -2 * eclate]) color("#666a70") boitier();
+    translate([0, 0, -1.4 * eclate]) color("#1b7f3a") carte();
+    color("#4a90d9") tour();
+    translate([0, 0, -0.7 * eclate]) color("#404448") moteur();
+    translate([0, 0, 0.3 * eclate]) { color("#c0392b") butee(); color("#222222") micro(); }
+    translate([0, 0, eclate]) rotate([0, 0, psi]) {
+        color("#e8a33d") berceau();
+        color("#2b2f33") translate([eclate, 0, 0]) lidar();
+        if (plan) color([1, 0.25, 0.25, 0.18]) translate([0, 0, optical_z]) rotate([0, 90, 0])
+            cylinder(d = 220, h = 0.6, center = true);
+    }
+}
+assemblage();

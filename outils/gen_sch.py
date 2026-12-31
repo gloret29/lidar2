@@ -134,12 +134,11 @@ def noconnect(x, y):
         body.append('(no_connect (at %.2f %.2f) (uuid "%s"))' % (x, y, uid('nc', key)))
 
 
-BLOCS = [('alim', 'Entrée USB-C Power Delivery et protections'),
-         ('reg', 'Régulateurs 5 V et 3,3 V'),
-         ('prog', 'USB de programmation'),
-         ('mcu', 'Microcontrôleur ESP32-S3'),
-         ('imu', 'Centrale inertielle'),
-         ('moteur', 'Pilote moteur TMC2209'),
+BLOCS = [('alim', 'Entrée 12 V'),
+         ('reg', 'Convertisseur 5 V (un seul des deux)'),
+         ('mcu', 'Module ESP32-S3 DevKitC-1'),
+         ('imu', 'Module MPU6050'),
+         ('moteur', 'Module TMC2209 et moteur'),
          ('lidar', 'LiDAR STL-19P'),
          ('butee', 'Fin de course'),
          ('meca', 'Fixations')]
@@ -176,7 +175,7 @@ def sheet():
                       prop('Description', '', x, y, True)]
             if p['lcsc']:
                 fields.append(prop('LCSC', p['lcsc'], x, y, True))
-            instance(p['ref'], p['value'], p['sym'], x, y, fields, in_bom=bool(p['lcsc']))
+            instance(p['ref'], p['value'], p['sym'], x, y, fields, in_bom=bool(p['achat']))
             numbers = {a[0] for a in pn}
             unknown = set(p['nets']) - numbers
             if unknown:
@@ -193,7 +192,7 @@ def sheet():
     # drapeaux d'alimentation pour le contrôle électrique
     get('power:PWR_FLAG')
     x, y = round((W + 30) / G) * G, 40 * G
-    for i, net in enumerate(['GND', 'VBUS_PD', 'VIN', 'SYS5', 'VBUS_PROG'], 1):
+    for i, net in enumerate(['GND', 'VIN_RAW', 'VM', 'ESP5V', '+3V3'], 1):
         ref = '#FLG%02d' % i
         instance(ref, 'PWR_FLAG', 'power:PWR_FLAG', x, y,
                  [prop('Footprint', '', x, y, True)], in_bom=False, on_board=False)
@@ -204,7 +203,7 @@ def sheet():
 
 width, height = sheet()
 out = ('(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid "%s") '
-       '(paper "User" %.0f %.0f) (title_block (title "Scanner 3D LiDAR - carte principale") (rev "1.0")) '
+       '(paper "User" %.0f %.0f) (title_block (title "Scanner 3D LiDAR - carte porteuse") (rev "2.0")) '
        '(lib_symbols %s) %s (sheet_instances (path "/" (page "1"))))\n'
        % (ROOT, width, height, ' '.join(dump(s) for s in used.values()), '\n'.join(body)))
 (RACINE / 'carte').mkdir(exist_ok=True)

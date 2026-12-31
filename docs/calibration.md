@@ -45,6 +45,12 @@ zéro souhaité pour le repère.
 Répétabilité attendue : mieux que 0,5° sur dix homings. Au-delà, revoir
 la fixation du microrupteur.
 
+## 2 bis. Nuage en miroir
+
+À faire au **premier scan** : placer un objet reconnaissable à droite d'une porte
+et vérifier qu'il est bien à droite dans le nuage. S'il passe à gauche, le nuage
+est en miroir : la tête ne s'écarte pas de la butée dans le sens antihoraire.
+
 ## 3. Pas par degré
 
 En entraînement direct, la valeur théorique est :
@@ -62,7 +68,8 @@ courant.
 
 ## 4. Nivellement par l'IMU
 
-Le capteur d'inclinaison (LSM6DS3) est soudé sur la carte, vissée sous le plateau. Il ne mesure qu'une chose, mais il la
+Le capteur d'inclinaison (MPU6050) est soudé sur la carte, vissée au fond du
+boîtier. Il ne mesure qu'une chose, mais il la
 mesure bien : la direction de la gravité au repos.
 
 Séquence, exécutée automatiquement au début de chaque scan :
@@ -77,19 +84,34 @@ Le moyennage sur 10 s réduit le bruit d'un facteur $\sqrt{1000} \approx 32$ :
 d'environ 1° instantané à mieux que 0,05°. C'est précisément le régime où un
 capteur bon marché devient exploitable.
 
-**Étalonnage du montage.** La carte n'est jamais parfaitement parallèle au plateau.
+**Étalonnage du montage.** La carte n'est jamais parfaitement parallèle au boîtier.
 Une fois pour toutes :
 
-1. Mettre le plateau de base rigoureusement de niveau (niveau à bulle de
-   précision posé dessus, croisé à 90°).
+1. Mettre le boîtier rigoureusement de niveau (niveau à bulle de
+   précision sur la platine moteur, croisé à 90°).
 2. Ouvrir le panneau web : section **Matériel** → **IMU** doit être **OK**.
 3. Relever le triplet affiché `g=(gx, gy, gz)` (ou les champs JSON
    `imu_gx`, `imu_gy`, `imu_gz` via `/api/status`).
 4. Reporter ces valeurs dans `host/calibration.json` sous la clé `g_zero`.
 
 Toute mesure ultérieure s'exprime relativement à `g_zero`, ce qui élimine
-l'erreur de montage. Composants vers le bas, la valeur attendue est proche de
-`(0, 0, -1)` : un signe opposé indique une carte montée à l'envers.
+l'erreur de montage. La valeur attendue est proche de `(0, 0, 1)`.
+
+**Sens du module.** Les modules GY-521 n'ont pas tous le même dessin. Regarder la
+flèche **X** imprimée dessus, puis reporter la ligne qui convient dans
+`imu_to_scanner` (`host/calibration.json`) :
+
+| La flèche X pointe vers | `imu_to_scanner` |
+|---|---|
+| la prise 12 V (valeur livrée) | `[[0,-1,0],[1,0,0],[0,0,1]]` |
+| les borniers | `[[-1,0,0],[0,-1,0],[0,0,1]]` |
+| les prises USB | `[[0,1,0],[-1,0,0],[0,0,1]]` |
+| l'ESP32 | `[[1,0,0],[0,1,0],[0,0,1]]` |
+
+Contrôle : incliner le trépied de 5° et scanner. Le sol doit rester horizontal
+dans le nuage. S'il penche de 10°, la ligne choisie est la mauvaise. Laisser
+`psi_offset_deg` à 0 tant que ce contrôle n'est pas fait : il décalerait aussi
+ce repère.
 
 **Détection de choc.** Pendant le scan, l'IMU est relue périodiquement. Si
 $\mathbf{g}$ dérive de plus de 0,3°, le trépied a bougé : le scan est marqué
@@ -147,6 +169,7 @@ rescanner** — c'est tout l'intérêt de transmettre les données en polaire br
   "theta_offset_deg": 0.0,
   "steps_per_degree": 8.889,
   "timestamp_offset_us": 0,
-  "g_zero": [0.0, 0.0, -1.0]
+  "g_zero": [0.0, 0.0, 1.0],
+  "imu_to_scanner": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
 }
 ```

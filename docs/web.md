@@ -16,8 +16,8 @@ Six sections, un seul écran :
 | Section | Rôle |
 |---|---|
 | **Commande** | Lancer, arrêter, rehomer, arrêt d'urgence, **redémarrer** |
-| **Matériel** | État opérationnel Wi‑Fi, LiDAR, entraînement (TMC2209 + moteur), LSM6DS3 |
-| **LSM6DS3** | Vecteur gravité live, \|g\|, tangage/roulis, réf. scan, dérive, choc |
+| **Matériel** | État opérationnel Wi‑Fi, LiDAR, entraînement (TMC2209 + moteur), MPU6050 |
+| **MPU6050** | Vecteur gravité live, \|g\|, tangage/roulis, réf. scan, dérive, choc |
 | **Diagnostics** | État, ψ, fréquence LiDAR, CRC, file, RSSI |
 | **Réglages** | Les 6 paramètres de mise au point, persistés en NVS |
 | **OTA** | Téléversement d'un `firmware.bin` ou d'un `littlefs.bin` |
@@ -61,7 +61,7 @@ curl -u admin:lidar-ota http://lidar-scanner.local/api/status
 | `hw_tmc_ok`, `hw_tmc_version` | Driver TMC2209 sur UART (GPIO 7/15) |
 | `hw_motor_enabled` | `EN` actif (false après estop ou OTA) |
 | `hw_motor_ok`, `hw_motor_warn` | Homing sur fin de course réussi |
-| `imu_ok`, `imu_gx/gy/gz`, `imu_has_ref`, `imu_ref_gx/gy/gz` | LSM6DS3 live + réf. nivellement |
+| `imu_ok`, `imu_gx/gy/gz`, `imu_has_ref`, `imu_ref_gx/gy/gz` | MPU6050 live + réf. nivellement |
 | `imu_tilt_deg`, `imu_shock` | Dérive vs réf. scan, trépied bougé (> 0,3°) |
 | `lidar_hz`, `lidar_hz_meas`, `crc_pct` | Consigne / mesure LiDAR, CRC global |
 | `sg_live`, `queue_depth` | charge moteur, file UDP |
@@ -94,9 +94,9 @@ Ce qui **n'y figure pas**, volontairement :
 | **Wi‑Fi** | Connecté, RSSI affiché | — | Déconnecté |
 | **LiDAR** | CRC ≥ 95 %, Hz proche de la consigne | Trames reçues mais CRC ou Hz douteux ; ou démarrage (< 8 s) | Aucune trame UART |
 | **Entraînement** | TMC2209 UART OK **et** homing sur fin de course réussi | TMC OK, rehome requis | TMC absent (GPIO 7/15) ou driver coupé |
-| **LSM6DS3** | `WHO_AM_I` OK | — | Absent sur I2C (GPIO 8/9) |
+| **MPU6050** | `WHO_AM_I` OK | — | Absent sur I2C (GPIO 8/9) |
 
-### LSM6DS3 (section dédiée)
+### MPU6050 (section dédiée)
 
 | Valeur | Usage |
 |---|---|

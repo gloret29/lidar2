@@ -1,12 +1,11 @@
 """Routage automatique (FreeRouting) puis remplissage des plans de masse."""
 import os, signal, subprocess, sys, tempfile
 from pathlib import Path
-import amorces
 import pcbnew
 
 OUTILS = Path(__file__).resolve().parent
 PCB = str(OUTILS.parent / 'carte' / 'lidar.kicad_pcb')
-JAR = str(OUTILS / 'freerouting' / 'freerouting-1.9.0.jar')
+JAR = str(OUTILS.parent.parent / 'outils' / 'freerouting' / 'freerouting-1.9.0.jar')
 d = Path(tempfile.mkdtemp(prefix='route.', dir=os.environ.get('TMPDIR')))
 print('dossier :', d, flush=True)
 b = pcbnew.LoadBoard(PCB)
@@ -34,14 +33,20 @@ if not (d / 'lidar.ses').exists():
     sys.exit('pas de résultat de routage')
 if not pcbnew.ImportSpecctraSES(b, str(d / 'lidar.ses')):
     sys.exit('import SES impossible')
-amorces.poser(b)
-amorces.reposer_vias(b)
-amorces.couture(b)
-# Plans ajoutés après coup : surfaces de puissance, puis masse partout ailleurs.
-for net, pts in amorces.SURFACES:
-    amorces.zone(b, pcbnew.F_Cu, net, pts, 'surface ' + net, priorite=1, plein=True)
 for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-    amorces.zone(b, layer, 'GND', [(-49, -49), (49, -49), (49, 49), (-49, 49)], 'masse')
+    z = pcbnew.ZONE(b)
+    z.SetLayer(layer)
+    z.SetNet(b.FindNet('GND'))
+    z.SetZoneName('masse')
+    z.Outline().NewOutline()
+    for x, y in [(-42, -31), (42, -31), (42, 31), (-42, 31)]:
+        z.Outline().Append(pcbnew.VECTOR2I(pcbnew.FromMM(100 + x), pcbnew.FromMM(100 - y)))
+    z.SetLocalClearance(pcbnew.FromMM(0.3))
+    z.SetMinThickness(pcbnew.FromMM(0.25))
+    z.SetThermalReliefGap(pcbnew.FromMM(0.4))
+    z.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.8))
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    b.Add(z)
 b.BuildConnectivity()
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 pcbnew.SaveBoard(PCB, b)
