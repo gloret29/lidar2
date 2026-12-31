@@ -10,6 +10,11 @@ autour d'un axe vertical. L'ESP32-S3
 acquiert les mesures et les diffuse en Wi-Fi ; la station hôte reconstruit le
 nuage de points 3D.
 
+[![Animation du montage et d'un scan](docs/animation/lidar2.gif)](docs/animation/lidar2.mp4)
+
+*Illustration avec une pièce fictive, durées accélérées.
+[Vidéo de 60 s](docs/animation/lidar2.mp4) · [version interactive](docs/animation/README.md)*
+
 ![Vue d'assemblage](mechanical/renders/assemblage.png)
 
 Un nuage de 225 000 à 900 000 points par

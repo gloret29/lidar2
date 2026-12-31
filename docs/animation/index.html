@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Scanner lidar2 en action</title>
+<meta name="claude:search" content="Animation 3D interactive du scanner LiDAR lidar2 : vue éclatée des pièces imprimées, montage, pose sur trépied, prise de référence, balayage et nuage de points d'une pièce. On lit, met en pause, avance par chapitre et tourne la vue. Fond prune, pièces bleues, orange et rouges.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1c31;--deep:#1d1323;--ink:#fbf1e6;--soft:#cdbccb;--hot:#ff6a55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#stage{position:relative;overflow:hidden;touch-action:pan-y;cursor:grab}
+#stage canvas{display:block}
+h1{position:absolute;left:20px;top:14px;margin:0;font-size:20px;font-weight:600;z-index:2;pointer-events:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--soft)}
+.lab{position:absolute;left:0;top:0;font-size:14px;white-space:nowrap;pointer-events:none;padding:2px 9px;border-radius:5px;background:var(--deep);transition:opacity .25s;opacity:0}
+.lab::before{content:"";position:absolute;top:50%;width:14px;height:1.5px;background:var(--ink)}
+.lab.r::before{right:100%}.lab.l::before{left:100%}
+#panel{background:var(--deep);padding:14px max(20px,env(safe-area-inset-right,0px)) 14px 20px}
+#in{max-width:1100px;margin:auto}
+#cap{min-height:78px}
+h2{margin:0;font-size:19px;font-weight:600;line-height:1.3}
+#cap p{margin:3px 0 0;font-size:15px;color:var(--soft);max-width:80ch}
+#ctl{display:flex;gap:12px;align-items:center;margin-top:8px}
+button{font:inherit;font-size:14px;color:inherit;background:#3d2a46;border:0;border-radius:7px;min-height:44px;padding:0 14px;cursor:pointer;flex:none}
+button:hover{background:#4e3759}
+#play{background:var(--hot);color:#22100e;font-weight:600;width:92px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#t{flex:1;accent-color:var(--hot);height:44px;margin:0}
+#ch{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding:3px}
+#ch [aria-current=true]{background:var(--ink);color:var(--deep)}
+small{display:block;font-size:13px;color:var(--soft);margin-top:8px}
+@media(max-width:600px){#cap{min-height:118px}h1{font-size:17px}.lab{font-size:13px}#cap p{font-size:14px}}
+</style></head><body>
+<div id="stage"><h1>Scanner lidar2</h1><div id="msg">Chargement des pièces…</div></div>
+<div id="panel"><div id="in">
+<div id="cap"><h2 id="ti">Quatre pièces imprimées</h2><p id="tx">Le boîtier, la tour, la butée et le berceau portent la carte, le moteur et le LiDAR.</p></div>
+<div id="ctl"><button id="play">Lecture</button><input type="range" id="t" min="0" max="60" step="0.01" value="0" aria-label="Position dans l'animation"><button id="rec">Recentrer</button></div>
+<div id="ch"></div>
+<small>Glisser pour tourner la vue. Pièces imprimées : modèles STL du projet. Moteur, carte et LiDAR simplifiés, câbles internes non dessinés. Pièce scannée fictive, durées accélérées.</small>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),stage=$('stage'),END=60;
+// Chapitres et textes : [début, titre, texte]
+const CH=[[0,'Pièces'],[5,'Montage'],[21,'Trépied'],[27,'Démarrage'],[32,'Référence'],[39,'Balayage'],[52,'Résultat']];
+const CAP=[
+[0,'Quatre pièces imprimées','Le boîtier, la tour, la butée et le berceau portent la carte, le moteur et le LiDAR.'],
+[5,'La carte se visse dans le boîtier','Composants vers le haut, prises USB et 12 V face à leurs ouvertures.'],
+[7.5,'Le moteur entre dans la tour par le dessous','Seul son arbre dépasse en haut. La tête sera fixée directement dessus.'],
+[10,'La tour ferme le boîtier','Quatre vis M3 × 16, par le dessus, après avoir branché les fils.'],
+[12.5,'La butée se pose sur la tour','Elle porte le microrupteur, qui donnera le point zéro de la rotation.'],
+[15,'Le LiDAR se visse sur le berceau','Il est monté sur la tranche, câble vers le bas : il balaie donc un plan vertical.'],
+[17.5,'Le berceau se serre sur l’arbre du moteur','Une seule vis M3 × 16 et son écrou. Le centre optique tombe sur l’axe de rotation.'],
+[21,'Visser le scanner sur le trépied','Embase 1/4"-20, à environ 1,50 m de haut et à au moins 1 m des murs.'],
+[27,'Brancher le 12 V, puis lancer depuis le navigateur','Ouvrir lidar-scanner.local, vérifier la section Matériel, puis cliquer sur « Lancer le scan ».'],
+[32,'Mise à niveau : environ 10 s','Le capteur d’inclinaison mesure la verticale. Ne plus toucher au trépied.'],
+[34,'Prise de référence : environ 5 s','La tête tourne lentement jusqu’à ce que son volet appuie sur le microrupteur : c’est le zéro.'],
+[39,'Balayage : 45 à 180 s','Le LiDAR mesure un plan vertical pendant que la tête tourne. Un demi-tour suffit à couvrir toute la pièce.'],
+[52,'Le nuage de points de la pièce','Environ 450 000 points en 90 s au réglage standard. Le plafond est masqué ici pour voir l’intérieur.'],
+[56,'Recommencer depuis une autre position','Les zones vides sont cachées par les meubles. Dans une pièce meublée, compter 3 à 4 positions.']];
+$('ch').innerHTML=CH.map((c,i)=>`<button id="c${i}">${c[1]}</button>`).join('');
+
+let cur=-1,T=0,playing=false,dirty=true,ready=false,az0=0,el0=0;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const s=(a,b,t=T)=>{const x=clamp((t-a)/(b-a),0,1);return x*x*(3-2*x)};
+const lin=(a,b,t=T)=>clamp((t-a)/(b-a),0,1);
+
+function build(P){
+ const R=new THREE.WebGLRenderer({antialias:true});
+ R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;stage.appendChild(R.domElement);
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#2a1c31');
+ const cam=new THREE.PerspectiveCamera(32,1,20,30000);cam.up.set(0,0,1);
+ sc.add(new THREE.HemisphereLight('#fff4ea','#6a4c78',1.0));
+ const sun=new THREE.DirectionalLight('#fff',1.15);sun.position.set(-600,-900,1200);sc.add(sun);
+ const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.65,metalness:.05,...o});
+ const lineM=new THREE.LineBasicMaterial({color:'#160d1b',transparent:true,opacity:.45});
+ const edged=(g,m)=>{const x=new THREE.Mesh(g,m);x.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,28),lineM));return x};
+ const piece=(n,c)=>{const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P[n].v.map(x=>x/100)),3));g.setIndex(P[n].f);
+  const h=g.toNonIndexed();h.computeVertexNormals();return edged(h,mat(c))};
+ const box=(x,y,z,l,w,h,c,o)=>{const g=new THREE.BoxGeometry(l,w,h);g.translate(x+l/2,y+w/2,z+h/2);return edged(g,mat(c,o))};
+ const cyl=(r,h,c,o,r2=r)=>{const g=new THREE.CylinderGeometry(r,r2,h,48);g.rotateX(Math.PI/2);return edged(g,mat(c,o))};
+ const G=(...a)=>{const g=new THREE.Group();a.length&&g.add(...a);return g};
+
+ // Pièces, dans le repère du projet : axe Z = axe moteur
+ const boitier=piece('boitier','#8b8791'),tour=piece('tour','#4a90d9'),butee=piece('butee','#e0483a'),berceau=piece('berceau','#f0a83c');
+ const zc=-87.6,pt=1.6;
+ const boards=[[-38.1,-5.05,pt,56.2,2.5,8.5,'#1c1c20'],[-38.1,-30.45,pt,56.2,2.5,8.5,'#1c1c20'],[-41.5,-30.5,pt+11,69,28,1.6,'#22242c'],[-20,-26,pt+12.6,25,18,3.2,'#c9ccd2'],[-41.5,-27,pt+12.6,7,8,3,'#c9ccd2'],[-41.5,-15,pt+12.6,7,8,3,'#c9ccd2'],
+ [-2.5,3,pt+8.5,21,15.5,2,'#2456a8'],[2,6,pt+10.5,12,10,14,'#b9bdc6'],[-31.9,21,pt,61.5,10.8,14.1,'#2f8f5b'],[27.3,2.4,pt,14.9,9.5,10.8,'#1c1c20'],[-39.5,1.5,pt+11,21,16,1.6,'#3b5fc0'],[18.8,2.5,pt,7.8,11.7,11,'#1c1c20']];
+ const carte=G(box(-42,-31,0,84,62,pt,'#1f8a48'),...boards.map(b=>box(...b)));carte.position.set(0,-7.5,zc);
+ const carteG=G(carte);
+ const corps=box(-21.15,-21.15,-46,42.3,42.3,40,'#4d4f57',{metalness:.3});
+ const boss=cyl(11,2,'#a8abb3');boss.position.z=-5;const arbre=cyl(2.5,24,'#dfe2e8',{metalness:.4});arbre.position.z=6;
+ const moteur=G(corps,boss,arbre,box(-8.5,-29.15,-46,17,8,11,'#f2efe8'));
+ const sw=box(-33,-4.3,3,20,10,6.4,'#24222a');
+ const swBtn=box(-24,-5.5,5,2,1.4,2,'#ffd9d2',{emissive:'#ff3a20',emissiveIntensity:0});
+ const buteeG=G(butee,sw,swBtn);
+ // LiDAR : socle carré et tête tournante, dans l'encombrement du modèle
+ const L=G(box(-22,-19.3,65.7,14,38.6,38.6,'#33313a'),box(-22,-27,66.5,4,54,11,'#33313a'),box(-22,-6,103,4,12,5,'#33313a'));
+ const rotor=G();{const a=cyl(17.5,20,'#191820');a.rotation.y=Math.PI/2;const w=box(-4,-6,15.2,8,12,2.8,'#ff6a55',{emissive:'#ff3a20',emissiveIntensity:.5});rotor.add(a,w)}
+ rotor.position.set(2,0,85);L.add(rotor);
+ const tete=G(berceau,L);
+ // plan laser
+ const pm=new THREE.MeshBasicMaterial({color:'#ff4a35',transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false});
+ const disc=new THREE.Mesh(new THREE.RingGeometry(24,150,72),pm);disc.rotation.y=Math.PI/2;disc.position.z=85;tete.add(disc);
+ const dev=G(boitier,carteG,tour,moteur,buteeG,tete);sc.add(dev);
+
+ // Alimentation
+ const plug=G();{const a=cyl(5.5,26,'#17151b');a.rotation.y=Math.PI/2;a.position.x=14;plug.add(a);
+  const c=new THREE.CatmullRomCurve3([[27,0,0],[80,0,-10],[150,20,-200],[190,60,-700],[420,120,-1300],[1200,200,-1324],[2190,250,-1324]].map(p=>new THREE.Vector3(...p)));
+  plug.add(new THREE.Mesh(new THREE.TubeGeometry(c,120,3,8),mat('#17151b')))}
+ sc.add(plug);
+
+ // Trépied et pièce fictive (mm)
+ const FL=-1415,TOP=1085;
+ const tri=G();{const m=cyl(28,14,'#3a3540');m.position.z=-112.8;const col=cyl(13,420,'#6d6675');col.position.z=-330;tri.add(m,col);
+  for(let i=0;i<3;i++){const a=i*2.0944+.5,A=new THREE.Vector3(0,0,-200),B=new THREE.Vector3(Math.cos(a)*520,Math.sin(a)*520,FL),d=B.clone().sub(A);
+   const l=cyl(11,d.length(),'#3a3540',{},8);l.position.copy(A).add(B).multiplyScalar(.5);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),d.clone().normalize());tri.add(l)}}
+ sc.add(tri);
+ const room=[-2500,2200,-1900,1800];
+ const F=[[-2500,-1500,-1500,700,0,420,'#8a5a78'],[-2500,-2250,-1500,700,420,850,'#8a5a78'],[-700,500,1150,1750,0,740,'#b98052'],[1600,2200,-1900,-700,0,2050,'#7d6a92'],[1000,1450,900,1350,0,460,'#4e8a94'],[1000,1060,900,1350,460,900,'#4e8a94']];
+ const rm=G(),rmM=[];const reg=o=>{o.traverse(x=>{if(x.material){x.material=x.material.clone();x.material.transparent=true;x.material.userData={o:x.material.opacity};rmM.push(x.material)}});return o};
+ {const g=new THREE.PlaneGeometry(4700,3700);g.translate(-150,-50,FL-2);rm.add(reg(new THREE.Mesh(g,mat('#4a3354'))));
+  const w=new THREE.BoxGeometry(4700,3700,2500);w.translate(-150,-50,(FL+TOP)/2);rm.add(reg(new THREE.LineSegments(new THREE.EdgesGeometry(w),new THREE.LineBasicMaterial({color:'#a98cb0'}))));
+  F.forEach(f=>rm.add(reg(box(f[0],f[2],FL+f[4],f[1]-f[0],f[3]-f[2],f[5]-f[4],f[6]))))}
+ sc.add(rm);
+
+ // Nuage : lancer de rayons, plan vertical contenant l'axe, trié par azimut
+ const N=300,M=340,buf=[[],[]],col=[[],[]],cnt=[[],[]];
+ const lo=new THREE.Color('#ff6a55'),mid=new THREE.Color('#ffc97a'),hi=new THREE.Color('#d9f3ff'),cc=new THREE.Color();
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647-.5;
+ for(let i=0;i<N;i++){const p=Math.PI*i/N;
+  for(let j=0;j<M;j++){const th=2*Math.PI*(j+.5)/M;if(Math.sin(th)<-.93)continue;
+   // à psi=0 le plan est YZ : direction horizontale = +Y tournée de psi
+   const d=[-Math.sin(p)*Math.cos(th),Math.cos(p)*Math.cos(th),Math.sin(th)],o=[0,0,85];let k=1e9;
+   [[room[0],room[1]],[room[2],room[3]],[FL,TOP]].forEach((b,a)=>{if(Math.abs(d[a])>1e-6)k=Math.min(k,((d[a]>0?b[1]:b[0])-o[a])/d[a])});
+   const ceil=Math.abs(o[2]+k*d[2]-TOP)<1;let hit=false;
+   for(const f of F){const b=[[f[0],f[1]],[f[2],f[3]],[FL+f[4],FL+f[5]]];let a0=0,a1=1e9;
+    for(let a=0;a<3;a++){const q=1/(d[a]||1e-9),u=(b[a][0]-o[a])*q,v=(b[a][1]-o[a])*q;a0=Math.max(a0,Math.min(u,v));a1=Math.min(a1,Math.max(u,v))}
+    if(a0<a1&&a0>0&&a0<k){k=a0;hit=true}}
+   const c=ceil&&!hit?1:0;k+=rnd()*30;const z=o[2]+k*d[2],h=clamp((z-FL)/2500,0,1);
+   buf[c].push(k*d[0],k*d[1],z);h<.4?cc.lerpColors(lo,mid,h/.4):cc.lerpColors(mid,hi,(h-.4)/.6);cc.convertSRGBToLinear();col[c].push(cc.r,cc.g,cc.b)}
+  cnt[0].push(buf[0].length/3);cnt[1].push(buf[1].length/3)}
+ const cl=[0,1].map(c=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(buf[c],3));g.setAttribute('color',new THREE.Float32BufferAttribute(col[c],3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({size:17,vertexColors:true,transparent:true,opacity:c?.35:1,depthWrite:!c}));p.frustumCulled=false;sc.add(p);return p});
+ // trace du plan laser dans la pièce
+ const beamM=new THREE.MeshBasicMaterial({color:'#ff4a35',transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});
+ const beam=new THREE.Mesh(new THREE.BufferGeometry(),beamM);beam.frustumCulled=false;sc.add(beam);
+ const bp=new Float32Array(15);beam.geometry.setAttribute('position',new THREE.BufferAttribute(bp,3));beam.geometry.setIndex([0,1,2,0,2,3]);
+ const reach=(x,y)=>Math.min(x>0?room[1]/x:x<0?room[0]/x:1e9,y>0?room[3]/y:y<0?room[2]/y:1e9);
+
+ // Étiquettes : [texte, objet, point, côté, début, fin]
+ const LB=[['Berceau',berceau,[-26,29,95],'l',0,5],['LiDAR',L,[12,-18,90],'r',0,5],['Butée et microrupteur',buteeG,[-33,10,4],'l',0,5],['Tour',tour,[24,-20,-20],'r',0,5],['Moteur',moteur,[21,-21,-30],'r',0,5],['Carte',carteG,[40,-30,-86],'r',0,5],['Boîtier',boitier,[45,-38,-90],'r',0,5],
+ ['12 V',plug,[14,0,0],'r',27.5,32],['Microrupteur',buteeG,[-30,2,9.4],'l',34,39,-34],['Volet du berceau',berceau,[-32,-10.5,5],'l',34,39]]
+ .map(a=>{const e=document.createElement('div');e.className='lab '+a[3];e.textContent=a[0];stage.appendChild(e);return{e,o:a[1],p:new THREE.Vector3(...a[2]),s:a[3],a:a[4],b:a[5],dy:a[6]||0}});
+
+ // Caméra : [t, x,y,z visés, distance, azimut°, élévation°]
+ const K=[[0,0,0,-75,1230,-62,20],[5,0,0,-75,1230,-42,20],[10,0,0,-40,1230,-50,20],[12.5,0,0,50,1000,-58,22],[17.5,0,0,60,880,-60,20],[20.5,0,0,0,620,-52,18],[21.5,0,0,-20,800,-60,16],[24,0,0,-450,4600,-105,14],[26.5,0,0,-60,900,-48,14],[27.5,20,0,-50,680,-28,8],[31.5,20,0,-30,680,-32,12],[33.5,-5,0,20,480,-125,28],[38.5,-5,0,20,480,-132,28],[41,0,0,50,1000,-110,16],[45,-100,0,-300,9000,-75,30],[52,-150,-50,-300,9000,-50,38],[60,-150,-50,-420,8600,-15,46]];
+ const camAt=()=>{let i=0;while(i<K.length-2&&T>K[i+1][0])i++;const a=K[i],b=K[i+1],u=s(a[0],b[0]);
+  return a.map((v,j)=>j===4?Math.exp(Math.log(v)+(Math.log(b[4])-Math.log(v))*u):v+(b[j]-v)*u)};
+
+ function apply(){
+  const c=s(5,7),m=s(7.5,9.6),t=s(10,12.2),b=s(12.5,14.6),l=s(15,17),h=s(17.5,20);
+  boitier.position.z=-240*(1-t);carteG.position.z=-240*(1-t)+95*(1-c);
+  moteur.position.z=-95*(1-m);buteeG.position.z=55*(1-b);
+  tete.position.z=120*(1-h);L.position.x=85*(1-l);
+  
+  dev.position.z=150*s(21,22.6)*(1-s(23.4,26));dev.rotation.z=T>21&&T<26.1?(1-s(23.4,26))*-Math.PI*2*s(21,22.6):0;
+  tri.visible=T>21.4;tri.position.z=-260*(1-s(21.4,23.2));rm.visible=T>21.4;
+  const fade=s(21.6,23.6)*(1-s(41,49));rmM.forEach(x=>x.opacity=x.userData.o*fade);if(fade<.01)rm.visible=false;
+  const pl=s(27.4,29.4);plug.visible=T>27;plug.position.set(42+150*(1-pl),-.5,-79.5);
+  // tête : angle libre, retour en butée, recul de 2°, balayage de 180°
+  const free=50*s(29,31.5),home=lin(34,36.8);
+  let psi=T<34?free:50*(1-home);if(T>37.4)psi=2*s(37.4,38.2);
+  const sweep=lin(40,51.5);if(T>=40)psi=2+178*sweep;
+  tete.rotation.z=psi*Math.PI/180;
+  const on=T>36.6&&T<37.8;swBtn.material.emissiveIntensity=on?1.6:0;swBtn.position.y=on||T>=20&&T<29.05?1:0;
+  const spin=s(38.3,39.8);rotor.rotation.x=T>38?(T-38)*9*spin:0;
+  disc.visible=T>38.6&&T<52;pm.opacity=.2*spin*(1-s(51.3,52));
+  const n=Math.floor(sweep*(N-1));cl.forEach((p,i)=>{p.visible=T>40;p.geometry.setDrawRange(0,T>40?cnt[i][n]:0)});
+  cl[1].material.opacity=.35*(1-s(51,53));if(T>53)cl[1].visible=false;
+  beam.visible=T>39.8&&T<52;if(beam.visible){const p=Math.PI*sweep,x=-Math.sin(p),y=Math.cos(p),A=reach(x,y),B=reach(-x,-y);
+   bp.set([x*A,y*A,FL,x*A,y*A,TOP,-x*B,-y*B,TOP,-x*B,-y*B,FL]);beam.geometry.attributes.position.needsUpdate=true;beamM.opacity=.14*s(39.8,41)*(1-s(51.3,52))}
+  const k=camAt(),as=cam.aspect,fit=as<1.25?Math.pow(1.25/as,k[4]>3000?.95:.62):1,D=k[4]*fit,a=(k[5]+az0)*Math.PI/180,e=clamp(k[6]+el0,-5,85)*Math.PI/180;
+  cam.position.set(k[1]+D*Math.cos(e)*Math.cos(a),k[2]+D*Math.cos(e)*Math.sin(a),k[3]+D*Math.sin(e));cam.lookAt(k[1],k[2],k[3]);
+  R.render(sc,cam);
+  const W=stage.clientWidth,H=stage.clientHeight;
+  for(const q of LB){const vis=T>=q.a&&T<q.b;q.e.style.opacity=vis?1:0;if(!vis)continue;
+   const v=q.o.localToWorld(q.p.clone()).project(cam),w=q.e.offsetWidth;let x=(v.x+1)/2*W+(q.s==='r'?14:-14-w),y=(1-v.y)/2*H-13+q.dy;
+   q.e.style.transform=`translate(${clamp(x,4,W-w-4)}px,${clamp(y,44,H-30)}px)`}
+  let i=CAP.length-1;while(CAP[i][0]>T+.001)i--;if($('ti').textContent!==CAP[i][1]){$('ti').textContent=CAP[i][1];$('tx').textContent=CAP[i][2]}
+  let j=CH.length-1;while(CH[j][0]>T+.001)j--;if(j!==cur){cur=j;const b=$('c'+j);$('ch').scrollLeft=b.offsetLeft-$('ch').offsetLeft-40}CH.forEach((_,q)=>$('c'+q).setAttribute('aria-current',q===j));
+  $('t').value=T;
+ }
+ const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true};
+ const ro=new ResizeObserver(size);ro.observe(stage);size();
+ let last=0;const loop=n=>{const dt=Math.min(.1,(n-last)/1000);last=n;if(playing){T=Math.min(END,T+dt);if(T>=END)setPlay(false);dirty=true}if(dirty){dirty=false;apply()}requestAnimationFrame(loop)};
+ window.seek=t=>{T=t;dirty=true};
+ $('msg').remove();ready=true;requestAnimationFrame(loop);
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setPlay(true);
+}
+function setPlay(p){playing=p;$('play').textContent=p?'Pause':T>=END?'Revoir':'Lecture'}
+$('play').onclick=()=>{if(!ready)return;if(T>=END)T=0;setPlay(!playing);dirty=true};
+$('t').oninput=e=>{T=+e.target.value;setPlay(playing);dirty=true};
+$('rec').onclick=()=>{az0=el0=0;dirty=true};
+CH.forEach((c,i)=>$('c'+i).onclick=()=>{T=c[0];az0=el0=0;dirty=true;setPlay(playing)});
+let drag=null;stage.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,az0,el0];stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;az0=drag[2]-(e.clientX-drag[0])*.4;el0=clamp(drag[3]+(e.clientY-drag[1])*.3,-60,60);dirty=true});
+for(const x of['pointerup','pointercancel'])stage.addEventListener(x,()=>drag=null);
+fetch('pieces.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(build).catch(e=>{console.error(e);const m=$('msg');if(m)m.textContent="La vue 3D n'a pas pu s'afficher. Recharge la page ou essaie un autre navigateur."});
+}
+</script></body></html>
