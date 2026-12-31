@@ -1,6 +1,5 @@
 Repères,Quantité,Valeur,Pièce
-U3,1,5V 3 BROCHES,variante : convertisseur K7805-1000 ou équivalent
-J9,1,MODULE 5V,4 fils vers le module 12 V -> 5 V
+J9,1,MODULE 5V,"à laisser vide : secours, seulement si U3 est retiré"
 J12,0,ESP32 etroit 22.9,"variante, à laisser vide"
 U2,1,MPU6050 GY-521,"module GY-521, soudé directement"
 U1,1,TMC2209,"module TMC2209, à enficher"

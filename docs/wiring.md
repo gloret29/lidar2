@@ -1,4 +1,4 @@
-# Carte v2.2 : soudure, branchements, mise sous tension
+# Carte v2.3 : soudure, branchements, mise sous tension
 
 ![Carte](../mechanical/renders/carte.png)
 
@@ -6,24 +6,21 @@ Schéma : [`carte/schema.pdf`](../carte/schema.pdf).
 
 ## 1. Souder
 
-La carte arrive avec presque tout : petites pièces, borniers, prise 12 V et
-barrettes. Vérifier d'abord :
+La carte arrive avec presque tout : petites pièces, convertisseur 5 V,
+borniers, prise 12 V et barrettes. Vérifier d'abord :
 
 - **C1** : marque noire à gauche (le + est à droite) ; trait de **D1** à gauche,
   celui de **D2** en haut ;
 - borniers : ouvertures des fils vers le bord de la carte ;
 - ESP32, TMC2209 : les enficher à vide, hors tension. Ils doivent entrer sans
-  forcer. J12 reste vide.
+  forcer. **J9 et J12 restent vides.**
 
-Il reste à souder :
+Il reste à souder le module GY-521, **directement** par ses broches mâles et bien
+à plat : un capteur d'inclinaison qui bouge dans un support fausse le nivellement.
+Broche VCC à gauche, module au-dessus de la carte, composants vers le haut.
 
-1. Module GY-521 : le souder **directement** par ses broches mâles, bien à plat.
-   Un capteur d'inclinaison qui bouge dans un support fausse le nivellement.
-   Broche VCC à gauche, module au-dessus de la carte, composants vers le haut.
-2. **Un seul** convertisseur 5 V : U3 (3 broches), ou le module externe sur J9.
-
-> **Module 5 V externe :** régler sa sortie à **5,0 V au multimètre avant** de le
-> relier à J9. Au-delà de 5,5 V, il détruit le LiDAR et l'ESP32.
+J9 ne sert qu'à dépanner, avec un module 5 V externe, si U3 est en panne **et
+retiré**. Régler alors ce module à 5,0 V avant de le relier.
 
 ## 2. Sens des modules
 

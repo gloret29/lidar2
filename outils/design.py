@@ -59,11 +59,11 @@ R('R6', '15k', 13.5, 'VIN_SENSE', 'GND', 'alim')
 C('C3', 13.5, -14, 0, 'VIN_SENSE', 'GND', 'alim')
 
 # ---------------------------------------------------------------- 5 V : l'un OU l'autre
-P('U3', '5V 3 BROCHES', 'Regulator_Switching:R-78B5.0-2.0',
-  'Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT', 20.7, 5.8, 90,
-  num('VM', 'GND', '+5V'), 'reg', 'variante : convertisseur K7805-1000 ou équivalent')
+P('U3', 'K7805-1000R3', 'Regulator_Switching:R-78B5.0-2.0',
+  'Converter_DCDC:Converter_DCDC_RECOM_R-78B-2.0_THT', 24.5, 5.8, 90,
+  num('VM', 'GND', '+5V'), 'reg', lcsc='C2992391')
 P('J9', 'MODULE 5V', 'Connector_Generic:Conn_01x04', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
-  38.5, 0, 0, num('VM', 'GND', 'GND', '+5V'), 'reg', '4 fils vers le module 12 V -> 5 V')
+  38.5, 0, 0, num('VM', 'GND', 'GND', '+5V'), 'reg', 'à laisser vide : secours, seulement si U3 est retiré')
 CM('C7', '10uF 50V', 'C13585', 22.5, 0.6, 0, 'VM', 'GND', 'reg')
 CM('C5', '22uF 25V', 'C12891', -8, 5.6, 180, '+5V', 'GND', 'reg')
 CM('C8', '22uF 25V', 'C12891', -8, 2.4, 180, '+5V', 'GND', 'reg')

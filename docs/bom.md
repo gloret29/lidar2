@@ -10,18 +10,18 @@
 | Module TMC2209 v2.0 | format StepStick, avec son radiateur |
 | Module MPU6050 GY-521 | |
 | Insert laiton 1/4"-20 | Ø8 × 10 mm |
-| Convertisseur 12 V → 5 V | s'il est déjà là, il remplace U3 |
 
 ## À acheter
 
 | Pièce | Quantité | Repère |
 |---|---|---|
-| Carte v2.2, assemblée par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
+| Carte v2.3, assemblée par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
 | Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre | 1 | |
-| Convertisseur 5 V 1 A à 3 broches, type K7805-1000 | 1 | U3, **ou** le module déjà en main sur J9 |
-| Microrupteur 20 × 10 × 6,4 mm, contact NF | 1 | fin de course |
+| Microrupteur 20 × 10 × 6,4 mm, à 3 bornes, **sans levier** | 1 | fin de course, sur la pièce 3D |
+| Fil souple fin, 2 × 30 cm environ, et gaine thermorétractable | 1 | fin de course |
+| PETG, environ 250 g coupons compris | 1 | pièces 3D |
 
-Les résistances, condensateurs, diodes, borniers, la prise 12 V et les barrettes de
+Les résistances, condensateurs, diodes, borniers, le convertisseur 5 V, la prise 12 V et les barrettes de
 l'ESP32 (J10, J11) et du TMC2209 sont posés par JLCPCB : rien à acheter. Leur liste est dans
 [`BOM-JLCPCB.csv`](../fabrication/BOM-JLCPCB.csv).
 

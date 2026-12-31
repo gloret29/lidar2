@@ -71,6 +71,16 @@ for p in PARTS:
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     fp.SetReference(p['ref'])
     fp.SetValue(p['value'])
+    if p['ref'] == 'U3':        # K7805 YLPTEC : boîtier 11,6 x 7,6 mm, déporté à l'opposé du RECOM
+        for g in list(fp.GraphicalItems()):
+            fp.Delete(g)
+        for couche, m, w in ((pcbnew.F_Fab, 0, .1), (pcbnew.F_SilkS, .1, .12), (pcbnew.F_CrtYd, .25, .05)):
+            r = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+            r.SetStart(pcbnew.VECTOR2I(MM(2.54 - 5.8 - m), MM(-5.6 - m)))
+            r.SetEnd(pcbnew.VECTOR2I(MM(2.54 + 5.8 + m), MM(2.0 + m)))
+            r.SetLayer(couche)
+            r.SetWidth(MM(w))
+            fp.Add(r)
     board.Add(fp)
     fp.SetPosition(pt(p['x'], p['y']))
     fp.SetOrientationDegrees(p['rot'])
@@ -148,7 +158,7 @@ texte('G', 36.2, -5.08, 0.9)
 texte('5V', 36.0, -7.62, 0.9)
 texte('+ AU CENTRE', 37.2, 13.2, 0.8)
 texte('Scanner 3D LiDAR', -3, -22.6, 1.3)
-texte('carte v2.2', -22, -22.6, 1.0)
+texte('carte v2.3', -22, -22.6, 1.0)
 for p in PARTS:
     if p['lcsc']:                       # repère imprimé à côté de chaque petite pièce
         dx, dy = {'C1': (0, 4.8), 'D1': (0, -2.4), 'D2': (0, -4.2), 'C2': (2.7, 0), 'C6': (3.3, 0),

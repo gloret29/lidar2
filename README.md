@@ -57,7 +57,7 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 |---|---|---|
 | ![Berceau](mechanical/renders/berceau.png) | ![Coupon d'ajustements](mechanical/renders/test_ajustements.png) | ![Coupon LiDAR](mechanical/renders/test_lidar_fit.png) |
 
-| Vue éclatée | Carte porteuse v2.2 |
+| Vue éclatée | Carte porteuse v2.3 |
 |---|---|
 | ![Vue éclatée](mechanical/renders/eclate.png) | ![Carte](mechanical/renders/carte.png) |
 
