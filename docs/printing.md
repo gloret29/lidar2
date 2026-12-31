@@ -10,15 +10,16 @@ retourner. Aucun support n'est prévu.
 | 1 | `test_lidar_fit` | 62 × 52,8 × 7,5 | 2 | 10 % | non | 16 cm³ |
 | 2 | `butee` | 24 × 9 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
 | 2 | `tour` | 90,8 × 89,9 × 62,5 | 3 | 20 % | non | 53 cm³ |
-| 3 | `berceau` | 42 × 59 × 110,1 | 4 | 40 % | **8 mm** | 41 cm³ |
+| 3 | `berceau` | 43 × 59 × 110,1 | 4 | 40 % | **10 mm** | 42 cm³ |
 | 4 | `boitier` | 90,8 × 89,9 × 45,6 | 3 | 15 % | non | 69 cm³ |
 
-Les quatre pièces définitives font 166 cm³ si elles étaient pleines, soit
+Les quatre pièces définitives font 167 cm³ si elles étaient pleines, soit
 environ 210 g de PETG. Le trancheur donne le poids et la durée réels.
 
 **`berceau` : la bordure est indispensable.** Son centre de gravité tombe à
-2 mm environ du bord de son appui : sans elle, la pièce peut se décoller ou
-basculer. Ralentir aussi au-dessus de 40 mm.
+moins de 1 mm du bord de son appui : sans elle, la pièce bascule. Ajouter aussi un
+support sous le pied de la platine (vers 42 mm de haut), qui la cale, et ralentir
+au-dessus.
 
 ## À regarder dans le trancheur
 

@@ -27,7 +27,7 @@ nema_shaft_l = 24;   // depuis la face avant : 23,5 réels, 0,5 de marge
 // ------------------------------------------------------------
 //  LiDAR — STL-19P / FHL-LD19P (LDROBOT, 3 oreilles de fixation)
 //  Câble vers le bas au montage sur le berceau.
-//  ATTENTION : lidar_optical_offset à VÉRIFIER au pied à coulisse.
+//  22,2 mm = base de la partie ronde (12,8 sous le sommet), PAS le plan laser (27,2).
 //  Voir docs/calibration.md § « Mesure du décalage optique ».
 //  Perçage : datasheet STL-19P § 5.1, vue de la face de fixation.
 //  Repère : bord des 2 oreilles + connecteur ZH1.5T = bas du berceau.
@@ -37,8 +37,8 @@ nema_shaft_l = 24;   // depuis la face avant : 23,5 réels, 0,5 de marge
 lidar_w = 54;                  // envergure Y (2 oreilles)
 lidar_h = 46.29;               // longueur Z hors-tout (oreille simple comprise)
 lidar_body = 38.59;            // côté du corps, hors oreille simple
-lidar_thk = 34.8;              // profondeur X
-lidar_optical_offset = 22;     // plan de balayage / face de fixation  <-- À VÉRIFIER
+lidar_thk = 35;                // profondeur X
+lidar_optical_offset = 27.2;   // plan de balayage / face de fixation : 35 - 7,8 (fiche STL-19P v1.0 § 5.1)
 lidar_screw_d = 2.8;           // M2,5 traversant, jeu impression
 lidar_hole_y = 23.4;           // 46,8 / 2
 // Entraxe vertical paire câble → oreille simple = 31,92 (pas 38,59 = corps)
@@ -86,7 +86,7 @@ postes = [[38.8, 34.8], [-38.8, 34.8], [38.8, -34.8], [-36, -44]];
 
 // ---- Berceau
 optical_z = 85;               // hauteur du centre optique
-plate_x = -22;                // face de fixation du LiDAR (= -lidar_optical_offset)
+plate_x = -lidar_optical_offset; // face de fixation du LiDAR : le plan laser passe par l’axe
 cradle_plate_t = 7;
 hub_d = 18;
 hub_z0 = 1;

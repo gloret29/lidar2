@@ -7,8 +7,13 @@ géométriquement cohérent mais faux.
 ## 1. Décalage optique du STL-19P ($t_x$)
 
 **La mesure la plus importante.** C'est la distance entre la face de fixation du
-STL-19P et son plan de balayage. Le berceau est dimensionné pour 22 mm ; la
-valeur réelle doit être vérifiée.
+STL-19P et son plan de balayage. Le berceau est dimensionné pour **27,2 mm**, cote
+du plan LDROBOT (fiche STL-19P v1.0, § 5.1) : 35 mm de hauteur totale, axe
+optique 7,8 mm sous le sommet.
+
+Ne pas confondre avec les 22 mm mesurés jusqu'à la **base** de la partie ronde :
+le laser sort 5 mm plus haut. Jusqu'au 31/12/2026, le modèle utilisait 22 mm par
+erreur ; un `berceau` imprimé avant cette date est à refaire.
 
 Méthode directe :
 
@@ -16,7 +21,7 @@ Méthode directe :
    rotative.
 2. Mesurer au pied à coulisse la distance entre la face de fixation et le
    milieu de cette fente.
-3. Comparer à `lidar_optical_offset = 22` dans `params.scad`.
+3. Comparer à `lidar_optical_offset = 27.2` dans `params.scad`.
 
 Méthode par la mesure, plus fiable :
 
