@@ -21,7 +21,7 @@ run = lambda *a: subprocess.run(['kicad-cli', 'pcb', 'export', *a], check=True, 
 run('gerbers', '-l', 'F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts',
     '--subtract-soldermask', '-o', str(g) + '/', str(PCB))
 run('drill', '--format', 'excellon', '--excellon-separate-th', '-o', str(g) + '/', str(PCB))
-with zipfile.ZipFile(OUT / 'gerbers-lidar-v1.2.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(OUT / 'gerbers-lidar-v1.3.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(g.iterdir()):
         z.write(f, f.name)
 shutil.rmtree(g)

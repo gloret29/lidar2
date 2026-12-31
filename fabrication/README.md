@@ -2,7 +2,7 @@
 
 | Fichier | À déposer où |
 |---|---|
-| `gerbers-lidar-v1.2.zip` | page « Instant Quote » |
+| `gerbers-lidar-v1.3.zip` | page « Instant Quote » |
 | `BOM-JLCPCB.csv` | étape assemblage, « Add BOM File » |
 | `CPL-JLCPCB.csv` | étape assemblage, « Add CPL File » |
 
@@ -28,7 +28,9 @@ L'aperçu de JLCPCB montre chaque pièce posée. Contrôler :
 3. **D1, D2, D3** : trait de cathode du côté du trait imprimé.
 4. **D4, D5, D6** : cathode du côté de la broche 1 (trait imprimé).
 5. **C22** : le « + » en face du « + » imprimé.
-6. **J1, J2** : ouverture USB vers l'extérieur. **J3, J5, J7** : entrée des fils
+6. **R1** (56 kΩ, à côté de U1) : bien présente. Elle fixe la demande de 15 V ; absente ou
+   mal soudée, la carte pourrait demander 20 V ou plus.
+7. **J1, J2** : ouverture USB vers l'extérieur. **J3, J5, J7** : entrée des fils
    vers l'extérieur.
 
 Une pièce mal tournée se corrige directement dans l'aperçu. Depuis la v1.2, la

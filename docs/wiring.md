@@ -54,7 +54,8 @@ USB-C PROG ─ diode ─┴─ AP2112K, 3,3 V ─ ESP32, capteur d'inclinaison
 
 - La carte demande **15 V**. Souder le pont **JP1** pour demander **12 V**, si
   la power bank ne propose pas 15 V.
-- La LED **PD OK** s'allume quand la power bank a accordé la tension. En dessous
+- La LED **PD OK** s'allume quand la power bank a accordé la tension. Avant cet
+  accord, la carte reste coupée : un simple chargeur 5 V sur ALIM ne l'alimente pas. En dessous
   de 10,5 V, le firmware refuse de lancer le moteur.
 - Sur USB **PROG** seul, l'ESP32 et le capteur d'inclinaison fonctionnent, mais
   **ni le LiDAR ni le moteur**. Les deux prises peuvent être branchées ensemble.
@@ -83,7 +84,9 @@ TMC2209.
 ## Première mise sous tension
 
 1. **Rien de branché**, USB-C PROG sur le PC : LED 3V3 allumée. Flasher.
-2. USB-C ALIM sur la power bank, toujours sans moteur ni LiDAR : LED « PD OK ».
+2. Avant de brancher ALIM, regarder que **R1** (56 kΩ, près de U1) est bien soudée :
+   elle fixe la demande de 15 V, et sans elle la carte pourrait demander 20 V ou plus.
+   Puis USB-C ALIM sur la power bank, toujours sans moteur ni LiDAR : LED « PD OK ».
    Mesurer **4,8 à 5,2 V** entre 5V et GND du bornier LiDAR.
 3. Débrancher, relier le LiDAR et le fin de course, rebrancher. Sur le panneau
    web, le LiDAR doit passer à OK.

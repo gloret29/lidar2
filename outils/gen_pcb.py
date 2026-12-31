@@ -149,7 +149,7 @@ texte('ETAT', 18.2, 6, 0.8)
 texte('3V3', 18.8, 3, 0.8)
 texte('GND 3V3 TX RX 38 39', 34.6, 20.6, 0.8, 90)
 texte('Scanner 3D LiDAR', 0, 19.2, 1.3)
-texte('carte v1.2', -19.5, -13.5, 0.9)
+texte('carte v1.3', -19.5, -13.5, 0.9)
 
 # ---- marge de routage : ni piste ni via à moins de 0,4 mm des bords
 def interdit(points, nom):

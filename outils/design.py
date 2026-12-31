@@ -56,11 +56,13 @@ P('F1', '2A 24V', 'Device:Polyfuse', 'Fuse:Fuse_1812_4532Metric', 'C18198341', -
 P('D1', 'SMBJ18A', 'Device:D_TVS', 'Diode_SMD:D_SMB', 'C353379', -27, -22, 90,
   {'1': 'VIN_RAW', '2': 'GND'}, 'alim')
 # Démarrage progressif : Q1 monte à environ 1 V/ms, soit 0,1 A dans les 110 uF
-# (l'USB-C limite la charge branchée d'un coup à 10 uF).
+# (l'USB-C limite la charge branchée d'un coup à 10 uF). R25 va à PG et non à la
+# masse : Q1 reste fermé tant que la tension n'est pas accordée, sinon il serait
+# déjà ouvert à 5 V et laisserait passer jusqu'à 4 A au passage à 15 V.
 P('Q1', 'AO3407A', 'Transistor_FET:Q_PMOS_GSD', 'Package_TO_SOT_SMD:SOT-23', 'C347478', -20, -27.4, 0,
   {'1': 'GATE', '2': 'VIN_RAW', '3': 'VIN'}, 'alim')
 R('R24', '100k', 'C25803', -24.8, -27.4, 90, 'GATE', 'VIN_RAW', 'alim')
-R('R25', '100k', 'C25803', -23.5, -30.4, 180, 'GATE', 'GND', 'alim')
+R('R25', '100k', 'C25803', -23.5, -30.4, 180, 'GATE', 'PD_PG', 'alim')
 C('C27', '1uF 50V', 'C15849', -23, -27.4, 90, 'GATE', 'VIN_RAW', 'alim')
 C('C28', '100nF', 'C14663', -19.5, -30.6, 0, 'GATE', 'VIN', 'alim')
 P('D6', 'PD OK', 'Device:LED', LED, 'C2286', -40, 6.0, 0, {'1': 'PD_PG', '2': 'LED_PD'}, 'alim')
@@ -184,7 +186,8 @@ P('J7', 'FIN DE COURSE (bornier)', 'Connector:Screw_Terminal_01x03', TB3, 'C4669
   43, -21, 90, END, 'butee')
 P('J8', 'FIN DE COURSE (XH)', 'Connector_Generic:Conn_01x03',
   'Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical', 'C144394', 30, -20, 90, END, 'butee')
-R('R22', '10k', 'C25804', 24, -15, 90, '+3V3', 'END_IN', 'butee')
+# 1,5 mA dans le contact : 0,33 mA serait peu pour un microrupteur ordinaire
+R('R22', '2.2k', 'C4190', 24, -15, 90, '+3V3', 'END_IN', 'butee')
 R('R23', '1k', 'C21190', 24, -19.5, 90, 'END_IN', 'ENDSTOP', 'butee')
 C('C25', '100nF', 'C14663', 21.5, -19.5, 90, 'ENDSTOP', 'GND', 'butee')
 

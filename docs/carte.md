@@ -1,6 +1,6 @@
 # Scanner LiDAR : carte unique assemblée par JLCPCB
 
-État au 30/12/2026 : schéma, circuit et fichiers de fabrication faits et contrôlés sous KiCad. Carte pas encore fabriquée.
+État au 31/12/2026 : schéma, circuit et fichiers de fabrication faits et contrôlés sous KiCad. Carte pas encore fabriquée.
 
 ## Principe
 Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau de base
@@ -42,7 +42,7 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
 - 4 couches : pistes / plan de masse plein / plan 3,3 V plein / pistes.
 - Un via au ras de chaque pastille de masse et de 3,3 V, plusieurs pour la puissance.
 - Condensateurs au plus près des broches ; distances contrôlées par `outils/masse.py`.
-- Démarrage progressif (Q1) : appel de courant calculé de 0,2 à 0,65 A au branchement.
+- Démarrage progressif (Q1) : appel de courant simulé d'environ 0,8 A (voir v1.3).
 - La v1.0, en 2 couches, avait une masse insuffisante : ne pas la fabriquer.
 
 ## Relecture sur fiches techniques (v1.2)
@@ -56,6 +56,16 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
   (1 A), convertisseur 5 V +29 °C (0,6 A), régulateur 3,3 V +35 °C en moyenne,
   jusqu'à +83 °C si le Wi-Fi émettait en continu (350 mA).
 - Non vérifié : comportement réel, bruit du 5 V, dialogue avec la batterie.
+
+## Corrections de la v1.3
+- **Démarrage progressif** : jusqu'à la v1.2, Q1 pouvait être déjà ouvert à 5 V et ne
+  limitait plus rien au passage à 15 V (jusqu'à 4 A simulés avec la montée la plus
+  rapide de la norme, 30 V/ms). R25 va maintenant à la sortie PG du CH224A : Q1 ne
+  s'ouvre qu'une fois la tension accordée. Pic simulé : 0,8 A de 12 à 20 V, pour un
+  seuil de transistor de 1 à 3 V. Simulation simplifiée, à confirmer à l'oscilloscope.
+- Conséquence : la prise ALIM n'alimente plus la carte avec un chargeur 5 V simple.
+- **R22** passe de 10 à 2,2 kΩ : 1,5 mA dans le fin de course au lieu de 0,33 mA.
+- À savoir : D1 commence à conduire dès 20 V. R1 (demande de 15 V) doit être bien soudée.
 
 ## Reste à faire
 1. Vérifier l'aperçu JLCPCB (voir `fabrication/README.md`), commander.
