@@ -41,9 +41,14 @@ Un TMC2209 enfiché à l'envers est détruit à la mise sous tension.
 | LIDAR **PWM** | noir |
 | LIDAR **TX** | blanc |
 | BUTEE **S** et **G** | contact **NF** du microrupteur (bornes COM et NC) |
-| MOTEUR **A+ A−** | noir, bleu |
-| MOTEUR **B+ B−** | vert, rouge |
+| MOTEUR **A+ A−** | première bobine, trouvée à l'ohmmètre |
+| MOTEUR **B+ B−** | seconde bobine |
 | **+12V GND** | facultatif, à la place de la prise ronde |
+
+**Moteur : ne pas se fier aux couleurs**, elles changent d'un vendeur à l'autre.
+Moteur débranché, chercher à l'ohmmètre les deux fils qui donnent environ 1,5 Ω
+entre eux : c'est une bobine. Les deux autres fils forment la seconde. Si les
+bobines sont mélangées, le moteur vibre sans tourner.
 
 Contrôler au multimètre le jaune et le vert du LiDAR avant de brancher : ces
 couleurs ne suivent pas l'usage. Ne jamais débrancher le moteur sous tension.
@@ -86,5 +91,15 @@ fonctionne, mais le LiDAR et le moteur ne sont pas alimentés.
 | Mesure du 12 V sur l'ESP32 | 1,5 V | environ 3 V |
 | Contact du fin de course | 1,5 mA | |
 | Sortie 5 V : ESP32 0,5 A en pointe, LiDAR 0,3 A | 0,8 A | 1 A |
+
+## 7. Tensions à mesurer en fonctionnement
+
+| Point | Quand | Attendu |
+|---|---|---|
+| 3V3 de l'ESP32 | Wi-Fi actif, 12 V seul | 3,0 V au moins |
+| 5 V au bout du câble du LiDAR | moteur en marche | 4,5 V au moins |
+
+L'entrée 12 V n'a pas de fusible : prendre un bloc secteur protégé contre les
+courts-circuits.
 
 Rien n'a encore été mesuré sur une carte réelle.

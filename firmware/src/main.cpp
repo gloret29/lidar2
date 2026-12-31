@@ -199,7 +199,7 @@ bool runScanSequence() {
         return false;
     }
 
-    scannerEnable();
+    scannerClearFault();
     pending_flags |= PKT_FLAG_SCAN_START;
     imuSetShockFlag(false);
 
@@ -315,7 +315,11 @@ void motionTask(void*) {
     scannerSetState(ScanState::Idle);
 
     for (;;) {
-        const ScanCommand cmd = controlWait();
+        ScanCommand cmd;
+        if (!controlWait(cmd, 500)) {
+            scannerIdleWatch();
+            continue;
+        }
         if (ota_lock && cmd != ScanCommand::EStop) {
             Serial.println("[main] commande ignorée : OTA en cours");
             continue;
@@ -326,7 +330,7 @@ void motionTask(void*) {
                 runScanSequence();
                 break;
             case ScanCommand::Rehome:
-                scannerEnable();
+                scannerClearFault();
                 if (scannerHome(imuAbortRequested)) scannerSetState(ScanState::Idle);
                 break;
             case ScanCommand::Stop:

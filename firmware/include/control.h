@@ -20,8 +20,8 @@ enum class ScanCommand : uint8_t {
 void controlInit();
 bool controlSend(ScanCommand cmd);
 
-/// Bloquant : attend la prochaine commande (utilisé par motion_task).
-ScanCommand controlWait();
+/// Attend une commande pendant timeout_ms ; false si aucune (motion_task).
+bool controlWait(ScanCommand& out, uint32_t timeout_ms);
 
 /// Non bloquant : commande en attente, ou 0 si la file est vide.
 bool controlTryRecv(ScanCommand& out);

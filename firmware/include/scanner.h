@@ -23,8 +23,11 @@ void scannerInit();
 /// Applique les courants depuis les réglages.
 void scannerApplySettings(const ScanSettings& s);
 
-/// Réactive le driver après un arrêt d'urgence.
-void scannerEnable();
+/// Efface un défaut. Le moteur reste coupé jusqu'à scannerHome().
+void scannerClearFault();
+
+/// Au repos : coupe le moteur si le TMC2209 a perdu le 12 V ou ses réglages.
+void scannerIdleWatch();
 
 /// Prise de référence sur le fin de course. abort_fn() true => abandon.
 bool scannerHome(bool (*abort_fn)() = nullptr);

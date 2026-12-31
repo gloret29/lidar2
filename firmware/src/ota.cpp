@@ -233,7 +233,7 @@ async function refresh(){
     let driveDetail='TMC2209 absent (UART GPIO 7/15)';
     if(d.hw_tmc_ok){
       const ver='v0x'+d.hw_tmc_version.toString(16)+' · '+sgTxt+' · ';
-      if(!d.hw_motor_enabled) driveDetail=ver+'driver coupé (EN relâché)';
+      if(!d.hw_motor_enabled) driveDetail=ver+'moteur coupé, un scan ou Rehomer l’active';
       else if(d.hw_motor_ok) driveDetail=ver+'homing OK';
       else driveDetail=ver+'rehome requis';
     }

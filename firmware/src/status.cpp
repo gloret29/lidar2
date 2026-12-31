@@ -23,13 +23,10 @@ void fillHardwareHealth(DeviceStatus& d) {
     if (!d.tmc_ok) {
         d.motor_ok = false;
         d.motor_warn = false;
-    } else if (!d.motor_enabled) {
-        d.motor_ok = false;
-        d.motor_warn = false;
-    } else if (scannerHomedOk()) {
+    } else if (d.motor_enabled && scannerHomedOk()) {
         d.motor_ok = true;
         d.motor_warn = false;
-    } else {
+    } else {  // coupé au repos ou sans référence : normal avant un scan
         d.motor_ok = false;
         d.motor_warn = true;
     }

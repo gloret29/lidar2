@@ -19,10 +19,8 @@ bool controlSend(ScanCommand cmd) {
     return xQueueSend(cmd_queue, &cmd, 0) == pdTRUE;
 }
 
-ScanCommand controlWait() {
-    ScanCommand cmd = ScanCommand::Start;
-    xQueueReceive(cmd_queue, &cmd, portMAX_DELAY);
-    return cmd;
+bool controlWait(ScanCommand& out, uint32_t timeout_ms) {
+    return xQueueReceive(cmd_queue, &out, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
 }
 
 bool controlTryRecv(ScanCommand& out) {

@@ -90,13 +90,14 @@ void scannerInit() {
     pinMode(DIR_PIN, OUTPUT);
     pinMode(EN_PIN, OUTPUT);
     digitalWrite(EN_PIN, HIGH);
-    pinMode(ENDSTOP_PIN, INPUT);  // rappel R22 sur la carte
+    pinMode(ENDSTOP_PIN, INPUT);  // rappel R7 sur la carte
     uart_mutex = xSemaphoreCreateMutex();
 
     tmc_serial.begin(115200, SERIAL_8N1, TMC_RX_PIN, TMC_TX_PIN);
     configureDriver(i_scan_ma);
 
-    digitalWrite(EN_PIN, LOW);
+    // Moteur laissé coupé : si le 12 V n'est pas encore là, ces réglages sont
+    // perdus. scannerHome() l'active après les avoir renvoyés et relus.
     state = ScanState::Idle;
     scannerTmcOk();
     Serial.printf("[scanner] TMC2209 version 0x%02X\n", tmc_version);
@@ -108,9 +109,18 @@ void scannerApplySettings(const ScanSettings& s) {
     setCurrent(i_scan_ma);
 }
 
-void scannerEnable() {
-    digitalWrite(EN_PIN, LOW);
+void scannerClearFault() {
     if (state == ScanState::Fault) state = ScanState::Idle;
+}
+
+void scannerIdleWatch() {
+    if (!scannerMotorEnabled()) return;
+    if (scannerVinVolts() >= VIN_MIN_V && driverConfigured()) return;
+    delay(5);  // une mesure ou une trame perturbée ne suffit pas
+    if (scannerVinVolts() >= VIN_MIN_V && driverConfigured()) return;
+    digitalWrite(EN_PIN, HIGH);
+    homed_ok = false;
+    Serial.println("[scanner] 12 V coupé au repos : moteur désactivé, référence à refaire");
 }
 
 float scannerVinVolts() {
@@ -123,6 +133,7 @@ bool scannerHome(bool (*abort_fn)()) {
     state = ScanState::Homing;
 
     auto fault = [](const char* why) {
+        digitalWrite(EN_PIN, HIGH);
         setCurrent(i_scan_ma);
         state = ScanState::Fault;
         Serial.printf("[scanner] ÉCHEC du homing : %s\n", why);

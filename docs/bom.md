@@ -16,7 +16,7 @@
 | Pièce | Quantité | Repère |
 |---|---|---|
 | Carte v2.3, assemblée par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
-| Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre | 1 | |
+| Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre, protégé contre les courts-circuits | 1 | |
 | Microrupteur 20 × 10 × 6,4 mm, à 3 bornes, **sans levier** | 1 | fin de course, sur la pièce 3D |
 | Fil souple fin, 2 × 30 cm environ, et gaine thermorétractable | 1 | fin de course |
 | PETG, environ 250 g coupons compris | 1 | pièces 3D |
