@@ -41,12 +41,12 @@ Un TMC2209 enfiché à l'envers est détruit à la mise sous tension.
 | LIDAR **PWM** | noir |
 | LIDAR **TX** | blanc |
 | BUTEE **S** et **G** | contact **NF** du microrupteur (bornes COM et NC) |
-| MOTEUR **A+ A−** | noir, bleu |
-| MOTEUR **B+ B−** | vert, rouge |
+| MOTEUR **A+ A−** | noir (A+), bleu (A−) |
+| MOTEUR **B+ B−** | vert (B+), rouge (B−) |
 | **+12V GND** | facultatif, à la place de la prise ronde |
 
-**Moteur :** ces couleurs sont celles d'un revendeur du 17HE15-1504S ; elles
-changent d'un modèle à l'autre. Les confirmer, moteur débranché : chercher à
+**Moteur :** ces couleurs viennent de la fiche du StepperOnline 17HE15-1504S ;
+elles changent d'un modèle à l'autre. Avec un autre moteur, chercher, débranché, à
 l'ohmmètre les deux fils qui donnent environ 2,3 Ω entre eux : c'est une bobine.
 Les deux autres fils forment la seconde. Si les bobines sont mélangées, le moteur
 vibre sans tourner.

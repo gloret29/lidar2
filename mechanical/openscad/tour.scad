@@ -1,7 +1,7 @@
 // ============================================================
 //  2 — Tour moteur, qui ferme aussi le boîtier
 //  Le moteur entre par le dessous, tenu par 4 vis M3 fraisées
-//  (3 en M3x10, la 4e, sous la butée, en M3x12 cylindrique).
+//  (3 en M3x8, trous du moteur de 4 mm, la 4e, sous la butée, en M3x12 cylindrique).
 //  Impression : RETOURNÉE, platine moteur sur le plateau, sans support.
 // ============================================================
 include <lib.scad>

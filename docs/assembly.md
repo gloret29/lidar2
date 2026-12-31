@@ -15,7 +15,8 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
 
 1. Glisser le moteur par le dessous, son connecteur côté canal (la face qui a la
    fenêtre du câble).
-2. Visser trois coins avec les M3 × 10 **fraisées** : les têtes ne doivent pas
+2. Visser trois coins avec les M3 × 8 **fraisées** (des M3 × 10 buteraient au
+   fond des trous du moteur, de 4 mm) : les têtes ne doivent pas
    dépasser, le volet passe à 1 mm au-dessus.
 3. Visser le microrupteur sur la butée, **poussoir vers la face d'arrêt**. Le
    bout du poussoir doit dépasser cette face d'environ 1 mm.
