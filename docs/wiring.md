@@ -11,7 +11,8 @@ Du plus bas au plus haut :
 1. Résistances et diodes. Le trait des diodes va du côté de la pastille **K**.
 2. Condensateurs de 100 nF. C2 se trouve sous le module TMC2209.
 3. Barrettes femelles. Pour l'ESP32 : J10 toujours, puis **J11** (écart 25,4 mm)
-   ou **J12** (écart 22,9 mm).
+   ou **J12** (écart 22,9 mm). Enfiler l'ESP32 dans les deux barrettes avant de
+   souder une broche à chaque bout, pour les aligner, puis le retirer.
 4. Module GY-521 : le souder **directement** par ses broches mâles, bien à plat.
    Un capteur d'inclinaison qui bouge dans un support fausse le nivellement.
    Broche VCC à gauche, module au-dessus de la carte, composants vers le haut.
