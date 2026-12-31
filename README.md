@@ -13,7 +13,7 @@ nuage de points 3D.
 [![Animation du montage et d'un scan](docs/animation/lidar2.gif)](docs/animation/lidar2.mp4)
 
 *Illustration avec une pièce fictive, durées accélérées.
-[Vidéo de 60 s](docs/animation/lidar2.mp4) · [version interactive](docs/animation/README.md)*
+[Vidéo de 60 s](docs/animation/lidar2.mp4) · [version interactive](https://gloret29.github.io/lidar2/docs/animation/)*
 
 ![Vue d'assemblage](mechanical/renders/assemblage.png)
 

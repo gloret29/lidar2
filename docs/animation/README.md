@@ -1,5 +1,7 @@
 # Animation du scanner
 
+**[Ouvrir la version interactive](https://gloret29.github.io/lidar2/docs/animation/)**
+
 ![Aperçu accéléré](lidar2.gif)
 
 | Fichier | Contenu |
@@ -8,7 +10,7 @@
 | `lidar2.gif` | La même, deux fois plus rapide |
 | `index.html`, `pieces.json` | Version interactive : on tourne la vue et on avance par chapitre |
 
-Pour ouvrir la version interactive (connexion Internet nécessaire), depuis ce dossier :
+Pour l'ouvrir depuis une copie locale (connexion Internet nécessaire), dans ce dossier :
 
 ```bash
 python3 -m http.server 8000     # puis http://localhost:8000
