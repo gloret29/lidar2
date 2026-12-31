@@ -1,18 +1,8 @@
 Repères,Quantité,Valeur,Pièce
 J1,1,JACK 12V,"embase jack 5,5 x 2,1 mm (DC-005)"
 J2 J3 J4 J5 J6 J7,6,,"bornier à vis 2 points, pas 5,08 mm"
-D1,1,1N5822,diode Schottky 3 A
-C1,1,470uF 25V,"chimique, diamètre 10 mm, 25 V ou plus"
-R5,1,100k,résistance 1/4 W
-R6,1,15k,résistance 1/4 W
-C3 C2 C4,3,100nF,"céramique 50 V, pas 2,5 mm"
 U3,1,5V 3 BROCHES,variante : convertisseur K7805-1000 ou équivalent
 J9,1,MODULE 5V,4 fils vers le module 12 V -> 5 V
-C5,1,220uF 16V,"chimique, diamètre 8 mm, 10 V ou plus"
-D2,1,1N5819,diode Schottky 1 A
 J10 J11 J12,2,,"barrette femelle 22 points (J11 ou J12, pas les deux)"
 U2,1,MPU6050 GY-521,"module GY-521, barrette femelle 8 points"
 U1,1,TMC2209,"module TMC2209, 2 barrettes femelles 8 points"
-R1,1,10k,résistance 1/4 W
-R4 R2 R3 R8,4,1k,résistance 1/4 W
-R7,1,2.2k,résistance 1/4 W

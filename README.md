@@ -1,6 +1,6 @@
 # Scanner 3D LiDAR DIY — version économique
 
-Une petite carte à deux couches, à souder soi-même, reçoit des modules du
+Une petite carte à deux couches, aux petites pièces posées en usine, reçoit des modules du
 commerce. Le LiDAR est monté directement sur l'arbre du moteur : quatre pièces
 imprimées suffisent.
 
@@ -33,7 +33,7 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 | [docs/printing.md](docs/printing.md) | Réglages d'impression, calibration des ajustements |
 | [mechanical/README.md](mechanical/README.md) | Pièces 3D et choix de conception |
 | [docs/assembly.md](docs/assembly.md) | Montage mécanique détaillé |
-| [fabrication/README.md](fabrication/README.md) | **Commander la carte nue chez JLCPCB** |
+| [fabrication/README.md](fabrication/README.md) | **Commander la carte chez JLCPCB** |
 | [docs/wiring.md](docs/wiring.md) | **Soudure, branchements, première mise sous tension** |
 | [docs/wifi.md](docs/wifi.md) | Configuration réseau par portail captif |
 | [docs/web.md](docs/web.md) | Panneau web : commande, matériel, diagnostics, réglages |
@@ -57,7 +57,7 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 |---|---|---|
 | ![Berceau](mechanical/renders/berceau.png) | ![Coupon d'ajustements](mechanical/renders/test_ajustements.png) | ![Coupon LiDAR](mechanical/renders/test_lidar_fit.png) |
 
-| Vue éclatée | Carte porteuse v2.0 |
+| Vue éclatée | Carte porteuse v2.1 |
 |---|---|
 | ![Vue éclatée](mechanical/renders/eclate.png) | ![Carte](mechanical/renders/carte.png) |
 
@@ -88,7 +88,7 @@ dans [docs/geometry.md](docs/geometry.md).
 ```
 lidar2/
 ├── carte/               schéma et circuit KiCad 9
-├── fabrication/         circuit nu et liste des composants
+├── fabrication/         fichiers JLCPCB : gerbers, BOM, CPL
 ├── outils/              scripts qui génèrent la carte et la commande
 ├── firmware/            ESP32-S3 (PlatformIO / Arduino / FreeRTOS)
 │   ├── boards/          DevKitC-1 N16R8 (16 Mo + PSRAM)

@@ -71,7 +71,7 @@ normalement fermé, actionné juste avant une butée imprimée.
 
 ### Calcul et télémétrie
 
-Carte porteuse à deux couches (sources dans `carte/`), à souder soi-même. Elle
+Carte porteuse à deux couches (sources dans `carte/`), petites pièces posées par JLCPCB, le reste à souder. Elle
 reçoit des modules : **ESP32-S3 DevKitC-1 N16R8**, TMC2209, GY-521 et 5 V. Configuration réseau
 par portail captif WiFiManager.
 

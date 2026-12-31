@@ -77,7 +77,7 @@ for p in PARTS:
     fp.SetPath(pcbnew.KIID_PATH('/' + comps[p['ref']]))
     fp.Reference().SetVisible(False)
     fp.Value().SetVisible(False)
-    if not p['achat']:
+    if not (p['achat'] or p['lcsc']):
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM)
     for pad in fp.Pads():
         key = (p['ref'], pad.GetNumber())
@@ -118,16 +118,14 @@ for rang, noms in enumerate([('5V', 'GND'), ('PWM', 'TX'), ('S', 'G'), ('A-', 'A
         texte(n, -31.28 + 10.16 * rang + 5.08 * k, 20.4, 0.9)
 texte('LIDAR', -29.5, 18.3, 1.1)
 texte('BUTEE', -14.8, 18.3, 0.9)
-for t, x, y in [('470uF', -15.3, 14.5), ('25V', -15.3, 13), ('220uF', -15, 4.5), ('16V', -15, 3)]:
-    texte(t, x, y, 0.8)
 texte('MPU6050', -29, 10, 1.3)
 texte('VCC', -37.9, 6.2, 0.8)
 texte('INT', -20.1, 6.2, 0.8)
-texte('TMC2209', 8, 11.5, 1.3)
+texte('TMC2209', 10.5, 11.8, 1.2)
 texte('EN', -0.9, 7.0, 0.9)
 texte('DIR', 16.9, 7.0, 0.9)
-texte('VM', -0.9, 14.6, 0.9)
-texte('MOTEUR', 8, 9.2, 0.9)
+texte('VM', -4.2, 17.0, 0.9)
+texte('MOTEUR', 10.5, 9.4, 0.9)
 texte('ESP32-S3', 20, -10, 1.3, 90)
 texte('< USB', -38.6, -7, 1.0, 90)
 texte('3V3', 20.2, -3.8, 1.0)
@@ -139,20 +137,12 @@ texte('G', 36.2, -5.08, 0.9)
 texte('5V', 36.0, -7.62, 0.9)
 texte('+ AU CENTRE', 37.2, 13.2, 0.8)
 texte('Scanner 3D LiDAR', -3, -22.6, 1.3)
-texte('carte v2.0', -22, -22.6, 1.0)
+texte('carte v2.1', -22, -22.6, 1.0)
 for p in PARTS:
-    if p['ref'][0] in 'RCD' and p['ref'] not in ('C1', 'C5') and p['sym'].startswith('Device'):
-        f = board.FindFootprintByReference(p['ref'])
-        f.Value().SetVisible(True)
-        f.Value().SetLayer(pcbnew.F_SilkS)
-        f.Value().SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
-        f.Value().SetTextThickness(MM(0.13))
-        c = f.GetBoundingBox(False).GetCenter()
-        if p['ref'][0] == 'C':
-            c = pcbnew.VECTOR2I(c.x, c.y + MM(1.7))
-        elif p['ref'] == 'D2':
-            c = pcbnew.VECTOR2I(c.x, c.y + MM(1.2))
-        f.Value().SetPosition(c)
+    if p['lcsc']:                       # repère imprimé à côté de chaque petite pièce
+        dx, dy = {'C1': (0, 4.8), 'D1': (0, -2.4), 'D2': (0, -4.2), 'C2': (2.7, 0), 'C6': (3.3, 0),
+                  'C7': (0, -1.8), 'C5': (3.6, 0), 'C8': (3.6, 0), 'C3': (0, -1.6), 'C4': (0, -1.6)}.get(p['ref'], (0, -2.3))
+        texte(p['ref'], p['x'] + dx, p['y'] + dy, 0.8, ep=0.13)
 
 # ---- marge de routage : ni piste ni via à moins de 0,4 mm des bords
 def interdit(points, nom):

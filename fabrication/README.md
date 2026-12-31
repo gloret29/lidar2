@@ -1,23 +1,30 @@
-# Commander la carte v2.0
+# Commander la carte v2.1
 
-Carte **nue** : pas d'assemblage, donc ni frais de mise en route ni frais de
-« feeder ».
+JLCPCB fabrique la carte et pose les résistances, condensateurs et diodes. Les
+borniers, la prise et les barrettes restent à souder à la main.
 
-1. Sur le site de JLCPCB, déposer `gerbers-lidar-v2.0.zip`.
-2. Garder les réglages par défaut : **2 couches**, 84 × 62 mm, épaisseur
-   1,6 mm, cuivre 1 oz, finition HASL. La quantité minimale est de 5 cartes.
-3. **Ne pas** cocher « PCB Assembly ». Si le site réclame une BOM ou un fichier
-   CPL, c'est que cette option est active : il n'y en a pas besoin ici.
-4. Contrôler l'aperçu : une encoche dans le coin bas droit, quatre trous de vis,
-   six borniers en haut.
+| Fichier | À quoi il sert |
+|---|---|
+| `gerbers-lidar-v2.1.zip` | la carte |
+| `BOM-JLCPCB.csv` | les pièces à poser |
+| `CPL-JLCPCB.csv` | leur position |
+| [`composants.csv`](composants.csv) | les pièces à souder soi-même, **à ne pas envoyer** |
 
-Les composants à souder sont dans [`composants.csv`](composants.csv), et la liste
-d'achat complète dans [`docs/bom.md`](../docs/bom.md).
+1. Déposer `gerbers-lidar-v2.1.zip`. Garder **2 couches**, 84 × 62 mm, 1,6 mm.
+2. Activer **PCB Assembly** : type **Economic**, face **Top**, quantité **2**.
+3. Déposer la BOM et le CPL. Les 18 pièces doivent toutes être trouvées.
+4. Dans l'aperçu, vérifier : **C1**, le + vers la droite ; **D1**, trait à gauche ;
+   **D2**, trait en haut. Les autres pièces n'ont pas de sens.
+
+**Frais de « feeder » :** neuf références sur dix sont des pièces « Basic », sans
+frais. Seul **C1** (220 µF) est « Extended ». Pour éviter aussi ces frais, le
+décocher et souder soi-même un condensateur de 220 µF 25 V sur ses pastilles,
+sans se tromper de sens. Ne pas faire fonctionner le moteur sans C1.
 
 ## Avant de commander
 
 Mesurer l'écart entre les deux rangées de broches de la carte ESP32-S3, d'axe en
-axe. La carte v2.0 accepte **25,4 mm** (rangée J11) ou **22,9 mm** (rangée J12).
+axe. La carte v2.1 accepte **25,4 mm** (rangée J11) ou **22,9 mm** (rangée J12).
 Avec un autre écart, elle ne convient pas.
 
 Plus facile à mesurer, d'un **extérieur** de broche à l'autre :

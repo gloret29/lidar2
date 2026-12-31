@@ -175,7 +175,7 @@ def sheet():
                       prop('Description', '', x, y, True)]
             if p['lcsc']:
                 fields.append(prop('LCSC', p['lcsc'], x, y, True))
-            instance(p['ref'], p['value'], p['sym'], x, y, fields, in_bom=bool(p['achat']))
+            instance(p['ref'], p['value'], p['sym'], x, y, fields, in_bom=bool(p['achat'] or p['lcsc']))
             numbers = {a[0] for a in pn}
             unknown = set(p['nets']) - numbers
             if unknown:
@@ -203,7 +203,7 @@ def sheet():
 
 width, height = sheet()
 out = ('(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid "%s") '
-       '(paper "User" %.0f %.0f) (title_block (title "Scanner 3D LiDAR - carte porteuse") (rev "2.0")) '
+       '(paper "User" %.0f %.0f) (title_block (title "Scanner 3D LiDAR - carte porteuse") (rev "2.1")) '
        '(lib_symbols %s) %s (sheet_instances (path "/" (page "1"))))\n'
        % (ROOT, width, height, ' '.join(dump(s) for s in used.values()), '\n'.join(body)))
 (RACINE / 'carte').mkdir(exist_ok=True)

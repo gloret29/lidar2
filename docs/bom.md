@@ -16,21 +16,18 @@
 
 | Pièce | Quantité | Repère |
 |---|---|---|
-| Circuit imprimé nu, 2 couches, 84 × 62 mm | 1 (vendu par 5) | [`fabrication/`](../fabrication/README.md) |
+| Carte v2.1, petites pièces déjà posées par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
 | Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre | 1 | |
 | Embase jack 5,5 × 2,1 mm, type DC-005 | 1 | J1 |
 | Bornier à vis 2 points, pas 5,08 mm | 6 | J2 à J7 |
 | Barrette femelle 22 points, pas 2,54 mm | 2 | J10, et J11 **ou** J12 |
 | Barrette femelle 8 points, pas 2,54 mm | 2 | U1 |
 | Convertisseur 5 V 1 A à 3 broches, type K7805-1000 | 1 | U3, **ou** le module déjà en main sur J9 |
-| Diode Schottky 1N5822 | 1 | D1 |
-| Diode Schottky 1N5819 | 1 | D2 |
-| Condensateur chimique 470 µF 25 V, Ø10 mm | 1 | C1 |
-| Condensateur chimique 220 µF 16 V, Ø8 mm | 1 | C5 |
-| Condensateur céramique 100 nF 50 V | 3 | C2, C3, C4 |
-| Résistances 1/4 W : 1 kΩ | 4 | R2, R3, R4, R8 |
-| Résistances 1/4 W : 2,2 k, 10 k, 15 k, 100 kΩ | 1 de chaque | R7, R1, R6, R5 |
 | Microrupteur 20 × 10 × 6,4 mm, contact NF | 1 | fin de course |
+
+Les résistances, condensateurs et diodes (R1 à R8, C1 à C8, D1, D2) sont posés
+par JLCPCB : rien à acheter. Leur liste est dans
+[`BOM-JLCPCB.csv`](../fabrication/BOM-JLCPCB.csv).
 
 ## Visserie
 
@@ -49,5 +46,5 @@ plastique : aucun insert M3.
 
 ## Ce qui disparaît par rapport à la carte v1.3
 
-Assemblage JLCPCB, puces soudées, négociation USB-C, batterie, tige de 8 mm,
+Puces soudées, négociation USB-C, batterie, tige de 8 mm,
 accouplement flexible, roulements, colonne, plateau et inserts M3.

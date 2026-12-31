@@ -1,6 +1,7 @@
 """Description unique de la carte porteuse : composants, liaisons et placement.
 
-Carte 2 couches de 84 x 62 mm, tout en composants traversants à souder soi-même.
+Carte 2 couches de 84 x 62 mm. JLCPCB pose les petites pièces (champ lcsc) ; les borniers,
+prises et barrettes sont à souder soi-même (champ achat).
 Les modules (ESP32-S3, TMC2209, MPU6050, convertisseur 5 V) s'enfichent.
 Repère : origine au centre, x vers la droite, y vers le haut, vue de dessus, en mm.
 """
@@ -12,8 +13,8 @@ TROUS = [(-38, 27), (38, 27), (-38, -16), (36.5, -15.5)]
 PARTS = []
 
 
-def P(ref, value, sym, fp, x, y, rot, nets, bloc, achat=''):
-    PARTS.append(dict(ref=ref, value=value, sym=sym, fp=fp, lcsc='', achat=achat,
+def P(ref, value, sym, fp, x, y, rot, nets, bloc, achat='', lcsc=''):
+    PARTS.append(dict(ref=ref, value=value, sym=sym, fp=fp, lcsc=lcsc, achat=achat,
                       x=x, y=y, rot=rot, nets=nets, bloc=bloc))
 
 
@@ -31,27 +32,31 @@ def bornier(ref, value, rang, gauche, droite, bloc):
       num(droite, gauche), bloc, 'bornier à vis 2 points, pas 5,08 mm')
 
 
-def R(ref, value, x, a, b, bloc, y=-7.5):
-    P(ref, value, 'Device:R', 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal',
-      x, y, 270, num(a, b), bloc, 'résistance 1/4 W')
+CODES = {'1k': 'C21190', '2.2k': 'C4190', '10k': 'C25804', '15k': 'C22809', '100k': 'C25803'}
+
+
+def R(ref, value, x, a, b, bloc, y=-9):
+    P(ref, value, 'Device:R', 'Resistor_SMD:R_0603_1608Metric', x, y, 270, num(a, b), bloc, lcsc=CODES[value])
 
 
 def C(ref, x, y, rot, a, b, bloc):
-    P(ref, '100nF', 'Device:C', 'Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm', x, y, rot,
-      num(a, b), bloc, 'céramique 50 V, pas 2,5 mm')
+    P(ref, '100nF', 'Device:C', 'Capacitor_SMD:C_0603_1608Metric', x, y, rot, num(a, b), bloc, lcsc='C14663')
+
+
+def CM(ref, value, code, x, y, rot, a, b, bloc):
+    P(ref, value, 'Device:C', 'Capacitor_SMD:C_1206_3216Metric', x, y, rot, num(a, b), bloc, lcsc=code)
 
 
 # ---------------------------------------------------------------- Alimentation 12 V
 P('J1', 'JACK 12V', 'Connector:Barrel_Jack_Switch', 'Connector_BarrelJack:BarrelJack_Horizontal',
   28.2, 7, 180, num('VIN_RAW', 'GND', 'GND'), 'alim', 'embase jack 5,5 x 2,1 mm (DC-005)')
 bornier('J2', '12V (bornier)', 5, 'VIN_RAW', 'GND', 'alim')
-P('D1', '1N5822', 'Device:D_Schottky', 'Diode_THT:D_DO-201AD_P12.70mm_Horizontal', 21.5, 17.0, 0,
-  num('VM', 'VIN_RAW'), 'alim', 'diode Schottky 3 A')
-P('C1', '470uF 25V', 'Device:C_Polarized', 'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm', -5.5, 14, 180,
-  num('VM', 'GND'), 'alim', 'chimique, diamètre 10 mm, 25 V ou plus')
+P('D1', 'SS34', 'Device:D_Schottky', 'Diode_SMD:D_SMA', 25.5, 17.4, 0, num('VM', 'VIN_RAW'), 'alim', lcsc='C8678')
+P('C1', '220uF 25V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', -7.2, 13.5, 180,
+  num('VM', 'GND'), 'alim', lcsc='C4747974')
 R('R5', '100k', 10, 'VIN_SENSE', 'VM', 'alim')
 R('R6', '15k', 13.5, 'VIN_SENSE', 'GND', 'alim')
-C('C3', 9.5, -20, 0, 'VIN_SENSE', 'GND', 'alim')
+C('C3', 13.5, -14, 0, 'VIN_SENSE', 'GND', 'alim')
 
 # ---------------------------------------------------------------- 5 V : l'un OU l'autre
 P('U3', '5V 3 BROCHES', 'Regulator_Switching:R-78B5.0-2.0',
@@ -59,10 +64,10 @@ P('U3', '5V 3 BROCHES', 'Regulator_Switching:R-78B5.0-2.0',
   num('VM', 'GND', '+5V'), 'reg', 'variante : convertisseur K7805-1000 ou équivalent')
 P('J9', 'MODULE 5V', 'Connector_Generic:Conn_01x04', 'Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical',
   38.5, 0, 0, num('VM', 'GND', 'GND', '+5V'), 'reg', '4 fils vers le module 12 V -> 5 V')
-P('C5', '220uF 16V', 'Device:C_Polarized', 'Capacitor_THT:CP_Radial_D8.0mm_P3.50mm', -6.8, 4, 180,
-  num('+5V', 'GND'), 'reg', 'chimique, diamètre 8 mm, 10 V ou plus')
-P('D2', '1N5819', 'Device:D_Schottky', 'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal', -30.5, -8, 270,
-  num('ESP5V', '+5V'), 'reg', 'diode Schottky 1 A')
+CM('C7', '10uF 50V', 'C13585', 22.5, 0.6, 0, 'VM', 'GND', 'reg')
+CM('C5', '22uF 25V', 'C12891', -8, 5.6, 180, '+5V', 'GND', 'reg')
+CM('C8', '22uF 25V', 'C12891', -8, 2.4, 180, '+5V', 'GND', 'reg')
+P('D2', 'SS34', 'Device:D_Schottky', 'Diode_SMD:D_SMA', -30.5, -9.6, 270, num('ESP5V', '+5V'), 'reg', lcsc='C8678')
 
 # ---------------------------------------------------------------- ESP32-S3 DevKitC-1, USB à gauche
 ESP_G = num('+3V3', '+3V3', None, 'STEP', 'DIR', 'TMC_EN', 'TMC_TX', 'TMC_RX', None, 'LIDAR_PWM',
@@ -85,7 +90,8 @@ P('U1', 'TMC2209', 'Driver_Motor:Pololu_Breakout_A4988', 'Module:Pololu_Breakout
   {'1': 'GND', '2': '+3V3', '3': 'MOT_B2', '4': 'MOT_B1', '5': 'MOT_A1', '6': 'MOT_A2', '7': 'GND',
    '8': 'VM', '9': 'TMC_EN', '10': 'GND', '11': 'GND', '12': 'TMC_RX', '15': 'STEP', '16': 'DIR'},
   'moteur', 'module TMC2209, 2 barrettes femelles 8 points')
-C('C2', 2.2, 14.3, 0, 'VM', 'GND', 'moteur')
+C('C2', 0.4, 14.7, 0, 'VM', 'GND', 'moteur')
+CM('C6', '10uF 50V', 'C13585', 0.4, 12.2, 0, 'VM', 'GND', 'moteur')
 R('R1', '10k', 6.5, 'TMC_EN', '+3V3', 'moteur')
 R('R4', '1k', 3, 'TMC_TX', 'TMC_RX', 'moteur')
 bornier('J3', 'MOTEUR A', 3, 'MOT_A2', 'MOT_A1', 'moteur')
@@ -101,7 +107,7 @@ R('R3', '1k', -5.5, 'LIDAR_PWM', 'LIDAR_PWM_OUT', 'lidar')
 bornier('J7', 'FIN DE COURSE', 2, 'END_IN', 'GND', 'butee')
 R('R7', '2.2k', -13, '+3V3', 'END_IN', 'butee')
 R('R8', '1k', -16.5, 'ENDSTOP', 'END_IN', 'butee')
-C('C4', -16.5, -20, 0, 'ENDSTOP', 'GND', 'butee')
+C('C4', -16.5, -14, 0, 'ENDSTOP', 'GND', 'butee')
 
 for i, (hx, hy) in enumerate(TROUS, 1):
     P('H%d' % i, 'M3', 'Mechanical:MountingHole', 'MountingHole:MountingHole_3.2mm_M3', hx, hy, 0, {}, 'meca')
