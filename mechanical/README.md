@@ -13,6 +13,14 @@ serre directement l'arbre du moteur.
 | `berceau` | porte le LiDAR sur la tranche, dans l'axe |
 | `test_ajustements`, `test_lidar_fit` | coupons à imprimer en premier |
 
+| Boîtier | Tour moteur | Butée |
+|---|---|---|
+| ![Boîtier](renders/boitier.png) | ![Tour moteur](renders/tour.png) | ![Butée](renders/butee.png) |
+
+| Berceau du LiDAR | Coupon d'ajustements | Coupon LiDAR |
+|---|---|---|
+| ![Berceau](renders/berceau.png) | ![Coupon d'ajustements](renders/test_ajustements.png) | ![Coupon LiDAR](renders/test_lidar_fit.png) |
+
 Toutes les cotes sont dans [`openscad/params.scad`](openscad/params.scad).
 
 ```bash

@@ -47,6 +47,23 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 | [docs/operation.md](docs/operation.md) | Préparation des lieux, conduite d'un scan, dépannage |
 | [docs/open3d.md](docs/open3d.md) | Visualisation, `.pcd`, recalage et maillage avec Open3D |
 
+## Pièces 3D et carte
+
+| Boîtier | Tour moteur | Butée |
+|---|---|---|
+| ![Boîtier](mechanical/renders/boitier.png) | ![Tour moteur](mechanical/renders/tour.png) | ![Butée](mechanical/renders/butee.png) |
+
+| Berceau du LiDAR | Coupon d'ajustements | Coupon LiDAR |
+|---|---|---|
+| ![Berceau](mechanical/renders/berceau.png) | ![Coupon d'ajustements](mechanical/renders/test_ajustements.png) | ![Coupon LiDAR](mechanical/renders/test_lidar_fit.png) |
+
+| Vue éclatée | Carte porteuse v2.0 |
+|---|---|
+| ![Vue éclatée](mechanical/renders/eclate.png) | ![Carte](mechanical/renders/carte.png) |
+
+Fichiers à imprimer : [`mechanical/stl/`](mechanical/stl). Réglages :
+[docs/printing.md](docs/printing.md).
+
 ## Principe
 
 Le STL-19P est un LiDAR **2D** (protocole LD19) : il balaie 360° dans un plan,
