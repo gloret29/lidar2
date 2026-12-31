@@ -1,21 +1,34 @@
 # Impression 3D
 
-PETG, buse de 0,4 mm, couches de 0,2 mm. **Aucune pièce ne demande de support.**
+PETG, buse de 0,4 mm, couches de 0,2 mm, plateau d'au moins 120 × 120 mm.
+**Les STL sont déjà tournés dans leur sens d'impression** : ne pas les
+retourner. Aucun support n'est prévu.
 
-| Ordre | Pièce | Sens sur le plateau | Périmètres | Remplissage | Matière si pleine |
-|---|---|---|---|---|---|
-| 1 | `test_ajustements` | tel quel | 2 | 10 % | 12 cm³ |
-| 2 | `test_lidar_fit` | tel quel | 2 | 10 % | 16 cm³ |
-| 3 | `berceau` | debout, moyeu en bas | 4 | 40 % | 41 cm³ |
-| 4 | `tour` | **retournée**, platine moteur en bas | 3 | 20 % | 53 cm³ |
-| 5 | `butee` | sur la face d'arrêt (tourner de 90° autour de X) | 4 | 40 % | 3 cm³ |
-| 6 | `boitier` | fond en bas | 3 | 15 % | 69 cm³ |
+| Ordre | Pièce | Dimensions (mm) | Périmètres | Remplissage | Bordure | Volume plein |
+|---|---|---|---|---|---|---|
+| 1 | `test_ajustements` | 62 × 26 × 8 | 2 | 10 % | non | 12 cm³ |
+| 1 | `test_lidar_fit` | 62 × 52,8 × 7,5 | 2 | 10 % | non | 16 cm³ |
+| 2 | `butee` | 24 × 9 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
+| 2 | `tour` | 90,8 × 89,9 × 62,5 | 3 | 20 % | non | 53 cm³ |
+| 3 | `berceau` | 42 × 59 × 110,1 | 4 | 40 % | **8 mm** | 41 cm³ |
+| 4 | `boitier` | 90,8 × 89,9 × 45,6 | 3 | 15 % | non | 69 cm³ |
 
 Les quatre pièces définitives font 166 cm³ si elles étaient pleines, soit
-environ 210 g de PETG. Le poids réel est plus faible : le trancheur l'indique.
+environ 210 g de PETG. Le trancheur donne le poids et la durée réels.
 
-Pour `berceau`, ajouter une **bordure** (brim) de 5 mm : la pièce est haute de
-110 mm pour un appui de 5 cm².
+**`berceau` : la bordure est indispensable.** Son centre de gravité tombe à
+2 mm environ du bord de son appui : sans elle, la pièce peut se décoller ou
+basculer. Ralentir aussi au-dessus de 40 mm.
+
+## À regarder dans le trancheur
+
+- Dimensions identiques au tableau, à 100 %.
+- `tour` : platine moteur en bas, contre le plateau. Le bas de la fenêtre du
+  câble et celui des fentes sont de courts ponts.
+- `berceau` : deux petits ponts dans le collier, vers 12 mm de haut, et un rebord
+  de 2,5 mm en porte-à-faux vers 58 mm. S'ils tombent, activer les supports pour
+  ce rebord seulement.
+- `boitier` : pont au-dessus des ouvertures USB (24 mm) et 12 V.
 
 ## Régler les ajustements
 
@@ -30,7 +43,27 @@ Imprimer `test_ajustements` et essayer les pièces réelles. Les encoches, de 1 
 - **Arbre** : il doit glisser à la main sans jeu sensible, le collier fait le reste.
 - **Vis** : elle doit mordre franchement sans fendre la matière.
 
+Le coupon a des trous verticaux. Les trous **horizontaux** (vis latérale de la
+butée, trois vis du LiDAR sur le berceau) sortent souvent plus serrés : les
+repasser au foret de 2,8 mm si besoin.
+
 `test_lidar_fit` vérifie l'empreinte du LiDAR : trois vis en face, câble dans la
 fente, sans forcer.
 
 Régénérer ensuite les STL : `cd mechanical/openscad && make`.
+
+## Essais à blanc
+
+Mesurer pièces froides, dans cet ordre, et noter le résultat.
+
+| Assemblage | Attendu | Si ça échoue |
+|---|---|---|
+| Arbre dans `test_ajustements` | une colonne glisse sans jeu | `fit_arbre` |
+| LiDAR dans `test_lidar_fit` | posé à plat, 3 vis en face | `lidar_w`, `lidar_h`, `lidar_hole_y` |
+| Moteur dans `tour` | entre sans forcer, plaqué sur la platine | `tour_int` (21,6) |
+| Butée sur `tour`, avec microrupteur | clic avant l'arrêt du volet | position du microrupteur, `sw_button` |
+| Berceau sur l'arbre, serré | aucun glissement à la main | `fit_arbre` |
+| `tour` dans `boitier` | la lèvre entre, joint fermé partout | jeu de 0,3 mm dans `tour.scad` |
+| Carte dans `boitier` | 4 vis, prises en face des trous | mesurer la carte reçue |
+
+N'imprimer `boitier` qu'**après avoir reçu la carte**.

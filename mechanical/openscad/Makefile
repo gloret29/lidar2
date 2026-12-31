@@ -25,6 +25,11 @@ all: $(STLS)
 
 renders: $(PNGS) $(PNG_DIR)/assemblage.png
 
+# pièces définitives : tournées dans leur sens d'impression
+$(addprefix $(STL_DIR)/,boitier.stl tour.stl butee.stl berceau.stl): $(STL_DIR)/%.stl: impression.scad %.scad params.scad lib.scad
+	@mkdir -p $(STL_DIR)
+	$(OPENSCAD) --export-format=binstl -D 'piece="$*"' -o $@ $<
+
 $(STL_DIR)/%.stl: %.scad params.scad lib.scad
 	@mkdir -p $(STL_DIR)
 	$(OPENSCAD) --export-format=binstl -o $@ $<
