@@ -21,8 +21,7 @@ uint64_t next_step_us = 0;
 
 uint16_t i_scan_ma = CURRENT_SCAN_MA;
 uint16_t i_home_ma = CURRENT_HOMING_MA;
-uint8_t tmc_version = 0;
-bool tmc_ok = false;
+volatile uint8_t tmc_version = 0;
 volatile bool homed_ok = false;
 
 // Le panneau web et la tâche moteur partagent l'UART du TMC2209.
@@ -35,6 +34,40 @@ struct UartLock {
 void setCurrent(uint16_t ma) {
     UartLock lock;
     driver.rms_current(ma);
+}
+
+// Le TMC2209 perd ses réglages si ALIM est coupée pendant que PROG alimente
+// l'ESP32 : tout est donc renvoyé avant chaque prise de référence.
+void configureDriver(uint16_t ma) {
+    UartLock lock;
+    driver.begin();
+    driver.I_scale_analog(false);  // référence interne : le courant suit rms_current()
+    driver.toff(4);
+    driver.blank_time(24);
+    driver.rms_current(ma);
+    driver.microsteps(MICROSTEPS);
+    driver.en_spreadCycle(false);
+    driver.pwm_autoscale(true);
+}
+
+// Relit les micropas dans le driver. Après une coupure (ou sans réponse), le
+// bit mstep_reg_select vaut 0 : le moteur ferait 8 micropas, soit le double d'angle.
+bool driverConfigured() {
+    UartLock lock;
+    constexpr uint32_t MSTEP_REG_SELECT = 1u << 7;
+    return (driver.GCONF() & MSTEP_REG_SELECT) && driver.microsteps() == MICROSTEPS;
+}
+
+// Alimentation moteur perdue : trois mesures basses de suite, à 20 ms d'écart.
+bool supplyLost() {
+    static uint32_t last_ms = 0;
+    static uint8_t low = 0;
+    const uint32_t now = millis();
+    if (now - last_ms < 20) return false;
+    if (now - last_ms > 200) low = 0;  // première mesure d'un mouvement
+    last_ms = now;
+    low = scannerVinVolts() < VIN_MIN_V ? low + 1 : 0;
+    return low >= 3;
 }
 
 bool endstopActive() { return digitalRead(ENDSTOP_PIN) == ENDSTOP_ACTIVE; }
@@ -61,19 +94,11 @@ void scannerInit() {
     uart_mutex = xSemaphoreCreateMutex();
 
     tmc_serial.begin(115200, SERIAL_8N1, TMC_RX_PIN, TMC_TX_PIN);
-    driver.begin();
-    driver.I_scale_analog(false);  // référence interne : le courant suit rms_current()
-    driver.toff(4);
-    driver.blank_time(24);
-    driver.rms_current(i_scan_ma);
-    driver.microsteps(MICROSTEPS);
-    driver.en_spreadCycle(false);
-    driver.pwm_autoscale(true);
+    configureDriver(i_scan_ma);
 
     digitalWrite(EN_PIN, LOW);
     state = ScanState::Idle;
-    tmc_version = driver.version();
-    tmc_ok = (tmc_version != 0 && tmc_version != 0xFF);
+    scannerTmcOk();
     Serial.printf("[scanner] TMC2209 version 0x%02X\n", tmc_version);
 }
 
@@ -106,12 +131,18 @@ bool scannerHome(bool (*abort_fn)()) {
 
     if (scannerVinVolts() < VIN_MIN_V) return fault("tension moteur insuffisante (USB-C 12/15 V ?)");
     if (!scannerTmcOk()) return fault("TMC2209 absent (UART)");
+    configureDriver(i_home_ma);
+    if (!driverConfigured()) return fault("réglage du TMC2209 refusé (micropas)");
     digitalWrite(EN_PIN, LOW);
-    setCurrent(i_home_ma);
 
     const uint32_t interval = intervalFor(HOMING_SPEED_DEG_S);
-    // Un pas ; false si l'arrêt a été demandé entre-temps.
+    // Un pas ; false si l'arrêt a été demandé ou l'alimentation perdue.
     auto step = [&]() {
+        if (supplyLost()) {
+            Serial.println("[scanner] alimentation moteur perdue");
+            scannerEmergencyStop();
+            return false;
+        }
         if (stop_requested || (abort_fn && abort_fn())) return false;
         pulse();
         // Attente passive, puis fin précise : le cœur reste disponible.
@@ -160,7 +191,13 @@ bool scannerHome(bool (*abort_fn)()) {
     return true;
 }
 
-void scannerStartSweep() {
+bool scannerStartSweep() {
+    if (scannerVinVolts() < VIN_MIN_V || !driverConfigured()) {
+        Serial.println("[scanner] balayage refusé : le driver a perdu son alimentation, refaire la référence");
+        scannerEmergencyStop();
+        state = ScanState::Fault;
+        return false;
+    }
     const ScanSettings& s = settings();
     stop_requested = false;
     target_steps = static_cast<int32_t>(s.scan_end_deg * STEPS_PER_DEGREE);
@@ -172,12 +209,19 @@ void scannerStartSweep() {
     state = ScanState::Scanning;
     Serial.printf("[scanner] balayage : %d pas, %.1f deg/s jusqu'à %.0f deg\n",
                   target_steps, s.scan_speed_deg_s, s.scan_end_deg);
+    return true;
 }
 
 void scannerRequestStop() { stop_requested = true; }
 
 void scannerTick() {
     if (state != ScanState::Scanning) return;
+
+    if (supplyLost()) {
+        Serial.println("[scanner] alimentation moteur perdue pendant le balayage");
+        scannerEmergencyStop();
+        return;
+    }
 
     const uint64_t now = esp_timer_get_time();
     if (now < next_step_us) return;
@@ -221,10 +265,11 @@ int16_t scannerSgResult() {
 }
 
 bool scannerTmcOk() {
-    if (!tmc_ok) return false;
+    // Lu à chaque fois : le driver peut être alimenté après l'ESP32.
     UartLock lock;
     const uint8_t v = driver.version();
-    return v != 0 && v != 0xFF;
+    tmc_version = v == 0xFF ? 0 : v;
+    return tmc_version != 0;
 }
 
 uint8_t scannerTmcVersion() { return tmc_version; }

@@ -63,6 +63,9 @@ Une seule carte, composants CMS soudés par JLCPCB, fixée rigidement au plateau
   rapide de la norme, 30 V/ms). R25 va maintenant à la sortie PG du CH224A : Q1 ne
   s'ouvre qu'une fois la tension accordée. Pic simulé : 0,8 A de 12 à 20 V, pour un
   seuil de transistor de 1 à 3 V. Simulation simplifiée, à confirmer à l'oscilloscope.
+- À mesurer au premier essai (VBUS, PG et VIN à l'oscilloscope) : le moment où PG
+  s'active, absent de la fiche. S'il précède nettement la montée à 15 V, la pointe de
+  la v1.2 (environ 4 A, très brève) revient ; augmenter alors C27.
 - Conséquence : la prise ALIM n'alimente plus la carte avec un chargeur 5 V simple.
 - **R22** passe de 10 à 2,2 kΩ : 1,5 mA dans le fin de course au lieu de 0,33 mA.
 - À savoir : D1 commence à conduire dès 20 V. R1 (demande de 15 V) doit être bien soudée.

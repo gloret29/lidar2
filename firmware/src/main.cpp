@@ -259,7 +259,10 @@ bool runScanSequence() {
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 
-    scannerStartSweep();
+    if (!scannerStartSweep()) {
+        pending_flags |= PKT_FLAG_SCAN_END;
+        return false;
+    }
     while (scannerState() == ScanState::Scanning) {
         bool estop = false, stop = false;
         pollScanCommands(estop, stop);
@@ -276,6 +279,10 @@ bool runScanSequence() {
             vTaskDelay(1);
         else
             taskYIELD();
+    }
+    if (scannerState() == ScanState::Fault) {
+        pending_flags |= PKT_FLAG_SCAN_END;
+        return false;
     }
 
     if (imuHasLevelRef()) {

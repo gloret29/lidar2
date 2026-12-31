@@ -58,7 +58,9 @@ USB-C PROG ─ diode ─┴─ AP2112K, 3,3 V ─ ESP32, capteur d'inclinaison
   accord, la carte reste coupée : un simple chargeur 5 V sur ALIM ne l'alimente pas. En dessous
   de 10,5 V, le firmware refuse de lancer le moteur.
 - Sur USB **PROG** seul, l'ESP32 et le capteur d'inclinaison fonctionnent, mais
-  **ni le LiDAR ni le moteur**. Les deux prises peuvent être branchées ensemble.
+  **ni le LiDAR ni le moteur**. Les deux prises peuvent être branchées ensemble,
+  dans n'importe quel ordre : les réglages du TMC2209 sont renvoyés avant chaque
+  prise de référence (firmware 0.5.2 et suivants).
 
 ## Broches de l'ESP32-S3
 

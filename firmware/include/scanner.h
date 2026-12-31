@@ -33,7 +33,8 @@ bool scannerHome(bool (*abort_fn)() = nullptr);
 float scannerVinVolts();
 
 /// Démarre un balayage continu selon les réglages courants.
-void scannerStartSweep();
+/// false (et défaut) si le driver a été coupé depuis la prise de référence.
+bool scannerStartSweep();
 
 /// Demande l'arrêt en fin de pas courant (balayage uniquement).
 void scannerRequestStop();
@@ -53,7 +54,7 @@ int16_t scannerSgResult();
 /// true si le TMC2209 répond sur UART (version valide).
 bool scannerTmcOk();
 
-/// Version du driver lue à l'initialisation (0 si absent).
+/// Dernière version lue par scannerTmcOk() (0 si absent).
 uint8_t scannerTmcVersion();
 
 /// true si la broche EN est active (moteur alimenté).
