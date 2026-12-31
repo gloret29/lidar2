@@ -1,7 +1,7 @@
 """Fichiers de commande JLCPCB : gerbers + perçage (zip), nomenclature et placement des petites pièces, liste des pièces à souder."""
 import csv, json, math, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
-from design import PARTS
+from design import PARTS, SUPPORTS
 
 R = Path(__file__).resolve().parent.parent
 PCB, OUT = R / 'carte' / 'lidar.kicad_pcb', R / 'fabrication'
@@ -28,19 +28,19 @@ run = lambda *a: subprocess.run(['kicad-cli', 'pcb', 'export', *a], check=True, 
 run('gerbers', '-l', 'F.Cu,B.Cu,F.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts', '--subtract-soldermask',
     '-o', str(g) + '/', str(PCB))
 run('drill', '--format', 'excellon', '--excellon-separate-th', '-o', str(g) + '/', str(PCB))
-with zipfile.ZipFile(OUT / 'gerbers-lidar-v2.1.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(OUT / 'gerbers-lidar-v2.2.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(g.iterdir()):
         z.write(f, f.name)
 shutil.rmtree(g)
 groupes = {}
 for p in PARTS:
     if p['achat']:
-        groupes.setdefault((p['value'] if p['ref'][0] != 'J' or p['ref'] in ('J1', 'J9') else '', p['achat']), []).append(p['ref'])
+        groupes.setdefault((p['value'], p['achat']), []).append(p['ref'])
 with open(OUT / 'composants.csv', 'w', newline='') as f:
     w = csv.writer(f)
     w.writerow(['Repères', 'Quantité', 'Valeur', 'Pièce'])
     for (v, a), refs in groupes.items():
-        w.writerow([' '.join(refs), 2 if 'J11' in refs else len(refs), v, a + (' (J11 ou J12, pas les deux)' if 'J11' in refs else '')])
+        w.writerow([' '.join(refs), 0 if 'J12' in refs else len(refs), v, a])
 groupes = {}
 for p in PARTS:
     if p['lcsc']:
@@ -48,8 +48,9 @@ for p in PARTS:
 with open(OUT / 'BOM-JLCPCB.csv', 'w', newline='') as f:
     w = csv.writer(f)
     w.writerow(['Comment', 'Designator', 'Footprint', 'LCSC Part #'])
+    w.writerow(['Barrette 1x8', ','.join(s[0] for s in SUPPORTS), 'PinSocket_1x08_P2.54mm_Vertical', SUPPORTS[0][1]])
     for code, ps in groupes.items():
-        w.writerow([ps[0]['value'], ','.join(p['ref'] for p in ps), ps[0]['fp'].split(':')[1], code])
+        w.writerow([{'C474952': 'Bornier 2P 5.08', 'C41376161': 'Barrette 1x22'}.get(code, ps[0]['value']), ','.join(p['ref'] for p in ps), ps[0]['fp'].split(':')[1], code])
 # Position et angle de la pièce telle que JLCPCB la dessine (empreintes.py)
 rot = json.loads((R / 'outils' / 'rotations.json').read_text())
 with open(OUT / 'CPL-JLCPCB.csv', 'w', newline='') as f:
@@ -58,10 +59,14 @@ with open(OUT / 'CPL-JLCPCB.csv', 'w', newline='') as f:
     for p in PARTS:
         if not p['lcsc']:
             continue
-        c = rot[p['lcsc']]
+        c = dict(rot[p['lcsc']])
+        if p['ref'] == 'J1':
+            c['dx'] = -3.1          # pastilles écartées de 6,2 mm dans gen_pcb.py
         a = math.radians(p['rot'])
         dx, dy = c['dx'], -c['dy']                      # y vers le haut
         x = 100 + p['x'] + dx * math.cos(a) - dy * math.sin(a)
         y = -100 + p['y'] + dx * math.sin(a) + dy * math.cos(a)
         w.writerow([p['ref'], '%.3fmm' % x, '%.3fmm' % y, 'Top', (p['rot'] + c['rot']) % 360])
+    for ref, _, x, y in SUPPORTS:
+        w.writerow([ref, '%.3fmm' % (100 + x), '%.3fmm' % (y - 100), 'Top', 0])
 print('commande :', sorted(x.name for x in OUT.iterdir()))

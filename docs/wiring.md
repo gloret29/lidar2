@@ -1,4 +1,4 @@
-# Carte v2.1 : soudure, branchements, mise sous tension
+# Carte v2.2 : soudure, branchements, mise sous tension
 
 ![Carte](../mechanical/renders/carte.png)
 
@@ -6,21 +6,21 @@ Schéma : [`carte/schema.pdf`](../carte/schema.pdf).
 
 ## 1. Souder
 
-Les résistances, condensateurs et diodes arrivent déjà soudés. Avant de
-commencer, vérifier le sens de trois pièces : la **marque noire de C1** est à
-gauche (le + est à droite), le **trait de D1** est à gauche, celui de **D2** est
-en haut.
+La carte arrive avec presque tout : petites pièces, borniers, prise 12 V et
+barrettes. Vérifier d'abord :
 
-Puis, du plus bas au plus haut :
+- **C1** : marque noire à gauche (le + est à droite) ; trait de **D1** à gauche,
+  celui de **D2** en haut ;
+- borniers : ouvertures des fils vers le bord de la carte ;
+- ESP32, TMC2209 : les enficher à vide, hors tension. Ils doivent entrer sans
+  forcer. J12 reste vide.
 
-1. Barrettes femelles. Pour l'ESP32 : J10 toujours, puis **J11** (écart 25,4 mm)
-   ou **J12** (écart 22,9 mm). Enfiler l'ESP32 dans les deux barrettes avant de
-   souder une broche à chaque bout, pour les aligner, puis le retirer.
-2. Module GY-521 : le souder **directement** par ses broches mâles, bien à plat.
+Il reste à souder :
+
+1. Module GY-521 : le souder **directement** par ses broches mâles, bien à plat.
    Un capteur d'inclinaison qui bouge dans un support fausse le nivellement.
    Broche VCC à gauche, module au-dessus de la carte, composants vers le haut.
-3. Borniers, ouvertures vers le bord de la carte, puis la prise 12 V.
-4. **Un seul** convertisseur 5 V : U3 (3 broches), ou le module externe sur J9.
+2. **Un seul** convertisseur 5 V : U3 (3 broches), ou le module externe sur J9.
 
 > **Module 5 V externe :** régler sa sortie à **5,0 V au multimètre avant** de le
 > relier à J9. Au-delà de 5,5 V, il détruit le LiDAR et l'ESP32.

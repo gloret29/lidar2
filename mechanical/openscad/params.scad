@@ -55,7 +55,7 @@ m3_head_h = 3.2;
 m3_nut_af = 5.6;
 m3_nut_h = 2.7;
 
-// ---- Carte porteuse v2.1 (84 x 62), composants vers le haut
+// ---- Carte porteuse v2.2 (84 x 62), composants vers le haut
 pcb_l = 84;
 pcb_w = 62;
 pcb_t = 1.6;

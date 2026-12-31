@@ -16,17 +16,13 @@
 
 | Pièce | Quantité | Repère |
 |---|---|---|
-| Carte v2.1, petites pièces déjà posées par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
+| Carte v2.2, assemblée par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
 | Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre | 1 | |
-| Embase jack 5,5 × 2,1 mm, type DC-005 | 1 | J1 |
-| Bornier à vis 2 points, pas 5,08 mm | 6 | J2 à J7 |
-| Barrette femelle 22 points, pas 2,54 mm | 2 | J10, et J11 **ou** J12 |
-| Barrette femelle 8 points, pas 2,54 mm | 2 | U1 |
 | Convertisseur 5 V 1 A à 3 broches, type K7805-1000 | 1 | U3, **ou** le module déjà en main sur J9 |
 | Microrupteur 20 × 10 × 6,4 mm, contact NF | 1 | fin de course |
 
-Les résistances, condensateurs et diodes (R1 à R8, C1 à C8, D1, D2) sont posés
-par JLCPCB : rien à acheter. Leur liste est dans
+Les résistances, condensateurs, diodes, borniers, la prise 12 V et les barrettes de
+l'ESP32 (J10, J11) et du TMC2209 sont posés par JLCPCB : rien à acheter. Leur liste est dans
 [`BOM-JLCPCB.csv`](../fabrication/BOM-JLCPCB.csv).
 
 ## Visserie

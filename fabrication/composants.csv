@@ -1,8 +1,6 @@
 Repères,Quantité,Valeur,Pièce
-J1,1,JACK 12V,"embase jack 5,5 x 2,1 mm (DC-005)"
-J2 J3 J4 J5 J6 J7,6,,"bornier à vis 2 points, pas 5,08 mm"
 U3,1,5V 3 BROCHES,variante : convertisseur K7805-1000 ou équivalent
 J9,1,MODULE 5V,4 fils vers le module 12 V -> 5 V
-J10 J11 J12,2,,"barrette femelle 22 points (J11 ou J12, pas les deux)"
-U2,1,MPU6050 GY-521,"module GY-521, barrette femelle 8 points"
-U1,1,TMC2209,"module TMC2209, 2 barrettes femelles 8 points"
+J12,0,ESP32 etroit 22.9,"variante, à laisser vide"
+U2,1,MPU6050 GY-521,"module GY-521, soudé directement"
+U1,1,TMC2209,"module TMC2209, à enficher"

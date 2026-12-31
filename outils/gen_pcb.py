@@ -80,6 +80,17 @@ for p in PARTS:
     if not (p['achat'] or p['lcsc']):
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM)
     for pad in fp.Pads():
+        n = pad.GetNumber()
+        if p['ref'] == 'U1':                        # barrettes femelles : 0,8 mm est trop juste
+            pad.SetDrillSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))
+        elif p['ref'] in ('J2', 'J3', 'J4', 'J5', 'J6', 'J7'):      # KF128 : 1,6 mm demandé
+            pad.SetDrillSize(pcbnew.VECTOR2I(MM(1.6), MM(1.6)))
+        elif p['ref'] == 'J1':                      # cotes du DC005-T20
+            pad.SetShape(pcbnew.PAD_SHAPE_OVAL)
+            couche = n == '3'
+            pad.SetSize(pcbnew.VECTOR2I(MM(4.6), MM(2.2)) if couche else pcbnew.VECTOR2I(MM(2.2), MM(4.6)))
+            pad.SetDrillSize(pcbnew.VECTOR2I(MM(3.7), MM(1.0)) if couche else pcbnew.VECTOR2I(MM(1.0), MM(3.7)))
+            pad.SetFPRelativePosition(pcbnew.VECTOR2I(MM({'1': 0, '2': -6.2, '3': -3.25}[n]), MM(4.7 if couche else 0)))
         key = (p['ref'], pad.GetNumber())
         if key in pads_net:
             pad.SetNet(nets[pads_net[key]])
@@ -137,7 +148,7 @@ texte('G', 36.2, -5.08, 0.9)
 texte('5V', 36.0, -7.62, 0.9)
 texte('+ AU CENTRE', 37.2, 13.2, 0.8)
 texte('Scanner 3D LiDAR', -3, -22.6, 1.3)
-texte('carte v2.1', -22, -22.6, 1.0)
+texte('carte v2.2', -22, -22.6, 1.0)
 for p in PARTS:
     if p['lcsc']:                       # repère imprimé à côté de chaque petite pièce
         dx, dy = {'C1': (0, 4.8), 'D1': (0, -2.4), 'D2': (0, -4.2), 'C2': (2.7, 0), 'C6': (3.3, 0),

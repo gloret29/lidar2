@@ -1,7 +1,7 @@
 """Description unique de la carte porteuse : composants, liaisons et placement.
 
-Carte 2 couches de 84 x 62 mm. JLCPCB pose les petites pièces (champ lcsc) ; les borniers,
-prises et barrettes sont à souder soi-même (champ achat).
+Carte 2 couches de 84 x 62 mm. JLCPCB pose les pièces du champ lcsc et les SUPPORTS ;
+les autres (champ achat) sont à souder ou à enficher soi-même.
 Les modules (ESP32-S3, TMC2209, MPU6050, convertisseur 5 V) s'enfichent.
 Repère : origine au centre, x vers la droite, y vers le haut, vue de dessus, en mm.
 """
@@ -29,7 +29,7 @@ SOC = 'Connector_PinSocket_2.54mm:PinSocket_1x%02d_P2.54mm_Vertical'
 def bornier(ref, value, rang, gauche, droite, bloc):
     # fils vers le haut de la carte : la broche 1 est à droite
     P(ref, value, 'Connector:Screw_Terminal_01x02', BORNIER, -26.2 + 10.16 * rang, 26.4, 180,
-      num(droite, gauche), bloc, 'bornier à vis 2 points, pas 5,08 mm')
+      num(droite, gauche), bloc, lcsc='C474952')
 
 
 CODES = {'1k': 'C21190', '2.2k': 'C4190', '10k': 'C25804', '15k': 'C22809', '100k': 'C25803'}
@@ -49,7 +49,7 @@ def CM(ref, value, code, x, y, rot, a, b, bloc):
 
 # ---------------------------------------------------------------- Alimentation 12 V
 P('J1', 'JACK 12V', 'Connector:Barrel_Jack_Switch', 'Connector_BarrelJack:BarrelJack_Horizontal',
-  28.2, 7, 180, num('VIN_RAW', 'GND', 'GND'), 'alim', 'embase jack 5,5 x 2,1 mm (DC-005)')
+  28.2, 7, 180, num('VIN_RAW', 'GND', 'GND'), 'alim', lcsc='C111567')
 bornier('J2', '12V (bornier)', 5, 'VIN_RAW', 'GND', 'alim')
 P('D1', 'SS34', 'Device:D_Schottky', 'Diode_SMD:D_SMA', 25.5, 17.4, 0, num('VM', 'VIN_RAW'), 'alim', lcsc='C8678')
 P('C1', '220uF 25V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', -7.2, 13.5, 180,
@@ -77,11 +77,12 @@ X1 = 17.34
 for ref, val, y, nets in [('J10', 'ESP32 cote 3V3', -3.8, ESP_G),
                           ('J11', 'ESP32 large 25.4', -29.2, ESP_D),
                           ('J12', 'ESP32 etroit 22.9', -26.66, ESP_D)]:
-    P(ref, val, 'Connector_Generic:Conn_01x22', SOC % 22, X1, y, 270, nets, 'mcu', 'barrette femelle 22 points')
+    P(ref, val, 'Connector_Generic:Conn_01x22', SOC % 22, X1, y, 270, nets, 'mcu',
+      *(('variante, à laisser vide',) if ref == 'J12' else ('', 'C41376161')))
 
 # ---------------------------------------------------------------- MPU6050 (GY-521)
 P('U2', 'MPU6050 GY-521', 'Connector_Generic:Conn_01x08', SOC % 8, -37.9, 3.5, 90,
-  num('+3V3', 'GND', 'SCL', 'SDA', None, None, 'GND', None), 'imu', 'module GY-521, barrette femelle 8 points')
+  num('+3V3', 'GND', 'SCL', 'SDA', None, None, 'GND', None), 'imu', 'module GY-521, soudé directement')
 
 # ---------------------------------------------------------------- TMC2209 (format StepStick)
 # 3 M2B, 4 M2A, 5 M1A, 6 M1B ; 12 PDN (UART), 13 USART et 14 CLK non reliées
@@ -89,7 +90,9 @@ P('U1', 'TMC2209', 'Driver_Motor:Pololu_Breakout_A4988', 'Module:Pololu_Breakout
   16.89, 17, 270,
   {'1': 'GND', '2': '+3V3', '3': 'MOT_B2', '4': 'MOT_B1', '5': 'MOT_A1', '6': 'MOT_A2', '7': 'GND',
    '8': 'VM', '9': 'TMC_EN', '10': 'GND', '11': 'GND', '12': 'TMC_RX', '15': 'STEP', '16': 'DIR'},
-  'moteur', 'module TMC2209, 2 barrettes femelles 8 points')
+  'moteur', 'module TMC2209, à enficher')
+# barrettes femelles 8 points du TMC2209 : repère, code LCSC, centre x, y
+SUPPORTS = [('U1A', 'C27438', 8.0, 17), ('U1B', 'C27438', 8.0, 4.3)]
 C('C2', 0.4, 14.7, 0, 'VM', 'GND', 'moteur')
 CM('C6', '10uF 50V', 'C13585', 0.4, 12.2, 0, 'VM', 'GND', 'moteur')
 R('R1', '10k', 6.5, 'TMC_EN', '+3V3', 'moteur')
