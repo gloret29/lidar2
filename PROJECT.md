@@ -58,7 +58,7 @@ contrepartie sur trépied.
 
 ### Entraînement
 
-NEMA 17 **pas à pas 4 fils** (ex. **17HS4401**) piloté par **TMC2209** en
+NEMA 17 **pas à pas 4 fils** (**StepperOnline 17HE15-1504S**) piloté par **TMC2209** en
 1/16 de pas, StealthChop2, en prise directe. Résolution : 0,1125° par
 micro-pas, soit 3,5 fois plus fin que le pas de balayage. Le berceau
 serre directement l'arbre du moteur.

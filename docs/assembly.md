@@ -27,7 +27,8 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
 
 1. Engager l'écrou M3 dans son logement, puis enfiler le berceau sur l'arbre en
    laissant **1 mm** au-dessus de la platine.
-2. Serrer la vis M3 × 16 du collier. Le berceau ne doit plus tourner sur l'arbre.
+2. Tourner le méplat de l'arbre vers la fente du collier, puis serrer la vis
+   M3 × 16. Le berceau ne doit plus tourner sur l'arbre.
 3. Tourner la tête à la main : elle parcourt un demi-tour depuis la butée sans
    rien toucher, et le volet enfonce le poussoir juste avant de s'arrêter.
 

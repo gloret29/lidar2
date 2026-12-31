@@ -16,13 +16,13 @@ fit_arbre = 0.30;    // alésage du berceau sur l'arbre de 5 mm, serré ensuite 
 vis_plast = 2.8;     // avant-trou : une vis M3 y taille son filet dans le plastique
 paroi = 2.4;
 
-// ---- Moteur NEMA 17 (17HS4401)
+// ---- Moteur NEMA 17 (StepperOnline 17HE15-1504S)
 nema_body = 42.3;
-nema_len = 40;
+nema_len = 38;
 nema_pitch = 31;
 nema_boss_d = 22;
 nema_shaft_d = 5;
-nema_shaft_l = 24;   // depuis la face avant
+nema_shaft_l = 24;   // depuis la face avant : 23,5 réels, 0,5 de marge
 
 // ------------------------------------------------------------
 //  LiDAR — STL-19P / FHL-LD19P (LDROBOT, 3 oreilles de fixation)

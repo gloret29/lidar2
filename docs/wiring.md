@@ -41,14 +41,15 @@ Un TMC2209 enfiché à l'envers est détruit à la mise sous tension.
 | LIDAR **PWM** | noir |
 | LIDAR **TX** | blanc |
 | BUTEE **S** et **G** | contact **NF** du microrupteur (bornes COM et NC) |
-| MOTEUR **A+ A−** | première bobine, trouvée à l'ohmmètre |
-| MOTEUR **B+ B−** | seconde bobine |
+| MOTEUR **A+ A−** | noir, bleu |
+| MOTEUR **B+ B−** | vert, rouge |
 | **+12V GND** | facultatif, à la place de la prise ronde |
 
-**Moteur : ne pas se fier aux couleurs**, elles changent d'un vendeur à l'autre.
-Moteur débranché, chercher à l'ohmmètre les deux fils qui donnent environ 1,5 Ω
-entre eux : c'est une bobine. Les deux autres fils forment la seconde. Si les
-bobines sont mélangées, le moteur vibre sans tourner.
+**Moteur :** ces couleurs sont celles d'un revendeur du 17HE15-1504S ; elles
+changent d'un modèle à l'autre. Les confirmer, moteur débranché : chercher à
+l'ohmmètre les deux fils qui donnent environ 2,3 Ω entre eux : c'est une bobine.
+Les deux autres fils forment la seconde. Si les bobines sont mélangées, le moteur
+vibre sans tourner.
 
 Contrôler au multimètre le jaune et le vert du LiDAR avant de brancher : ces
 couleurs ne suivent pas l'usage. Ne jamais débrancher le moteur sous tension.

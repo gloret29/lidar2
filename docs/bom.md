@@ -5,7 +5,7 @@
 | Pièce | Remarque |
 |---|---|
 | LiDAR STL-19P et son câble | 3 vis M2,5 |
-| Moteur NEMA 17 (17HS4401) | arbre de 5 mm, long de 24 mm |
+| Moteur NEMA 17 StepperOnline **17HE15-1504S** | 1,5 A, corps de 38 mm, arbre de 5 mm à méplat, long de 23,5 mm |
 | Carte ESP32-S3 DevKitC-1 N16R8 | écart des broches à mesurer, voir plus bas |
 | Module TMC2209 v2.0 | format StepStick, avec son radiateur |
 | Module MPU6050 GY-521 | |
