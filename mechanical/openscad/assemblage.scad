@@ -20,13 +20,16 @@ module carte() {
             square([pcb_l, pcb_w], center = true);
             translate(pcb_encoche) translate([0, -20]) square([30, 20]);
         }
-        translate([-41.5, -29.5, pcb_t + 8.5]) cube([69, 28, 5]);       // ESP32
-        translate([-2.5, 3, pcb_t]) cube([21, 15.5, 22]);              // TMC2209 et radiateur
-        translate([-31, 21.7, pcb_t]) cube([61, 9.3, 10]);              // borniers
-        translate([28, 2.5, pcb_t]) cube([14, 9, 11]);                  // jack
-        translate([-8, 14, pcb_t]) cylinder(d = 10, h = 20);            // 470 uF
-        translate([-39.5, 1.5, pcb_t]) cube([21, 16, 14]);              // MPU6050
-        translate([18.5, 5, pcb_t]) cube([9, 11.6, 17.5]);              // convertisseur 5 V
+        // pièces de la carte v2.3, cotes des fiches fournisseur
+        for (y = [-3.8, -29.2]) translate([-38.1, y - 1.25, pcb_t]) cube([56.2, 2.5, 8.5]);   // J10, J11
+        translate([-41.5, -30.5, pcb_t + 11]) cube([69, 28, 5]);       // ESP32, broches comprises
+        for (y = [17, 4.3]) translate([-2.2, y - 1.25, pcb_t]) cube([20.4, 2.5, 8.5]);        // U1A, U1B
+        translate([-2.5, 3, pcb_t + 8.5]) cube([21, 15.5, 16.5]);      // TMC2209 et radiateur
+        translate([-31.9, 21, pcb_t]) cube([61.5, 10.8, 14.1]);        // borniers
+        translate([27.3, 2.4, pcb_t]) cube([14.9, 9.5, 10.8]);         // prise 12 V
+        translate([-10.6, 10.1, pcb_t]) cube([6.8, 6.8, 8]);           // C1
+        translate([-39.5, 1.5, pcb_t]) cube([21, 16, 14]);             // MPU6050
+        translate([18.8, 2.5, pcb_t]) cube([7.8, 11.7, 11]);           // convertisseur 5 V
     }
 }
 module micro() mirror([0, 1, 0]) {

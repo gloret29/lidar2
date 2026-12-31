@@ -7,7 +7,8 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
 ## 1. Boîtier
 
 1. Poser l'insert 1/4"-20 au fer, **par le dessous**, bien d'équerre.
-2. Visser la carte sur ses quatre entretoises (M3 × 8), composants vers le haut.
+2. Retirer l'ESP32 : il cache une des vis. Visser la carte sur ses quatre
+   entretoises (M3 × 8), composants vers le haut, puis remettre l'ESP32.
    La prise 12 V tombe en face du trou rond, l'USB en face du rectangle.
 
 ## 2. Tour moteur

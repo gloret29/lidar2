@@ -26,8 +26,11 @@ module boitier() {
         for (p = postes) translate([p[0], p[1], z_joint - 16]) cylinder(d = vis_plast, h = 17);
         for (t = pcb_trous)
             translate([t[0], t[1] + pcb_y, z_carte - 12]) cylinder(d = vis_plast, h = 13);
-        // prises USB de l'ESP32 (côté -X), module posé sur barrettes
-        translate([-int_x - paroi - 1, pcb_y - 16 - 12, z_dessus + 7]) cube([paroi + 2, 24, 11]);
+        // l'angle vif de la carte toucherait l'arrondi intérieur du boîtier
+        translate([-pcb_l / 2, pcb_y - pcb_w / 2, z_carte - 1]) cylinder(d = 2.4, h = 60);
+        // prises USB de l'ESP32 (côté -X), axe à 14,2 mm au-dessus de la carte :
+        // barrette 8,5 + plastique des broches 2,5 + module 1,6 + demi-prise 1,6
+        translate([-int_x - paroi - 1, pcb_y - 16.5 - 12.5, z_dessus + 8.5]) cube([paroi + 2, 25, 11.5]);
         // prise ronde 12 V (côté +X) : l'embout du câble entre dans la paroi
         translate([int_x - 1, pcb_y + 7, z_dessus + 6.5]) rotate([0, 90, 0]) cylinder(d = 13, h = paroi + 2);
         // aérations (côté -Y)

@@ -66,4 +66,9 @@ Mesurer pièces froides, dans cet ordre, et noter le résultat.
 | `tour` dans `boitier` | la lèvre entre, joint fermé partout | jeu de 0,3 mm dans `tour.scad` |
 | Carte dans `boitier` | 4 vis, prises en face des trous | mesurer la carte reçue |
 
-N'imprimer `boitier` qu'**après avoir reçu la carte**.
+N'imprimer `boitier` qu'**après avoir reçu la carte**, ESP32 enfiché. Mesurer :
+
+- du centre de la dernière broche (5V, GND) au bord du circuit de l'ESP32, côté
+  USB : **6,5 mm au plus**, sinon il touche la paroi ;
+- du dessus de la carte au milieu de la prise USB : environ **14 mm** ;
+- du dessus de la carte au haut du radiateur du TMC2209 : **35 mm au plus**.
