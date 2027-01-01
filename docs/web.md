@@ -1,7 +1,7 @@
 # Panneau web embarqué
 
-Le scanner expose une page unique sur le port 80, protégée par le même mot de
-passe que l'OTA (`admin` / valeur du portail WiFiManager).
+Le scanner expose une page unique sur le port 80, sans mot de passe. Un
+scan se lance aussi depuis la page de la [station](guide-station.md).
 
 ```
 http://lidar-scanner.local/
@@ -60,7 +60,7 @@ coupé. Après « Arrêter », il est coupé sur place. Il l'est aussi après 30
 
 ## API
 
-Toutes les routes exigent l'authentification HTTP basic.
+Les requêtes POST exigent l'en-tête `X-Lidar: 1`, sinon elles sont refusées (HTTP 403).
 
 | Route | Méthode | Corps / query | Effet |
 |---|---|---|---|
@@ -79,8 +79,8 @@ Toutes les routes exigent l'authentification HTTP basic.
 Exemple :
 
 ```bash
-curl -u admin:lidar-ota -X POST 'http://lidar-scanner.local/api/command?cmd=start'
-curl -u admin:lidar-ota http://lidar-scanner.local/api/status
+curl -H 'X-Lidar: 1' -X POST 'http://lidar-scanner.local/api/command?cmd=start'
+curl http://lidar-scanner.local/api/status
 ```
 
 ### Champs JSON utiles (`/api/status`)
@@ -155,7 +155,13 @@ Ce qui **n'y figure pas**, volontairement :
 
 ## Sécurité
 
-- Même mot de passe que l'OTA ; à changer dans le portail captif.
+Depuis la version 0.8.0, le scanner n'a **plus de mot de passe**, ni sur sa page ni pour
+l'OTA : tout appareil du réseau local peut lancer un scan ou remplacer le firmware. Ne
+pas ouvrir ses ports sur Internet.
+
+Les ordres (requêtes POST) doivent porter l'en-tête `X-Lidar: 1`. Un autre site ouvert
+dans le navigateur ne peut donc pas commander le scanner à l'insu de l'utilisateur.
+
 - Arrêt d'urgence : coupe `EN` du TMC2209 immédiatement.
 - Une OTA en cours refuse les commandes de balayage.
 - Un balayage en cours refuse l'OTA et le changement de réglages.

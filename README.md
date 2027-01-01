@@ -147,7 +147,7 @@ pio device monitor
 ```
 
 Au premier démarrage, se connecter au point d'accès `LiDAR-Scanner-Setup` pour
-configurer le Wi-Fi, l'adresse de la station hôte et le mot de passe OTA.
+configurer le Wi-Fi et l'adresse de la station hôte.
 Puis téléverser le firmware scanner : `pio run -e ota -t upload`.
 
 Le scanner **reste au repos** après connexion. Ouvrir

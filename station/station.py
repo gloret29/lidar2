@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Station lidar2 : reçoit les scans en UDP, les enregistre et les montre sur une page web."""
-import base64, ipaddress, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
+import base64, http.client, ipaddress, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
 import urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,7 +21,8 @@ CALIB = Path(os.environ.get("LIDAR_CALIB", "/var/lib/lidar2/calibration.json"))
 WEB = Path(__file__).resolve().parent / "web"
 UDP_PORT = int(os.environ.get("LIDAR_UDP", "9000"))
 HTTP_PORT = int(os.environ.get("LIDAR_HTTP", "80"))
-SCANNER = os.environ.get("LIDAR_SCANNER", "")   # adresse proposée pour l'envoi du firmware
+SCANNER = os.environ.get("LIDAR_SCANNER", "")   # adresse du scanner, tant que la page n'en enregistre pas
+SCANNER_PORT = os.environ.get("LIDAR_SCANNER_PORT", "80")
 SILENCE_S = 15        # sans paquet : scan considéré comme interrompu
 SILENCE_REPRISE_S = 60  # idem si le scanner sait renvoyer : il garde tout pendant une coupure Wi-Fi
 MIN_POINTS = 1000
@@ -301,9 +302,14 @@ def firmware():
     return json.loads(j.read_text()) if j.exists() and (FIRMWARE / "firmware.bin").exists() else None
 
 
-def demander(ip, chemin, mdp, corps=None, typ=None, delai=10):
-    q = urllib.request.Request(f"http://{ip}{chemin}", data=corps)
-    q.add_header("Authorization", "Basic " + base64.b64encode(f"admin:{mdp}".encode()).decode())
+class Protege(RuntimeError):
+    """Firmware antérieur à 0.8.0 : sa page demande un mot de passe."""
+
+
+def demander(ip, chemin, mdp="", corps=None, typ=None, delai=10):
+    q = urllib.request.Request(f"http://{ip}:{SCANNER_PORT}{chemin}", data=corps, headers={"X-Lidar": "1"})
+    if mdp:
+        q.add_header("Authorization", "Basic " + base64.b64encode(f"admin:{mdp}".encode()).decode())
     if typ:
         q.add_header("Content-Type", typ)
     try:
@@ -311,9 +317,14 @@ def demander(ip, chemin, mdp, corps=None, typ=None, delai=10):
             return r.read().decode(errors="replace")
     except urllib.error.HTTPError as e:
         if e.code == 401:
-            raise RuntimeError("mot de passe du scanner refusé") from None
-        raise RuntimeError(f"le scanner répond {e.code} {e.read().decode(errors='replace')[:100]}") from None
-    except OSError:
+            raise Protege("mot de passe du scanner refusé" if mdp else "le scanner demande encore son mot de passe") from None
+        texte = e.read().decode(errors="replace")
+        try:
+            texte = json.loads(texte)["error"]
+        except (ValueError, KeyError, TypeError):
+            texte = f"{e.code} {texte[:100]}"
+        raise RuntimeError(f"le scanner refuse : {texte}") from None
+    except (OSError, http.client.HTTPException):
         raise RuntimeError(f"scanner injoignable à l'adresse {ip}") from None
 
 
@@ -342,6 +353,109 @@ def envoyer(ip, mdp):
                 raise RuntimeError(f"le scanner a redémarré en version {d['version']}, pas {info['version']}")
             return f"le scanner a redémarré en version {d['version']} (avant : {avant['version']})"
     raise RuntimeError("envoyé, mais le scanner n'a pas répondu après son redémarrage")
+
+
+class Scanner:
+    """Le scanner vu de la station : adresse, état suivi en direct, commandes."""
+    FICHE = BASE / "scanner.json"
+    CHAMPS = ("version", "state", "progress_pct", "remaining_s", "error", "scan_busy", "ota_busy",
+              "vin_v", "hw_lidar_ok", "hw_lidar_warn", "imu_shock")
+    COMMANDES = ("start", "stop", "estop")
+
+    def __init__(self):
+        self.vu = 0.0                   # dernière visite de la page : sans elle, pas de suivi
+        self.reveil = threading.Event()
+        self.etat = {"lien": "attente"}
+        self.rates = 0
+        self.reglages = None
+
+    def ip(self):
+        try:
+            return json.loads(self.FICHE.read_text())["ip"]
+        except (OSError, ValueError, KeyError):
+            return SCANNER or rec.source or ""
+
+    def adresse(self, texte):
+        m = re.fullmatch(r"(?:https?://)?([\d.]+)(?::80)?/?", texte.strip())
+        try:
+            ip = ipaddress.IPv4Address(m[1] if m else "")
+        except ValueError:
+            raise ValueError("adresse incorrecte, attendue du type 192.168.1.35") from None
+        if not ip.is_private or ip.is_loopback:
+            raise ValueError("l'adresse du scanner doit être sur le réseau local")
+        self.FICHE.write_text(json.dumps({"ip": str(ip)}))
+        self.etat, self.rates, self.reglages = {"lien": "attente"}, 0, None
+        self.reveil.set()
+
+    def vue(self):
+        self.vu = time.time()
+        ip = self.ip()
+        return {"ip": ip, **(self.etat if ip else {"lien": "sans"})}
+
+    def suivre(self):
+        tour = 0
+        while True:
+            self.reveil.wait(1.5)
+            self.reveil.clear()
+            ip = self.ip()
+            envoi = tache["nom"] == "Envoi" and tache["etat"] == "en cours"
+            if not ip or envoi or time.time() - self.vu > 10:
+                continue
+            try:
+                d = json.loads(demander(ip, "/api/status", delai=3))
+                if self.reglages is None or tour % 10 == 0:
+                    self.reglages = json.loads(demander(ip, "/api/settings", delai=3))
+                tour += 1
+                neuf = {"lien": "ok", **{k: d.get(k) for k in self.CHAMPS},
+                        "vitesse": self.reglages["scan_speed_deg_s"], "angle": self.reglages["scan_end_deg"]}
+                self.rates = 0
+            except Protege:
+                neuf, self.rates = {"lien": "protege"}, 0
+            except (RuntimeError, ValueError, KeyError, TypeError):
+                self.rates += 1         # une réponse manquée arrive
+                if self.rates < 3:
+                    continue
+                neuf = {"lien": "absent"}
+            if ip == self.ip():
+                self.etat = neuf
+
+    def commander(self, action, d):
+        ip = self.ip()
+        if action == "adresse":
+            return self.adresse(d["ip"])
+        if not ip:
+            raise ValueError("indiquez d'abord l'adresse du scanner")
+        if tache["nom"] == "Envoi" and tache["etat"] == "en cours" and action != "estop":
+            raise ValueError("mise à jour du scanner en cours")
+        try:
+            if action == "vitesse":
+                v = float(d["vitesse"])
+                self.reglages = json.loads(demander(ip, "/api/settings", corps=f"speed={v}".encode(), delai=5))
+            elif action in self.COMMANDES:
+                if action == "start":
+                    self.viser_ici(ip)
+                demander(ip, f"/api/command?cmd={action}", corps=b"", delai=5)
+            else:
+                raise ValueError("commande inconnue")
+        except RuntimeError as e:
+            raise ValueError(str(e)) from None
+        finally:
+            self.reveil.set()
+
+    def viser_ici(self, ip):
+        """Un scan lancé d'ici doit arriver ici, même si le scanner visait une autre machine."""
+        h = json.loads(demander(ip, "/api/host", delai=5))
+        if h["udp_port"] != UDP_PORT:
+            raise ValueError(f"le scanner envoie sur le port {h['udp_port']}, la station écoute le {UDP_PORT}")
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((ip, 9))          # aucun paquet : donne seulement l'adresse locale utilisée
+            ici = s.getsockname()[0]
+        if h["udp_host"] != ici:
+            demander(ip, "/api/host", corps=f"udp_host={ici}".encode(), delai=5)
+            print(f"scanner {ip} : station de réception {h['udp_host']} -> {ici}", flush=True)
+
+
+scanner = Scanner()
 
 
 def dossier_de(cat):
@@ -573,7 +687,7 @@ class H(BaseHTTPRequestHandler):
         if u == "/api/etat":
             return self.rep({"points": len(rec.acc), "perdus": rec.acc.dropped, "dernier": rec.dernier,
                              "maintenant": time.time(), "source": rec.source, "message": rec.message,
-                             "tache": tache, "firmware": firmware(), "scanner": SCANNER, **rangement()})
+                             "tache": tache, "firmware": firmware(), "scanner": scanner.vue(), **rangement()})
         if u == "/api/console":
             q = parse_qs(urlsplit(self.path).query)
             try:
@@ -610,17 +724,20 @@ class H(BaseHTTPRequestHandler):
             if self.path == "/api/firmware/compiler":
                 return self.fin(en_tache("Compilation", avec_console("Compilation du firmware", compiler)))
             if self.path == "/api/firmware/envoyer":
-                try:
-                    ip = ipaddress.IPv4Address(d["ip"])
-                except ValueError:
-                    return self.rep({"erreur": "adresse du scanner incorrecte, attendue du type 192.168.1.35"}, code=400)
-                if not ip.is_private or ip.is_loopback:
-                    return self.rep({"erreur": "l'adresse du scanner doit être sur le réseau local"}, code=400)
-                if not firmware():
-                    return self.rep({"erreur": "aucun firmware compilé"}, code=400)
-                if not isinstance(d["mdp"], str):
+                ip = scanner.ip()
+                if not ip or not firmware():
+                    return self.rep({"erreur": "aucun firmware compilé" if ip else "indiquez d'abord l'adresse du scanner"}, code=400)
+                if scanner.etat.get("scan_busy"):
+                    return self.rep({"erreur": "un scan est en cours"}, code=400)
+                if not isinstance(d.get("mdp", ""), str):
                     raise ValueError
-                return self.fin(en_tache("Envoi", avec_console("Envoi au scanner", envoyer), str(ip), d["mdp"]))
+                return self.fin(en_tache("Envoi", avec_console("Envoi au scanner", envoyer), ip, d.get("mdp", "")))
+            if self.path == "/api/scanner":
+                try:
+                    scanner.commander(d["action"], d)
+                except (ValueError, OSError) as e:
+                    return self.rep({"erreur": str(e)}, code=400)
+                return self.rep({"ok": True})
             if self.path in ("/api/scans", "/api/categories"):
                 if not verrou.acquire(blocking=False):   # un calcul lit peut-être ces fichiers
                     return self.fin(False)
@@ -670,5 +787,6 @@ if __name__ == "__main__":
 
     threading.Thread(target=menage, daemon=True).start()
     threading.Thread(target=rec.ecouter, daemon=True).start()
+    threading.Thread(target=scanner.suivre, daemon=True).start()
     print(f"UDP {UDP_PORT}, page web {HTTP_PORT}, scans dans {SCANS}", flush=True)
     ThreadingHTTPServer(("", HTTP_PORT), H).serve_forever()

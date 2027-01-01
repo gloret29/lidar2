@@ -22,7 +22,7 @@
 #include "config.h"
 #include "wifi_setup.h"
 
-#define SEED_VERSION "0.1.1-seed"
+#define SEED_VERSION "0.2.0-seed"
 
 namespace {
 
@@ -161,7 +161,7 @@ function bindFlash(fileId,btnId,barId,fillId,msgId,url){
       if(!ok)$(btnId).disabled=false;
     };
     xhr.onerror=()=>{setMsg(msgId,'Connexion interrompue.','err');$(btnId).disabled=false};
-    xhr.open('POST',url); xhr.send(fd);
+    xhr.open('POST',url); xhr.setRequestHeader('X-Lidar','1'); xhr.send(fd);
   };
 }
 async function refresh(){
@@ -197,10 +197,11 @@ refresh(); setInterval(refresh,2000);
 </body>
 </html>)HTML";
 
-bool authenticate() {
-    if (net_settings.ota_password.isEmpty()) return true;
-    return server.authenticate("admin", net_settings.ota_password.c_str());
-}
+// Pas de mot de passe. En revanche, tout ordre doit porter l'en-tête X-Lidar :
+// un autre site ouvert dans le navigateur ne peut pas l'ajouter.
+bool fromKnownPage() { return server.header("X-Lidar") == "1"; }
+
+void refuse() { server.send(403, "application/json", "{\"error\":\"en-tête X-Lidar absent\"}"); }
 
 void appendJsonEscaped(String& out, const char* s) {
     for (const char* p = s; *p; ++p) {
@@ -217,7 +218,6 @@ void appendJsonEscaped(String& out, const char* s) {
 }
 
 void handleStatus() {
-    if (!authenticate()) return server.requestAuthentication();
 
     const esp_partition_t* running = esp_ota_get_running_partition();
     const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
@@ -281,7 +281,7 @@ void handleUpload() {
 
     switch (up.status) {
         case UPLOAD_FILE_START: {
-            upload_authorized = authenticate();
+            upload_authorized = fromKnownPage();
             upload_refused = false;
             if (!upload_authorized) return;
 
@@ -322,7 +322,7 @@ void handleUpload() {
 }
 
 void handleUpdateResult() {
-    if (!upload_authorized) return server.requestAuthentication();
+    if (!upload_authorized) return refuse();
     if (upload_refused) {
         server.send(503, "text/plain", "refuse");
         return;
@@ -381,8 +381,6 @@ void setup() {
 
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPort(OTA_PORT);
-    if (!net_settings.ota_password.isEmpty())
-        ArduinoOTA.setPassword(net_settings.ota_password.c_str());
 
     ArduinoOTA.onStart([]() {
         const bool fs = ArduinoOTA.getCommand() == U_SPIFFS;
@@ -417,7 +415,6 @@ void setup() {
 
     MDNS.addService("http", "tcp", OTA_WEB_PORT);
     server.on("/", HTTP_GET, []() {
-        if (!authenticate()) return server.requestAuthentication();
         server.send_P(200, "text/html", kIndexHtml);
     });
     server.on("/api/status", HTTP_GET, handleStatus);
@@ -433,6 +430,8 @@ void setup() {
             handleUpload();
         });
     server.onNotFound([]() { server.send(404, "text/plain", "introuvable"); });
+    static const char* kHeaders[] = {"X-Lidar"};
+    server.collectHeaders(kHeaders, 1);
     server.begin();
 
     xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 2, nullptr, 0);

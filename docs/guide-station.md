@@ -49,13 +49,26 @@ pct enter 119
 
 1. Bouton **Nouvelle catégorie** en haut de l'explorateur, par exemple « Salon ». Clic droit sur
    elle, puis **Ranger ici les prochains scans**.
-2. Faire un scan par position ([conseils de placement](operation.md)).
+2. Faire un scan par position ([conseils de placement](operation.md)), avec **Lancer le
+   scan** en haut de la page. Voir ci-dessous.
 3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
    référence ; la place des autres est calculée.
 4. Le résultat s'affiche : les murs doivent se superposer, pas apparaître en double.
 5. **Nettoyer** le nuage assemblé, pour retirer les points isolés.
 6. **Mailler** le nuage nettoyé pour obtenir une surface.
 7. Au besoin, **Nettoyer** aussi le maillage : il devient bien plus léger.
+
+### Lancer un scan d'ici
+
+Le panneau du haut montre l'état du scanner, règle la qualité et propose **Lancer le
+scan**, **Arrêter** et **Arrêt d'urgence**. Il demande un firmware 0.8.0 ou plus récent.
+
+- La première fois, indiquer l'adresse du scanner. Un scanner qui a déjà envoyé des
+  points est reconnu tout seul.
+- Au lancement, la station se déclare elle-même comme destinataire des points.
+- Le scan terminé s'ouvre dans la vue 3D.
+
+La tête tourne dès le clic : vérifier que rien ne la gêne.
 
 **Nettoyer** crée un nouveau fichier en `_net` et garde l'original :
 
@@ -110,9 +123,9 @@ avec le nœud **Mesh to Points**, rayon d'environ 0,01 m.
 
 ## Mettre à jour le firmware du scanner
 
-Bouton de réglages, en haut de la liste : **Récupérer et compiler**, puis entrer l'adresse du
-scanner et le mot de passe de sa page, et **Envoyer au scanner**. Le mot de passe n'est
-pas enregistré. La première compilation prend quelques minutes.
+Bouton de réglages, en haut de la liste : **Récupérer et compiler**, puis **Envoyer
+au scanner**. Un firmware antérieur à 0.8.0 demande une dernière fois son mot de passe,
+qui n'est pas enregistré. La première compilation prend quelques minutes.
 
 Une **console** s'ouvre et montre la compilation, puis l'envoi, en direct. La fermer
 n'arrête rien ; **Voir la console** la rouvre, tant que la station n'a pas redémarré.

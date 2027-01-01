@@ -6,7 +6,7 @@
 // ============================================================
 //  Interface web + mise à jour OTA
 //
-//  Une seule page authentifiée :
+//  Une seule page, sans mot de passe (réseau local) :
 //    - commande de balayage (start / stop / rehome / arrêt)
 //    - télémétrie live
 //    - paramètres de réglage (NVS)
@@ -25,5 +25,5 @@ struct OtaHooks {
     bool (*set_host)(const IPAddress&);   // l'applique et l'enregistre
 };
 
-bool otaInit(const String& hostname, const String& password, const OtaHooks& hooks);
+bool otaInit(const String& hostname, const OtaHooks& hooks);
 bool otaInProgress();

@@ -19,7 +19,6 @@ namespace {
 
 WebServer server(OTA_WEB_PORT);
 OtaHooks hooks{};
-String web_password;
 
 volatile bool in_progress = false;
 bool upload_authorized = false;
@@ -154,7 +153,7 @@ let last=null,missed=0,dit='';
 function setMsg(id,text,cls){const e=$(id);e.textContent=text||'';e.className='msg '+(cls||'')}
 function duree(s){s=Math.round(s);return s<60?s+' s':s<3600?Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):''):Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')}
 async function api(path,opts){
-  const r=await fetch(path,opts),t=await r.text();
+  const r=await fetch(path,{...opts,headers:{'X-Lidar':'1',...opts?.headers}}),t=await r.text();
   let j=null;try{j=JSON.parse(t)}catch(e){}
   if(!r.ok)throw new Error((j&&j.error)||t||r.status);
   return j||{ok:true};
@@ -277,7 +276,7 @@ function installer(s,url){
     xhr.upload.onprogress=e=>{if(e.lengthComputable)$('fill'+s).style.width=(e.loaded/e.total*100).toFixed(1)+'%'};
     xhr.onload=()=>{const ok=xhr.status===200;setMsg(msg,ok?'Installé, le scanner redémarre. Rechargez la page dans 10 s.':'Échec : '+xhr.responseText,ok?'ok':'err');if(!ok)btn.disabled=false};
     xhr.onerror=()=>{setMsg(msg,'Connexion interrompue.','err');btn.disabled=false};
-    xhr.open('POST',url);xhr.send(fd);
+    xhr.open('POST',url);xhr.setRequestHeader('X-Lidar','1');xhr.send(fd);
   };
 }
 installer('','/update');installer('fs','/updatefs');
@@ -288,17 +287,17 @@ installer('','/update');installer('fs','/updatefs');
 
 bool busy() { return hooks.is_busy && hooks.is_busy(); }
 
-bool authenticate() {
-    if (web_password.isEmpty()) return true;
-    return server.authenticate("admin", web_password.c_str());
-}
+// Pas de mot de passe. En revanche, tout ordre doit porter l'en-tête X-Lidar :
+// un autre site ouvert dans le navigateur ne peut pas l'ajouter.
+bool fromKnownPage() { return server.header("X-Lidar") == "1"; }
+
+void refuse() { server.send(403, "application/json", "{\"error\":\"en-tête X-Lidar absent\"}"); }
 
 void sendJson(int code, const String& body) {
     server.send(code, "application/json", body);
 }
 
 void handleStatus() {
-    if (!authenticate()) return server.requestAuthentication();
 
     const DeviceStatus d = statusSnapshot();
     const TestStatus t = statusTest();
@@ -354,7 +353,7 @@ void handleInfo() {
 }
 
 void handleCommand() {
-    if (!authenticate()) return server.requestAuthentication();
+    if (!fromKnownPage()) return refuse();
     if (in_progress) return sendJson(503, "{\"error\":\"ota en cours\"}");
 
     String cmd = server.arg("cmd");
@@ -387,7 +386,7 @@ void handleCommand() {
 }
 
 void handleReboot() {
-    if (!authenticate()) return server.requestAuthentication();
+    if (!fromKnownPage()) return refuse();
     if (in_progress) return sendJson(503, "{\"error\":\"ota en cours\"}");
     if (busy()) return sendJson(409, "{\"error\":\"balayage en cours\"}");
 
@@ -410,12 +409,11 @@ String settingsJson() {
 }
 
 void handleSettingsGet() {
-    if (!authenticate()) return server.requestAuthentication();
     sendJson(200, settingsJson());
 }
 
 void handleSettingsPost() {
-    if (!authenticate()) return server.requestAuthentication();
+    if (!fromKnownPage()) return refuse();
     if (busy())
         return sendJson(409, "{\"error\":\"modifier les reglage pendant un "
                              "balayage est refuse\"}");
@@ -447,12 +445,11 @@ void sendHost() {
 }
 
 void handleHostGet() {
-    if (!authenticate()) return server.requestAuthentication();
     sendHost();
 }
 
 void handleHostPost() {
-    if (!authenticate()) return server.requestAuthentication();
+    if (!fromKnownPage()) return refuse();
     if (in_progress) return sendJson(503, "{\"error\":\"ota en cours\"}");
     if (busy()) return sendJson(409, "{\"error\":\"balayage en cours\"}");
 
@@ -471,7 +468,7 @@ void handleUpload() {
 
     switch (up.status) {
         case UPLOAD_FILE_START: {
-            upload_authorized = authenticate();
+            upload_authorized = fromKnownPage();
             upload_refused = false;
             if (!upload_authorized) return;
 
@@ -520,7 +517,7 @@ void handleUpload() {
 }
 
 void handleUpdateResult() {
-    if (!upload_authorized) return server.requestAuthentication();
+    if (!upload_authorized) return refuse();
     if (upload_refused) {
         server.send(503, "text/plain", "balayage en cours");
         return;
@@ -547,9 +544,8 @@ void webTask(void*) {
 
 }  // namespace
 
-bool otaInit(const String& hostname, const String& password, const OtaHooks& h) {
+bool otaInit(const String& hostname, const OtaHooks& h) {
     hooks = h;
-    web_password = password;
 
     const esp_partition_t* running = esp_ota_get_running_partition();
     const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
@@ -564,7 +560,6 @@ bool otaInit(const String& hostname, const String& password, const OtaHooks& h) 
 
     ArduinoOTA.setHostname(hostname.c_str());
     ArduinoOTA.setPort(OTA_PORT);
-    if (!web_password.isEmpty()) ArduinoOTA.setPassword(web_password.c_str());
 
     ArduinoOTA.onStart([]() {
         const bool fs = ArduinoOTA.getCommand() == U_SPIFFS;
@@ -588,10 +583,6 @@ bool otaInit(const String& hostname, const String& password, const OtaHooks& h) 
     ArduinoOTA.onError([](ota_error_t error) {
         in_progress = false;
         Serial.printf("[ota] erreur %u\n", error);
-        if (error == OTA_AUTH_ERROR) {
-            if (hooks.on_abort) hooks.on_abort();
-            return;
-        }
         delay(400);
         ESP.restart();
     });
@@ -599,7 +590,6 @@ bool otaInit(const String& hostname, const String& password, const OtaHooks& h) 
 
     MDNS.addService("http", "tcp", OTA_WEB_PORT);
     server.on("/", HTTP_GET, []() {
-        if (!authenticate()) return server.requestAuthentication();
         server.send_P(200, "text/html", kIndexHtml);
     });
     server.on("/api/status", HTTP_GET, handleStatus);
@@ -621,6 +611,8 @@ bool otaInit(const String& hostname, const String& password, const OtaHooks& h) 
             handleUpload();
         });
     server.onNotFound([]() { server.send(404, "text/plain", "introuvable"); });
+    static const char* kHeaders[] = {"X-Lidar"};
+    server.collectHeaders(kHeaders, 1);
     server.begin();
 
     xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 2, nullptr, 0);

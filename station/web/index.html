@@ -19,9 +19,13 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--trait)}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 8px 18px}h1{font-size:17px;margin:0}
-#etat{margin:0 12px 14px;padding:10px 12px;border-radius:10px;background:var(--carte);display:flex;gap:10px;align-items:baseline;font-size:14px}
-#etat i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--doux)}#etat.ok i{background:var(--bon)}#etat.ko i{background:var(--alerte)}
-#etat.vif{background:var(--voile)}#etat.vif i{background:var(--accent);animation:p 1.2s infinite}#etat b{font-size:20px;font-variant-numeric:tabular-nums}#etat small{display:block}
+#sc{margin:0 12px 14px;padding:12px;border-radius:12px;background:var(--carte)}#etat{display:flex;gap:10px;align-items:baseline}#etat div{flex:1;min-width:0}
+#etat i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--doux)}#etat.ok i{background:var(--bon)}#etat.ko i{background:var(--alerte)}#etat.vif i{background:var(--accent);animation:p 1.2s infinite}
+#etat b{display:block;font-size:16px}#etat small{display:block;overflow-wrap:anywhere}#etat small:empty{display:none}#pct{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.prog{height:6px;margin-top:10px;border-radius:3px;background:var(--survol);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.5s linear}
+.choix{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;margin-top:12px;border-radius:10px;background:var(--survol)}.choix button{padding:5px 2px;font-weight:600;font-size:14px;line-height:1.25}.choix small{display:block;font-weight:400;font-size:12px}
+.choix [aria-pressed=true]{background:var(--carte);box-shadow:0 1px 3px #0003;color:var(--accent)}#cmd{display:flex;gap:8px;margin-top:10px}#cmd .btn{flex:1;min-height:40px;white-space:nowrap}
+.urg{color:#fff!important;background:#b3261e!important;box-shadow:none;font-weight:600}.lien{color:var(--accent);font-weight:600;padding:4px 6px}
 @keyframes p{50%{opacity:.25}}small{color:var(--doux);font-size:13px}
 .defile{flex:1;min-height:0;overflow:auto}
 .titre{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding-left:6px}h2{font-size:13px;font-weight:600;color:var(--doux);margin:0}
@@ -75,7 +79,10 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 
 <aside>
  <header><h1>Scans lidar2</h1><button class="ico" id="regl" aria-label="Firmware du scanner" title="Firmware du scanner"><svg><use href="#i-reglage"/></svg></button></header>
- <div id="etat" role="status"><i></i><div>Connexion…</div></div>
+ <section id="sc" aria-label="Scanner"><div id="etat" role="status"><i></i><div><b>Connexion…</b><small></small></div><span id="pct"></span></div>
+  <div class="prog" id="prog" hidden><i></i></div>
+  <div class="choix" id="qual" role="group" aria-label="Qualité du scan" hidden><button data-v="4">Rapide<small></small></button><button data-v="2">Normal<small></small></button><button data-v="1">Fin<small></small></button></div>
+  <div class="rang" id="cmd"><button class="btn p" id="lan" hidden>Lancer le scan</button><button class="btn" id="arr" hidden>Arrêter</button><button class="btn urg" id="urg" hidden>Arrêt d'urgence</button><button class="btn" id="reg" hidden></button></div></section>
  <div class="barre"><h2>Explorateur</h2><button class="ico" id="cn" aria-label="Nouvelle catégorie" title="Nouvelle catégorie"><svg><use href="#i-dosplus"/></svg></button><button class="ico" id="rep" aria-label="Tout replier" title="Tout replier"><svg><use href="#i-replier"/></svg></button></div>
  <div class="defile"><div id="arbre" role="tree" aria-label="Catégories et scans" aria-multiselectable="true"></div></div>
  <div id="sel" hidden><div class="titre"><b id="nsel"></b><button class="t" id="rien">Tout décocher</button></div>
@@ -99,8 +106,8 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 <dialog id="dc"><h3>Corbeille</h3><p>Chaque scan est effacé définitivement après 30 jours.</p><ul id="lc"></ul><div class="fin"><button class="btn" id="cv">Vider maintenant</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="dk"><div id="kt"><h3></h3><small role="status"></small></div><pre id="kl" tabindex="0" aria-label="Console"></pre><div class="fin"><button class="btn" id="kc">Copier</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="df"><h3>Firmware du scanner</h3><p id="fwi"></p><button class="btn" id="comp">Récupérer et compiler la dernière version</button> <button class="btn" id="kv">Voir la console</button><hr>
- <form id="env"><label class="champ">Adresse du scanner<input name="ip" required inputmode="decimal" autocomplete="off" placeholder="192.168.1.x"></label><input name="username" value="admin" autocomplete="username" readonly hidden><label class="champ">Mot de passe de la page du scanner<input name="mdp" type="password" required autocomplete="current-password"></label>
- <small>Le scanner redémarrera. Le mot de passe n'est pas enregistré.</small><div class="fin"><button class="btn" type="button" data-f>Fermer</button><button class="btn p" id="envb">Envoyer au scanner</button></div></form></dialog>
+ <form id="env"><p>Scanner : <b id="adr"></b> <button class="lien" type="button" id="chg">Modifier l'adresse</button></p><label class="champ" id="mdpl" hidden>Mot de passe de la page du scanner<input name="mdp" type="password" autocomplete="off"></label>
+ <small id="mdpn"></small><div class="fin"><button class="btn" type="button" data-f>Fermer</button><button class="btn p" id="envb">Envoyer au scanner</button></div></form></dialog>
 <div id="ctx" role="menu" hidden></div>
 <div id="avis" role="alert" hidden><span></span><button></button></div>
 
@@ -121,13 +128,37 @@ async function poster(u,corps){try{const r=await fetch(u,{method:'POST',headers:
 async function calcul(u,corps){lance=dos(corps.scans[0]);if(!await poster(u,corps))lance=null}
 
 async function maj(){let d;try{d=await(await fetch('/api/etat')).json()}catch{etat('ko','La station ne répond pas');return}
- D0=d;if(!E.ip.value&&d.scanner&&document.activeElement!==E.ip)E.ip.value=d.scanner;
- if(d.points)etat('vif','Scan en cours',nb(d.points)+' points',d.perdus?`${d.perdus} paquets perdus`:'');else if(d.message)etat('ok',d.message);else etat(d.source?'ok':'','En attente d’un scan');
+ D0=d;panneau(d);
  const occ=occupe();$('tache').hidden=!occ;$('tache').lastChild.textContent=d.tache.nom+' en cours…';
  dessiner();
  if(etaitOcc&&!occ){const m=d.tache.etat.match(/^terminé : (\S+\.(?:pcd|ply))/),s=m&&lance!==null&&d.scans.find(s=>s.nom===m[1]&&s.cat===lance);avis(d.tache.nom+' '+d.tache.etat);if(s){sel.clear();cle='';voir(s.id)}lance=null}
  etaitOcc=occ;if(!vu&&!voir.fait){voir.fait=true;const s=trouve(localStorage.vu)||d.scans[0];if(s)voir(s.id)}}
-function etat(c,a,gros,pied){const e=$('etat'),k=[c,a,gros,pied].join('|');if(e.dataset.k===k)return;e.dataset.k=k;e.className=c;const v=e.lastChild;v.replaceChildren(gros?el('b',gros):'',gros?el('small',a+(pied?', '+pied:'')):a)}
+const PH={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé'],testing:['Test d’envoi','Mesures fictives']};
+const duree=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):'')};
+let attendu=null;   // scans présents au lancement : le suivant s'ouvrira tout seul
+function etat(c,a,pied){const e=$('etat');e.className=c;const [b,m]=e.children[1].children;if(b.textContent!==a)b.textContent=a;if(m.textContent!==(pied||''))m.textContent=pied||''}
+function panneau(d){const s=d.scanner,maj=d.tache.nom==='Envoi'&&occupe(),ok=s.lien==='ok'&&!maj,p=ok&&PH[s.state],occ=ok&&s.scan_busy,recu=d.points?nb(d.points)+' points reçus':'';let c='',t,x='',r='';
+ if(maj){t='Mise à jour du scanner';x='Ne coupez pas son alimentation';c='vif'}
+ else if(p){t=p[0];x=[s.remaining_s>0&&'encore '+duree(s.remaining_s),recu].filter(Boolean).join(', ')||p[1];x=x[0].toUpperCase()+x.slice(1);c='vif'}
+ else if(d.points){t='Scan en cours';x=recu;c='vif'}
+ else if(s.lien==='sans'){t='Scanner non configuré';x='Son adresse permet de le piloter d’ici';r='Indiquer l’adresse'}
+ else if(s.lien==='attente')t='Recherche du scanner…';
+ else if(s.lien==='absent'){t='Scanner injoignable';x=s.ip+' ne répond pas';c='ko';r='Changer l’adresse'}
+ else if(s.lien==='protege'){t='Scanner à mettre à jour';x='La version 0.8.0 permet de le piloter d’ici';c='ko';r='Mettre à jour'}
+ else if(s.ota_busy){t='Mise à jour du scanner';c='vif'}
+ else if(s.state==='fault'){t='Scan impossible';x=s.error?s.error[0].toUpperCase()+s.error.slice(1):'Arrêt d’urgence ou défaut du moteur';c='ko'}
+ else{const m=s.vin_v<10.5?'Bloc 12 V débranché':!s.hw_lidar_ok&&!s.hw_lidar_warn?'Le LiDAR n’envoie rien':'';t=m?'Pas encore prêt':'Prêt à scanner';c=m?'ko':'ok';x=m||d.message||(d.reception?`Le scan ira dans « ${d.reception} »`:'')}
+ etat(c,t,x);const q=p&&s.progress_pct>=0;$('pct').textContent=q?Math.floor(s.progress_pct)+' %':'';$('prog').hidden=!q;$('prog').firstChild.style.width=Math.max(0,s.progress_pct||0)+'%';
+ const libre=ok&&!occ&&!s.ota_busy;$('qual').hidden=$('lan').hidden=!libre;$('lan').textContent=s.state==='fault'?'Réessayer':'Lancer le scan';$('arr').hidden=$('urg').hidden=!occ;$('reg').hidden=!r;$('reg').textContent=r;
+ if(libre)for(const b of $('qual').children){b.setAttribute('aria-pressed',Math.abs(b.dataset.v-s.vitesse)<.01);b.lastChild.textContent=duree(s.angle/b.dataset.v)}
+ $('cmd').hidden=![...$('cmd').children].some(b=>!b.hidden);
+ $('adr').textContent=s.ip||'adresse à indiquer';const m=s.lien==='protege';$('mdpl').hidden=!m;E.mdp.required=m;$('mdpn').textContent=m?'Une dernière fois : à partir de la version 0.8.0, le scanner n’a plus de mot de passe. Il redémarrera.':'Le scanner redémarrera.';
+ if(attendu&&!occ){const n=d.scans.find(x=>!attendu.has(x.id)&&x.nom.startsWith('scan_'));if(n){attendu=null;voir(n.id)}}}
+const piloter=(action,o)=>poster('/api/scanner',{action,...o});
+async function adresse(){const v=await demander('Adresse du scanner','Elle s’affiche en haut de la page du scanner.','Enregistrer','Adresse, par exemple 192.168.1.35',D0?.scanner.ip||'');if(v)await piloter('adresse',{ip:v})}
+$('lan').onclick=async()=>{const b=$('lan');b.disabled=true;attendu=new Set(D0.scans.map(s=>s.id));if(!await piloter('start'))attendu=null;b.disabled=false};
+$('arr').onclick=()=>piloter('stop');$('urg').onclick=()=>piloter('estop');$('reg').onclick=()=>D0.scanner.lien==='protege'?$('df').showModal():adresse();$('chg').onclick=()=>{$('df').close();adresse()};
+for(const b of $('qual').children)b.onclick=()=>{for(const a of $('qual').children)a.setAttribute('aria-pressed',a===b);piloter('vitesse',{vitesse:+b.dataset.v})};
 
 const dos=i=>i.includes('/')?i.split('/')[0]:'',ic=(n,c)=>{const x=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+n);x.append(u);if(c)x.setAttribute('class',c);return x};
 function ouvrir(c,o=!ouverts.has(c)){if(!c)return;o?ouverts.add(c):ouverts.delete(c);localStorage.ouverts=JSON.stringify([...ouverts]);cle='';dessiner()}
@@ -204,9 +235,7 @@ $('net').onclick=()=>calcul('/api/nettoyer',{scans:[vu]});$('mai').onclick=()=>c
 $('ren').onclick=()=>renommerScan(vu);
 $('regl').onclick=()=>$('df').showModal();document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('cv').onclick=async()=>{$('dc').close();if(await demander('Vider la corbeille ?','Ces scans seront perdus définitivement.','Tout effacer')){$('avis').hidden=true;poster('/api/scans',{action:'vider'})}};
-// Accepte aussi l'adresse copiée du navigateur : http://192.168.1.35/
-const ipv4=t=>{const m=t.trim().match(/^(?:https?:\/\/)?(\d{1,3}(?:\.\d{1,3}){3})(?::80)?\/?$/);return m&&m[1].split('.').every(x=>x<256)?m[1]:''};
-E.ip.value=ipv4(localStorage.ip||'');E.ip.oninput=()=>E.ip.setCustomValidity('');$('comp').onclick=async()=>{$('df').close();if(await poster('/api/firmware/compiler',{}))ouvrirConsole()};
+$('comp').onclick=async()=>{$('df').close();if(await poster('/api/firmware/compiler',{}))ouvrirConsole()};
 let kp=0,kn=0,kh=0;
 async function suivreConsole(){if(!$('dk').open)return;clearTimeout(kh);let actif=true;
  try{const d=await(await fetch(`/api/console?passage=${kp}&n=${kn}`)).json(),l=$('kl'),bas=l.scrollHeight-l.scrollTop-l.clientHeight<40;actif=d.actif;
@@ -220,7 +249,7 @@ function ouvrirConsole(){kp=-1;kn=0;if(!$('dk').open)$('dk').showModal();suivreC
 $('kv').onclick=()=>{$('df').close();ouvrirConsole()};
 $('kc').onclick=()=>{const r=document.createRange();r.selectNodeContents($('kl'));getSelection().removeAllRanges();getSelection().addRange(r);
  let ok=false;try{ok=document.execCommand('copy')}catch{}$('kc').textContent=ok?'Copié':'Texte sélectionné : Ctrl+C';setTimeout(()=>$('kc').textContent='Copier',2500)};
-E.onsubmit=e=>{e.preventDefault();const ip=ipv4(E.ip.value);if(!ip){E.ip.setCustomValidity('Adresse attendue, par exemple 192.168.1.35');E.ip.reportValidity();return}E.ip.value=localStorage.ip=ip;const mdp=E.mdp.value;E.mdp.value='';$('df').close();poster('/api/firmware/envoyer',{ip,mdp}).then(ok=>ok&&ouvrirConsole())};
+E.onsubmit=e=>{e.preventDefault();const mdp=E.mdp.value;E.mdp.value='';$('df').close();poster('/api/firmware/envoyer',{mdp}).then(ok=>ok&&ouvrirConsole())};
 document.addEventListener('click',e=>document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||e.target.closest('.menu>div button'))m.open=false}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('details.menu[open]').forEach(m=>{m.open=false;m.querySelector('summary').focus()})});
 

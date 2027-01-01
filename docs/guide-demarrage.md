@@ -72,12 +72,11 @@ L'ESP32 ne voit que les réseaux **2,4 GHz**.
 |---|---|
 | Mot de passe Wi-Fi | celui de la box |
 | IP station hôte (UDP) | l'adresse du PC relevée plus haut |
-| Mot de passe OTA | **en choisir un** : il protège la page de commande |
 
 3. Valider. Cette page se ferme après 3 minutes ; l'ESP32 redémarre et la propose à
    nouveau.
-4. Depuis le PC, ouvrir `http://lidar-scanner.local/`. Identifiant `admin`, mot de
-   passe choisi ci-dessus.
+4. Depuis le PC, ouvrir `http://lidar-scanner.local/`. Elle n'a pas de mot de
+   passe.
 
 Si l'adresse ne répond pas, utiliser l'adresse IP affichée par le moniteur ou par la
 box.
@@ -88,7 +87,7 @@ réception** de la page du scanner.
 Avec la [station de réception](guide-station.md), son bouton **Tester l'envoi** vérifie la
 liaison avant même que le moteur et le LiDAR soient montés.
 
-**Pour tout recommencer** (autre box, mot de passe oublié) : appuyer sur **RST**, le relâcher,
+**Pour tout recommencer** (autre box) : appuyer sur **RST**, le relâcher,
 puis **aussitôt** maintenir **BOOT** environ 3 secondes. Ne pas tenir BOOT pendant
 l'appui sur RST : l'ESP32 passerait en mode programmation.
 

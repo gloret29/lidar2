@@ -614,8 +614,7 @@ void setup() {
     }
 
     controlInit();
-    otaInit(OTA_HOSTNAME, net_settings.ota_password,
-            OtaHooks{otaIsBusy, otaOnBegin, otaOnAbort, hostGet, hostSet});
+    otaInit(OTA_HOSTNAME, OtaHooks{otaIsBusy, otaOnBegin, otaOnAbort, hostGet, hostSet});
 
     point_queue = xQueueCreate(2048, sizeof(QueuedPoint));
     if (!point_queue) {

@@ -5,13 +5,12 @@
 /** Réglages réseau saisis au portail et persistés en NVS. */
 struct NetworkSettings {
     String udp_host;
-    String ota_password;
 };
 
 /**
  * Démarre WiFiManager : connexion aux identifiants sauvegardés, ou
  * ouverture d'un portail captif pour configurer le réseau, l'adresse de
- * la station hôte et le mot de passe OTA.
+ * la station hôte.
  *
  * Les paramètres du portail sont relus depuis NVS au démarrage et
  * réécrits dès qu'ils sont soumis : ils survivent donc aux redémarrages,

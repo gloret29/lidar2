@@ -5,7 +5,7 @@
 //  Voir docs/wiring.md pour la justification du brochage.
 // ============================================================
 
-#define FIRMWARE_VERSION "0.7.1"
+#define FIRMWARE_VERSION "0.8.0"
 
 // ---- WiFiManager : portail captif, aucun identifiant en dur ----
 #define WIFIMANAGER_AP_NAME "LiDAR-Scanner-Setup"
@@ -19,7 +19,6 @@
 // persisté en NVS. La valeur ci-dessous n'est qu'un repli au premier
 // démarrage : la changer est vivement conseillé.
 #define OTA_HOSTNAME "lidar-scanner"
-#define OTA_PASSWORD_DEFAULT "lidar-ota"
 #define OTA_PORT 3232
 #define OTA_WEB_PORT 80
 
