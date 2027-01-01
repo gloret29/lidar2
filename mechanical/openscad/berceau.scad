@@ -31,6 +31,12 @@ module berceau() mirror([0, 1, 0]) {   // volet et collier dessinés côté +Y, 
             translate([plate_x - 1, -(lidar_w / 2 + 2.5), lidar_bottom - 2.5])
                 cube([3.5, lidar_w + 5, lidar_h + 5]);
         }
+        // passage des vis du moteur à tête cylindrique (5,5 x 3) : le volet les
+        // enjambe par une arche, et garde son appui au plateau et sur la butée
+        difference() {
+            cylinder(r = 25.5, h = 4.5);
+            translate([0, 0, -1]) cylinder(r = 18, h = 7);
+        }
         // arbre moteur et collier
         // trou en D : le méplat de l'arbre est pris par la mâchoire mobile (+X)
         intersection() {

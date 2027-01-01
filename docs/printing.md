@@ -27,7 +27,8 @@ au-dessus.
 - Dimensions identiques au tableau, à 100 %.
 - `tour` : platine moteur en bas, contre le plateau. Le bas de la fenêtre du
   câble et celui des fentes sont de courts ponts.
-- `berceau` : la fente du collier doit rester ouverte de bas en haut ; un rebord
+- `berceau` : la fente du collier doit rester ouverte de bas en haut ;
+  sous le volet, une arche de 8 mm de large s'imprime sans support ; un rebord
   de 2,5 mm en porte-à-faux vers 58 mm. S'ils tombent, activer les supports pour
   ce rebord seulement.
 - `boitier` : pont au-dessus des ouvertures USB (24 mm) et 12 V.

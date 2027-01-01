@@ -29,7 +29,7 @@ l'ESP32 (J10, J11) et du TMC2209 sont posés par JLCPCB : rien à acheter. Leur 
 
 | Vis | Quantité | Où |
 |---|---|---|
-| M3 × **8** fraisée | 3 | moteur : ses trous n'ont que 4 mm de profondeur, pas de vis plus longue |
+| M3 × **8** fraisée ou cylindrique | 3 | moteur : ses trous n'ont que 4 mm de profondeur, pas de vis plus longue |
 | M3 × 12 cylindrique | 2 | butée : une dans le moteur, une sur le côté |
 | M3 × 16 cylindrique | 5 | 4 pour fermer le boîtier, 1 pour serrer le berceau |
 | M3 × 8 | 4 | carte |
