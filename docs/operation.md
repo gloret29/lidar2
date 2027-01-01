@@ -66,7 +66,7 @@ meuble ou un angle reste dans l'ombre. Compter :
 ### Règles de placement
 
 1. **Recouvrement** : au moins 30 % de zones communes entre deux positions
-   voisines, faute de quoi le recalage ICP échouera.
+   voisines, faute de quoi le recalage échouera.
 2. **Ligne de vue** : chaque position doit voir la suivante.
 3. **Hauteur** : environ 1,50 m, et **varier** entre positions — cela aide le
    recalage et comble le cône du nadir.
@@ -161,8 +161,13 @@ positions : indispensable au recalage, et impossible à reconstituer après coup
 lidar-register scans/salon_*.pcd --output salon_complet.pcd
 ```
 
-Recalage grossier par appariement de caractéristiques, puis affinage ICP. Si
-l'ICP diverge, c'est presque toujours un recouvrement insuffisant.
+Le premier fichier sert de référence ; donner les suivants **dans l'ordre du
+parcours**, chacun devant recouper les précédents. Le déplacement et le cap de chaque
+position sont retrouvés d'après les murs, puis affinés par ICP : inutile d'orienter le
+trépied de la même façon. Les scans doivent être de niveau (ligne Inclinaison : OK).
+
+« recalage douteux » signale un recouvrement insuffisant, ou une pièce trop symétrique
+pour trancher entre deux orientations : ajouter une position ou un objet repère.
 
 ### Maillage et export
 

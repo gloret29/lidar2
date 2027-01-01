@@ -237,16 +237,17 @@ Sous le capot Open3D :
 
 1. Sous-échantillonnage voxel (défaut **5 cm**)
 2. Estimation de normales
-3. **ICP point-to-plane** entre chaque nouvelle position et le nuage fusionné
+3. **Recherche du cap et du déplacement** d'après les murs vus de dessus, puis
+   **ICP point-to-plane** entre chaque nouvelle position et le nuage fusionné
 4. Fusion (`+`) puis écriture `.pcd`
 
-La console affiche `fitness` et `rmse` par position :
+La console affiche le recouvrement et l'écart par position :
 
-| `fitness` | Lecture |
+| Recouvrement | Lecture |
 |---|---|
-| \> 0,5 | Recouvrement correct |
-| 0,3 – 0,5 | Limite — vérifier le chevauchement |
-| \< 0,3 | Échec probable — rescaner avec plus de mur commun |
+| \> 50 % | Recouvrement correct |
+| 40 – 50 % | Limite — vérifier le chevauchement |
+| \< 40 % | Échec probable — rescaner avec plus de mur commun |
 
 `--voxel` plus petit (ex. `0.02`) affine le recalage mais coûte plus cher en
 CPU. Plus grand (`0.08`) : plus robuste / plus grossier.
