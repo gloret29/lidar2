@@ -99,7 +99,7 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 <dialog id="dc"><h3>Corbeille</h3><p>Chaque scan est effacé définitivement après 30 jours.</p><ul id="lc"></ul><div class="fin"><button class="btn" id="cv">Vider maintenant</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="dk"><div id="kt"><h3></h3><small role="status"></small></div><pre id="kl" tabindex="0" aria-label="Console"></pre><div class="fin"><button class="btn" id="kc">Copier</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="df"><h3>Firmware du scanner</h3><p id="fwi"></p><button class="btn" id="comp">Récupérer et compiler la dernière version</button> <button class="btn" id="kv">Voir la console</button><hr>
- <form id="env"><label class="champ">Adresse du scanner<input name="ip" required inputmode="decimal" placeholder="192.168.1.x"></label><label class="champ">Mot de passe de la page du scanner<input name="mdp" type="password" required autocomplete="current-password"></label>
+ <form id="env"><label class="champ">Adresse du scanner<input name="ip" required inputmode="decimal" autocomplete="off" placeholder="192.168.1.x"></label><input name="username" value="admin" autocomplete="username" readonly hidden><label class="champ">Mot de passe de la page du scanner<input name="mdp" type="password" required autocomplete="current-password"></label>
  <small>Le scanner redémarrera. Le mot de passe n'est pas enregistré.</small><div class="fin"><button class="btn" type="button" data-f>Fermer</button><button class="btn p" id="envb">Envoyer au scanner</button></div></form></dialog>
 <div id="ctx" role="menu" hidden></div>
 <div id="avis" role="alert" hidden><span></span><button></button></div>
@@ -204,7 +204,9 @@ $('net').onclick=()=>calcul('/api/nettoyer',{scans:[vu]});$('mai').onclick=()=>c
 $('ren').onclick=()=>renommerScan(vu);
 $('regl').onclick=()=>$('df').showModal();document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('cv').onclick=async()=>{$('dc').close();if(await demander('Vider la corbeille ?','Ces scans seront perdus définitivement.','Tout effacer')){$('avis').hidden=true;poster('/api/scans',{action:'vider'})}};
-E.ip.value=localStorage.ip||'';$('comp').onclick=async()=>{$('df').close();if(await poster('/api/firmware/compiler',{}))ouvrirConsole()};
+// Accepte aussi l'adresse copiée du navigateur : http://192.168.1.35/
+const ipv4=t=>{const m=t.trim().match(/^(?:https?:\/\/)?(\d{1,3}(?:\.\d{1,3}){3})(?::80)?\/?$/);return m&&m[1].split('.').every(x=>x<256)?m[1]:''};
+E.ip.value=ipv4(localStorage.ip||'');E.ip.oninput=()=>E.ip.setCustomValidity('');$('comp').onclick=async()=>{$('df').close();if(await poster('/api/firmware/compiler',{}))ouvrirConsole()};
 let kp=0,kn=0,kh=0;
 async function suivreConsole(){if(!$('dk').open)return;clearTimeout(kh);let actif=true;
  try{const d=await(await fetch(`/api/console?passage=${kp}&n=${kn}`)).json(),l=$('kl'),bas=l.scrollHeight-l.scrollTop-l.clientHeight<40;actif=d.actif;
@@ -218,7 +220,7 @@ function ouvrirConsole(){kp=-1;kn=0;if(!$('dk').open)$('dk').showModal();suivreC
 $('kv').onclick=()=>{$('df').close();ouvrirConsole()};
 $('kc').onclick=()=>{const r=document.createRange();r.selectNodeContents($('kl'));getSelection().removeAllRanges();getSelection().addRange(r);
  let ok=false;try{ok=document.execCommand('copy')}catch{}$('kc').textContent=ok?'Copié':'Texte sélectionné : Ctrl+C';setTimeout(()=>$('kc').textContent='Copier',2500)};
-E.onsubmit=e=>{e.preventDefault();localStorage.ip=E.ip.value.trim();const mdp=E.mdp.value;E.mdp.value='';$('df').close();poster('/api/firmware/envoyer',{ip:E.ip.value.trim(),mdp}).then(ok=>ok&&ouvrirConsole())};
+E.onsubmit=e=>{e.preventDefault();const ip=ipv4(E.ip.value);if(!ip){E.ip.setCustomValidity('Adresse attendue, par exemple 192.168.1.35');E.ip.reportValidity();return}E.ip.value=localStorage.ip=ip;const mdp=E.mdp.value;E.mdp.value='';$('df').close();poster('/api/firmware/envoyer',{ip,mdp}).then(ok=>ok&&ouvrirConsole())};
 document.addEventListener('click',e=>document.querySelectorAll('details.menu[open]').forEach(m=>{if(!m.contains(e.target)||e.target.closest('.menu>div button'))m.open=false}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('details.menu[open]').forEach(m=>{m.open=false;m.querySelector('summary').focus()})});
 

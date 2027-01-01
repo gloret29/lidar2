@@ -610,8 +610,15 @@ class H(BaseHTTPRequestHandler):
             if self.path == "/api/firmware/compiler":
                 return self.fin(en_tache("Compilation", avec_console("Compilation du firmware", compiler)))
             if self.path == "/api/firmware/envoyer":
-                ip = ipaddress.IPv4Address(d["ip"])
-                if not ip.is_private or ip.is_loopback or not firmware() or not isinstance(d["mdp"], str):
+                try:
+                    ip = ipaddress.IPv4Address(d["ip"])
+                except ValueError:
+                    return self.rep({"erreur": "adresse du scanner incorrecte, attendue du type 192.168.1.35"}, code=400)
+                if not ip.is_private or ip.is_loopback:
+                    return self.rep({"erreur": "l'adresse du scanner doit être sur le réseau local"}, code=400)
+                if not firmware():
+                    return self.rep({"erreur": "aucun firmware compilé"}, code=400)
+                if not isinstance(d["mdp"], str):
                     raise ValueError
                 return self.fin(en_tache("Envoi", avec_console("Envoi au scanner", envoyer), str(ip), d["mdp"]))
             if self.path in ("/api/scans", "/api/categories"):
