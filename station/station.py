@@ -120,7 +120,9 @@ def lancer(nom, args, dossier, sortie):
                 tache["etat"] = "échec : " + ((r.stderr or r.stdout).strip().splitlines() or ["mémoire insuffisante ?"])[-1][:200]
             else:
                 tmp.rename(dossier / sortie)
-                avis = " (assemblage douteux : pas assez de recouvrement)" if "douteux" in r.stdout else ""
+                bilan = re.search(r"\[clean\] (\d+) (\w+) -> (\d+)", r.stdout)
+                avis = f" ({bilan[1]} {bilan[2]} avant, {bilan[3]} après)" if bilan else ""
+                avis += " (assemblage douteux : pas assez de recouvrement)" if "douteux" in r.stdout else ""
                 tache["etat"] = f"terminé : {sortie}{avis}"
         except subprocess.TimeoutExpired:
             tache["etat"] = "échec : trop long"
@@ -497,7 +499,7 @@ class H(BaseHTTPRequestHandler):
                     verrou.release()
                 return self.rep({"ok": True})
             noms = d["scans"]
-            ps = [fichier(n, ".pcd") for n in noms]
+            ps = [fichier(n, None if self.path == "/api/nettoyer" else ".pcd") for n in noms]
         except (ValueError, KeyError, TypeError, AttributeError):
             return self.rep({"erreur": "demande invalide"}, code=400)
         if not ps or None in ps:
@@ -508,7 +510,10 @@ class H(BaseHTTPRequestHandler):
             s = time.strftime("assemblage_%Y-%m-%d_%Hh%M%S.pcd")
             ok = lancer("Assemblage", [str(BIN / "lidar-register"), *map(str, ps)], ps[0].parent, s)
         elif self.path == "/api/mailler" and len(ps) == 1:
-            ok = lancer("Maillage", [str(BIN / "lidar-mesh"), str(ps[0])], ps[0].parent, ps[0].stem + "_maillage.ply")
+            ok = lancer("Maillage", [str(BIN / "lidar-mesh"), str(ps[0])], ps[0].parent, libre(ps[0].parent, ps[0].stem + "_maillage") + ".ply")
+        elif self.path == "/api/nettoyer" and len(ps) == 1:
+            ok = lancer("Nettoyage", [str(BIN / "lidar-clean"), str(ps[0])], ps[0].parent,
+                        libre(ps[0].parent, ps[0].stem + "_net") + ps[0].suffix)
         else:
             return self.rep({"erreur": "sélection invalide"}, code=400)
         return self.fin(ok)

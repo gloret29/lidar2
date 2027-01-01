@@ -168,6 +168,78 @@ def smooth_mesh(
     raise ValueError(f"méthode de lissage inconnue : {method}")
 
 
+def clean_cloud(cloud: o3d.geometry.PointCloud, k: int = 12, ratio: float = 3.0):
+    """Retire les points isolés.
+
+    Un point part s'il est bien plus isolé que ses voisins, ou si ses voisins sont
+    trop loin dans l'absolu (bruit dispersé, dont chaque point est le voisin d'un
+    autre). Le plafond suit la densité du nuage pour garder les murs lointains.
+    """
+    if len(cloud.points) <= k:
+        return cloud
+    pts = o3d.core.Tensor(np.asarray(cloud.points, dtype=np.float32))
+    nns = o3d.core.nns.NearestNeighborSearch(pts)
+    nns.knn_index()
+    idx, d2 = nns.knn_search(pts, k + 1)
+    d = np.sqrt(d2.numpy()[:, 1:]).mean(axis=1)
+    around = np.median(d[idx.numpy()[:, 1:]], axis=1)
+    cap = max(7 * np.median(d), 0.12)
+    return cloud.select_by_index(np.flatnonzero((d <= ratio * np.maximum(around, 0.005)) & (d <= cap)))
+
+
+def clean_mesh(mesh: o3d.geometry.TriangleMesh, min_area: float = 0.05, tol: float = 0.005):
+    """Retire les morceaux isolés de moins de `min_area` m², puis allège les surfaces.
+
+    L'allègement garde 99 % des sommets d'origine à moins de `tol` m du résultat.
+    Les trous ne sont pas bouchés : ce serait inventer des surfaces.
+    """
+    mesh = o3d.geometry.TriangleMesh(mesh)
+    mesh.remove_duplicated_vertices()
+    mesh.remove_duplicated_triangles()
+    mesh.remove_degenerate_triangles()
+    groupe, _, aires = mesh.cluster_connected_triangles()
+    groupe, aires = np.asarray(groupe), np.asarray(aires)
+    if len(aires):
+        garde = aires >= min_area
+        garde[np.argmax(aires)] = True
+        mesh.remove_triangles_by_mask(~garde[groupe])
+    mesh.remove_unreferenced_vertices()
+    ref = o3d.core.Tensor(np.asarray(mesh.vertices, dtype=np.float32))
+    for part in (0.1, 0.2, 0.35, 0.5, 0.7):
+        m = mesh.simplify_quadric_decimation(int(len(mesh.triangles) * part))
+        if not len(m.triangles):
+            continue
+        scene = o3d.t.geometry.RaycastingScene()
+        scene.add_triangles(o3d.t.geometry.TriangleMesh.from_legacy(m))
+        if np.percentile(scene.compute_distance(ref).numpy(), 99) <= tol:
+            mesh = m
+            break
+    mesh.remove_degenerate_triangles()
+    mesh.remove_unreferenced_vertices()
+    mesh.compute_vertex_normals()
+    return mesh
+
+
+def main_clean() -> None:
+    ap = argparse.ArgumentParser(description="Nettoie un nuage (.pcd) ou un maillage (.ply)")
+    ap.add_argument("input", type=Path)
+    ap.add_argument("--output", type=Path, required=True)
+    args = ap.parse_args()
+    if args.input.suffix == ".pcd":
+        src = o3d.io.read_point_cloud(str(args.input))
+        out = clean_cloud(src)
+        a, b, quoi = len(src.points), len(out.points), "points"
+        ok = b and o3d.io.write_point_cloud(str(args.output), out)
+    else:
+        src = o3d.io.read_triangle_mesh(str(args.input))
+        out = clean_mesh(src)
+        a, b, quoi = len(src.triangles), len(out.triangles), "faces"
+        ok = b and o3d.io.write_triangle_mesh(str(args.output), out)
+    if not ok:
+        raise SystemExit("[clean] fichier vide ou illisible")
+    print(f"[clean] {a} {quoi} -> {b}")
+
+
 def main_register() -> None:
     ap = argparse.ArgumentParser(description="Recalage de plusieurs scans")
     ap.add_argument("inputs", nargs="+", type=Path)

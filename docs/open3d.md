@@ -252,6 +252,16 @@ La console affiche le recouvrement et l'écart par position :
 `--voxel` plus petit (ex. `0.02`) affine le recalage mais coûte plus cher en
 CPU. Plus grand (`0.08`) : plus robuste / plus grossier.
 
+### Nettoyer (`lidar-clean`)
+
+```bash
+lidar-clean salon_complet.pcd --output salon_net.pcd
+lidar-clean salon.ply --output salon_net.ply
+```
+
+Points isolés retirés d'un nuage ; petits morceaux retirés et surfaces allégées pour un
+maillage.
+
 ## 6. Maillage (`lidar-mesh`)
 
 ```bash

@@ -52,7 +52,18 @@ pct enter 119
 3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
    référence ; la place des autres est calculée.
 4. **Voir** : les murs doivent se superposer, pas apparaître en double.
-5. **Mailler** pour obtenir une surface.
+5. **Nettoyer** le nuage assemblé, pour retirer les points isolés.
+6. **Mailler** le nuage nettoyé pour obtenir une surface.
+7. Au besoin, **Nettoyer** aussi le maillage : il devient bien plus léger.
+
+**Nettoyer** crée un nouveau fichier en `_net` et garde l'original :
+
+- sur un nuage, les points isolés sont retirés ;
+- sur un maillage, les morceaux isolés de moins de 0,05 m² sont retirés et les surfaces
+  sont allégées, à 5 mm près. Les trous ne sont pas bouchés.
+
+Un groupe compact de points parasites (reflet, personne qui passe) n'est pas reconnu :
+le retirer à la main dans CloudCompare ou Blender.
 
 Un scan supprimé reste 30 jours dans la corbeille. Supprimer une catégorie ne supprime
 pas ses scans.
