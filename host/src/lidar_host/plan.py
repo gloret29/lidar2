@@ -82,10 +82,18 @@ def _coins(segs: np.ndarray, portee: float = 0.2) -> np.ndarray:
 
 
 def coupe(points: np.ndarray, hauteur: float = 1.2, epaisseur: float = 0.2) -> dict:
-    """Coupe à `hauteur` m du sol, tournée pour que les murs soient droits sur la feuille."""
+    """Coupe à `hauteur` m du sol, tournée pour que les murs soient droits sur la feuille.
+
+    La tranche lue est juste sous la coupe, comme dans la vue 3D. Elle évite le sol et le plafond,
+    dont les points noieraient les murs : `hauteur` du résultat est alors celle réellement coupée.
+    """
     points = points[np.isfinite(points).all(axis=1)]
     sol = hauteur_sol(points[:, 2])
-    p = points[np.abs(points[:, 2] - sol - hauteur) <= epaisseur / 2][:, :2]
+    z = points[:, 2] - sol
+    plafond = -hauteur_sol(-z)
+    if plafond > 1.8 and plafond > np.percentile(z, 99.5) - 0.15:
+        hauteur = min(hauteur, round(plafond - 0.08, 2))
+    p = points[(z <= hauteur) & (z >= max(hauteur - epaisseur, min(0.06, hauteur / 2)))][:, :2]
     if len(p) < 50:
         raise ValueError("presque aucun point à cette hauteur")
     segs = murs(p)

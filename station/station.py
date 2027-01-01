@@ -908,7 +908,7 @@ class H(BaseHTTPRequestHandler):
                 return self.rep({"erreur": str(e)}, code=400)
             if m[1] == "json":
                 return self.rep({"murs": np.round(pl["murs"], 3).tolist(), "points": np.round(pl["points"], 3).tolist(),
-                                 "cotes": [round(plan.cote(s), 3) for s in pl["murs"]], "echelle": plan.pdf(pl, "")[1]})
+                                 "cotes": [round(plan.cote(s), 3) for s in pl["murs"]], "hauteur": pl["hauteur"], "echelle": plan.pdf(pl, "")[1]})
             corps = plan.dxf(pl) if m[1] == "dxf" else plan.pdf(pl, p.stem)[0]
             return self.rep(corps, "application/pdf" if m[1] == "pdf" else "application/dxf",
                             Content_Disposition="attachment; filename*=UTF-8''" + quote(f"{p.stem}_plan.{m[1]}"))

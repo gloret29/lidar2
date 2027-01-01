@@ -57,7 +57,7 @@ main{position:relative;min-width:0;min-height:0;overflow:hidden;background:#1012
 #haut>*{pointer-events:auto}#nom{min-width:0;pointer-events:none;text-shadow:0 1px 6px #101214}#nom b{display:block;font-size:17px;overflow-wrap:anywhere}
 #bas{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;pointer-events:none}#bas>*{pointer-events:auto}
 #bas .groupe{display:flex;align-items:center;gap:2px;background:#25282be6;border-radius:10px;padding:3px;font-size:14px}#bas button{padding:6px 11px}#bas button:hover{background:#373b40}#bas label{display:flex;align-items:center;gap:10px;padding:3px 11px;min-height:33px}
-#bas input{width:130px;accent-color:#f0935a}#aide{margin-left:auto;text-shadow:0 1px 4px #101214;pointer-events:none}
+#cv{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}#bas input{width:130px;accent-color:#f0935a}#aide{margin-left:auto;text-shadow:0 1px 4px #101214;pointer-events:none}
 #centre{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#a3a7ac;pointer-events:none;padding:30px}
 #tache{display:flex;gap:10px;align-items:center;position:absolute;left:50%;translate:-50%;top:76px;background:#25282bf2;padding:10px 16px;border-radius:10px}
 #tache i{width:16px;height:16px;border:2px solid #50555b;border-top-color:#f0935a;border-radius:50%;animation:t .8s linear infinite}@keyframes t{to{rotate:1turn}}
@@ -109,14 +109,14 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
  <div id="tache" role="status" hidden><i></i><span></span></div>
  <div id="bas" hidden><div class="groupe"><button id="v3">Vue 3D</button><button id="vd">Dessus</button></div>
   <div class="groupe"><button id="mes" aria-pressed="false">Mesurer</button><button id="plb">Plan</button></div>
-  <div class="groupe"><label>Couper en hauteur<input type="range" id="coupe" min="2" max="100" value="100"></label></div><small id="aide">Glisser pour tourner, molette pour zoomer, clic droit pour déplacer. Carreaux de 1 m.</small></div>
+  <div class="groupe"><label>Couper en hauteur<input type="range" id="coupe" min="0.1" max="3" step="0.05" value="3"><output id="cv" for="coupe"></output></label></div><small id="aide">Glisser pour tourner, molette pour zoomer, clic droit pour déplacer. Carreaux de 1 m.</small></div>
 </main>
 
 <dialog id="dq"><form method="dialog"><h3></h3><p></p><label class="champ"><span></span><input autocomplete="off" maxlength="60"></label><div class="fin"><button class="btn" value="" formnovalidate>Annuler</button><button class="btn p" value="ok"></button></div></form></dialog>
 <dialog id="dd"><h3>Déplacer vers</h3><p id="dt"></p><ul id="ld"></ul><div class="fin"><button class="btn" data-f>Annuler</button></div></dialog>
 <dialog id="dc"><h3>Corbeille</h3><p>Chaque scan est effacé définitivement après 30 jours.</p><ul id="lc"></ul><div class="fin"><button class="btn" id="cv">Vider maintenant</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="dk"><div id="kt"><h3></h3><small role="status"></small></div><pre id="kl" tabindex="0" aria-label="Console"></pre><div class="fin"><button class="btn" id="kc">Copier</button><button class="btn p" data-f>Fermer</button></div></dialog>
-<dialog id="dp"><h3>Plan de la pièce</h3><label class="champ">Hauteur de coupe au-dessus du sol, en mètres<input id="ph" type="number" min="0.1" max="6" step="0.1" value="1.2"></label><svg id="pv" role="img" aria-label="Aperçu du plan"></svg><small id="pi" role="status"></small><div class="fin"><button class="btn" data-f>Fermer</button><button class="btn" id="pdx">DXF</button><button class="btn p" id="ppd">PDF à l'échelle</button></div></dialog>
+<dialog id="dp"><h3>Plan de la pièce</h3><label class="champ">Hauteur de coupe au-dessus du sol, en mètres<input id="ph" type="number" min="0.1" max="6" step="0.05" value="1.2"></label><svg id="pv" role="img" aria-label="Aperçu du plan"></svg><small id="pi" role="status"></small><div class="fin"><button class="btn" data-f>Fermer</button><button class="btn" id="pdx">DXF</button><button class="btn p" id="ppd">PDF à l'échelle</button></div></dialog>
 <dialog id="da"><h3>Calibration</h3><p id="at"></p><table id="av"><thead><tr><th></th><th>Actuelle</th><th>Proposée</th></tr></thead><tbody></tbody></table><small id="an"></small><div class="fin"><button class="btn" id="ab">Revenir à la précédente</button><button class="btn" id="ax">Fermer</button><button class="btn p" id="ao">Appliquer</button></div></dialog>
 <dialog id="df"><h3>Firmware du scanner</h3><p id="fwi"></p><button class="btn" id="comp">Récupérer et compiler la dernière version</button> <button class="btn" id="kv">Voir la console</button><hr>
  <form id="env"><p>Scanner : <b id="adr"></b> <button class="lien" type="button" id="chg">Modifier l'adresse</button></p><label class="champ" id="mdpl" hidden>Mot de passe de la page du scanner<input name="mdp" type="password" autocomplete="off"></label>
@@ -258,8 +258,9 @@ async function apercu(){const moi=++np,h=+$('ph').value,S=$('pv');S.replaceChild
  S.setAttribute('viewBox',`${mn-m} ${-My-m} ${W} ${H}`);const pt=N('path');pt.setAttribute('d',d.points.map(p=>`M${p[0]} ${-p[1]}h0`).join(''));pt.setAttribute('stroke','#aab');pt.setAttribute('stroke-width',1.6*px);pt.setAttribute('stroke-linecap','round');S.append(pt);
  d.murs.forEach((s,i)=>{const[a,b]=s,l=N('line');[['x1',a[0]],['y1',-a[1]],['x2',b[0]],['y2',-b[1]],['stroke','#1d2126'],['stroke-width',2.6*px],['stroke-linecap','round']].forEach(v=>l.setAttribute(...v));S.append(l);if(d.cotes[i]<45*px)return;
   let an=Math.atan2(a[1]-b[1],b[0]-a[0])*180/Math.PI;if(an>90)an-=180;if(an<=-90)an+=180;const t=N('text'),x=(a[0]+b[0])/2,y=-(a[1]+b[1])/2;t.textContent=d.cotes[i].toFixed(2).replace('.',',');[['x',x],['y',y-5*px],['font-size',13*px],['text-anchor','middle'],['fill','#a03f0c'],['font-weight',600],['transform',`rotate(${an} ${x} ${y})`]].forEach(v=>t.setAttribute(...v));S.append(t)});
- $('pi').textContent=`${d.murs.length} murs ou meubles reconnus, cotes en mètres. PDF au 1:${d.echelle} sur une page A4.`;$('pdx').disabled=$('ppd').disabled=false}
-$('plb').onclick=()=>{$('dp').showModal();apercu()};$('ph').oninput=()=>{clearTimeout(tp);tp=setTimeout(()=>$('ph').checkValidity()&&apercu(),400)};
+ $('pi').textContent=(d.hauteur<h?`Coupe ramenée à ${d.hauteur.toFixed(2).replace('.',',')} m, juste sous le plafond. `:'')+`${d.murs.length} murs ou meubles reconnus, cotes en mètres. PDF au 1:${d.echelle} sur une page A4.`;$('pdx').disabled=$('ppd').disabled=false}
+$('plb').onclick=()=>{const k=$('coupe');$('ph').value=+k.value<+k.max?k.value:1.2;$('dp').showModal();apercu()};
+$('ph').oninput=()=>{clearTimeout(tp);tp=setTimeout(()=>{if(!$('ph').checkValidity())return;$('coupe').value=$('ph').value;couper();apercu()},400)};
 for(const[i,f]of[['pdx','dxf'],['ppd','pdf']])$(i).onclick=()=>{const a=el('a');a.href=`/plan/${f}/${url(vu)}?h=${+$('ph').value}`;a.download='';a.click()};
 const AR=$('arbre');
 AR.oncontextmenu=e=>{const l=e.target.closest('.rg');if(!l||l.classList.contains('corb'))return;e.preventDefault();const q=l.getBoundingClientRect();menu(l,e.clientX||q.left+40,e.clientY||q.bottom)};
@@ -307,7 +308,14 @@ const RAMPE=['#2b3a8c','#2f7fa8','#4fb89a','#d9d27a','#f5f1e4'].map(x=>new THREE
 function rendu(){if(!demande)demande=requestAnimationFrame(()=>{demande=0;cam.position.set(c.x+dist*Math.cos(inc)*Math.cos(az),c.y+dist*Math.cos(inc)*Math.sin(az),c.z+dist*Math.sin(inc));cam.lookAt(c);so.position.copy(cam.position);so.target.position.copy(c);R.render(sc,cam);tracer()})}
 function cadrer(a,i){az=a;inc=i;boite.getCenter(c);dist=boite.getSize(new THREE.Vector3()).length()*.95/Math.min(1,cam.aspect);rendu()}
 function taille(){R.setSize(M.clientWidth,M.clientHeight);cam.aspect=M.clientWidth/M.clientHeight;cam.updateProjectionMatrix();rendu()}new ResizeObserver(taille).observe(M);
-function couper(){const v=+$('coupe').value;plan.constant=v>=100?1e6:boite.min.z+(boite.max.z-boite.min.z)*v/100;rendu()}$('coupe').oninput=couper;
+// Le curseur est en mètres au-dessus du sol, comme le plan. En butée, rien n'est coupé.
+let solz=0;
+function couper(){const k=$('coupe'),tout=+k.value>=+k.max;plan.constant=tout?1e6:solz+ +k.value;$('cv').textContent=tout?'tout':(+k.value).toFixed(2).replace('.',',')+' m';rendu()}
+function borner(neuf){const k=$('coupe'),H=boite.max.z-solz,tout=+k.value>=+k.max;k.max=Math.max(.2,Math.ceil(H*20)/20).toFixed(2);if(neuf)k.value=H>1.8?H*.9:k.max;else if(tout)k.value=k.max;couper()}
+// Même calcul que lidar_host.plan.hauteur_sol : couche la plus dense de la moitié basse.
+function trouverSol(P){const Z=[];for(let i=2;i<P.length;i+=3*Math.max(1,P.length/3>>15))Z.push(P[i]);Z.sort((a,b)=>a-b);const q=f=>Z[Math.floor((Z.length-1)*f)],b=q(.005)-.1,m=(q(.005)+q(.995))/2,N={};let k=0,n=0;
+ for(const z of Z)if(z>=b&&z<=m){const j=Math.floor((z-b)/.02);N[j]=(N[j]||0)+1;if(N[j]>n){n=N[j];k=j}}const L=Z.filter(z=>z>=b+k*.02-.02&&z<=b+k*.02+.04);return L.length?L[L.length>>1]:Z[0]||0}
+$('coupe').oninput=couper;
 $('v3').onclick=()=>cadrer(.8,.75);$('vd').onclick=()=>cadrer(-Math.PI/2,1.5);
 const pts=new Map();let pince=0;const D=R.domElement;
 D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);if(!pts.size)appui=[e.clientX,e.clientY];else appui=null;pts.set(e.pointerId,[e.clientX,e.clientY]);pince=0};D.onpointerup=D.onpointercancel=e=>{pts.delete(e.pointerId);pince=0;if(mesure&&e.type==='pointerup'&&e.button===0&&appui&&Math.hypot(e.clientX-appui[0],e.clientY-appui[1])<6)pointer(e)};
@@ -353,7 +361,7 @@ function ajouter(v,F){const a=v.n,b=a+F.length/3;
   if(obj){sc.remove(obj);obj.geometry.dispose();obj.geometry=g}else obj=new THREE.Points(g,new THREE.PointsMaterial({size:.014,vertexColors:true}));obj.frustumCulled=false;sc.add(obj)}
  v.P.set(F,a*3);v.n=b;const g=obj.geometry,premier=!v.z1;let de=a;
  if(premier||b>=v.palier){etendue(v);de=0;while(v.palier<=b)v.palier*=2;const r=boite.max.x,q=Math.ceil(r+1)*2;if(grille)sc.remove(grille);grille=new THREE.GridHelper(q,q,'#33383d','#262a2e');grille.rotation.x=Math.PI/2;grille.position.set(0,0,boite.min.z-.02);sc.add(grille);
-  if(premier){$('coupe').value=boite.max.z-boite.min.z>1.8?90:100;$('centre').hidden=true;$('bas').hidden=false}couper();if(!touche)cadrer(premier?.8:az,premier?.75:inc)}
+  solz=boite.min.z;borner(premier);if(premier){$('centre').hidden=true;$('bas').hidden=false}if(!touche)cadrer(premier?.8:az,premier?.75:inc)}
  teinter(v,de,b);for(const[n,d]of[['position',a],['color',de]]){const t=g.attributes[n];t.updateRange={offset:d*3,count:(b-d)*3};t.needsUpdate=true}
  g.setDrawRange(0,b);$('nom').lastChild.textContent=nb(b)+' points';rendu()}
 for(const e of['pointerdown','wheel'])D.addEventListener(e,()=>{touche=true},{passive:true});
@@ -367,7 +375,7 @@ async function voir(n,suite){const garder=suite&&vif&&obj;if(!garder)A=[];if(vif
  if(nt){g.setIndex(new THREE.BufferAttribute(new Uint32Array(b,8+nv*12,nt*3),1));g.computeVertexNormals();obj=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}
  else obj=new THREE.Points(g,new THREE.PointsMaterial({size:.014,vertexColors:true}));
  sc.add(obj);g.computeBoundingBox();boite.copy(g.boundingBox);const t=boite.getSize(new THREE.Vector3()),q=Math.ceil(Math.max(t.x,t.y)/2+1)*2;grille=new THREE.GridHelper(q,q,'#33383d','#262a2e');grille.rotation.x=Math.PI/2;boite.getCenter(grille.position);grille.position.z=boite.min.z-.02;sc.add(grille);
- $('coupe').value=t.z>1.8?90:100;couper();garder?rendu():cadrer(.8,.75);$('centre').hidden=true;$('bas').hidden=false;
+ solz=trouverSol(P);borner(true);garder?rendu():cadrer(.8,.75);$('centre').hidden=true;$('bas').hidden=false;
  $('nom').lastChild.textContent=`${nb(nt||nv)} ${nt?'triangles':'points'} · ${[t.x,t.y,t.z].map(v=>v.toFixed(1).replace('.',',')).join(' × ')} m`}
 setInterval(maj,2000);maj();
 </script>

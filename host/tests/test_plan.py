@@ -29,6 +29,13 @@ def test_cotes():
     assert d.min(axis=1).max() < 0.03          # murs droits sur la feuille
 
 
+def test_coupe_pres_du_plafond_et_du_sol():
+    for h, lue in ((2.45, 2.42), (4, 2.42), (2.2, 2.2), (0.15, 0.15)):
+        pl = coupe(piece(), h)
+        assert abs(pl["hauteur"] - lue) < 0.03
+        assert np.allclose(sorted(map(cote, pl["murs"])), [2, 2.5, 3, 3.5, 5, 6], atol=0.04)
+
+
 def test_fichiers():
     pl = coupe(piece(), 1.2)
     t = dxf(pl).decode().split("\r\n")

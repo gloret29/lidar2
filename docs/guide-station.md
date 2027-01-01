@@ -130,8 +130,9 @@ autre : zoomer pour viser juste, et compter 1 à 3 cm d'incertitude avec ce LiDA
 
 ## Obtenir un plan
 
-**Plan** coupe la pièce à la hauteur voulue au-dessus du sol (1,20 m par défaut, au-dessus de la
-plupart des meubles) et reconnaît les murs.
+**Plan** coupe la pièce à la hauteur réglée par le curseur **Couper en hauteur**, en mètres au-dessus
+du sol, et reconnaît les murs. Curseur sur « tout » : la coupe se fait à 1,20 m. La hauteur reste
+modifiable dans la fenêtre du plan, et la vue 3D suit.
 
 - **PDF** : une page A4 à l'échelle. Imprimer à 100 % et contrôler la barre à la règle.
 - **DXF** : pour LibreCAD, AutoCAD, FreeCAD. Unité : le millimètre. Calques `MURS`, `COTES` et
