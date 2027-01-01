@@ -48,6 +48,24 @@ pct enter 119
 
 ## Mesurer une pièce
 
+### Relevé guidé, le plus simple
+
+Bouton **Nouveau relevé guidé** de l'explorateur, puis le nom de la pièce. La station crée la
+catégorie, y range les scans et contrôle chaque position dès qu'elle arrive :
+
+| Message | Que faire |
+|---|---|
+| 50 % en commun ou plus | passer à la position suivante |
+| juste assez | accepté, mais rester plus près la prochaine fois |
+| pas assez, à refaire | rapprocher le scanner de la position précédente |
+| orientation incertaine, à refaire | pièce trop symétrique : viser un endroit d'où l'on voit un détail reconnaissable |
+
+**Attendre le résultat avant de déplacer le trépied.** **Refaire la dernière** met son scan à la
+corbeille. Rien n'est assemblé tout seul : c'est le bouton **Assembler** qui le fait, avec les
+seules positions acceptées. **Quitter** garde les scans.
+
+### À la main
+
 1. Bouton **Nouvelle catégorie** en haut de l'explorateur, par exemple « Salon ». Clic droit sur
    elle, puis **Ranger ici les prochains scans**.
 2. Faire un scan par position ([conseils de placement](operation.md)), avec **Lancer le
@@ -55,7 +73,10 @@ pct enter 119
 3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
    référence ; la place des autres est calculée.
 4. Le résultat s'affiche : les murs doivent se superposer, pas apparaître en double.
-5. **Nettoyer** le nuage assemblé, pour retirer les points isolés.
+5. **Nettoyer** le nuage assemblé, pour retirer les points isolés. Trois forces : commencer par
+   **Normal**. Sur un scan non assemblé, le nettoyage retire aussi les points fantômes que le
+   LiDAR invente au bord des objets ; nettoyer **avant** d'assembler est donc préférable si l'on
+   en voit beaucoup.
 6. **Mailler** le nuage nettoyé pour obtenir une surface.
 7. Au besoin, **Nettoyer** aussi le maillage : il devient bien plus léger.
 
@@ -100,6 +121,30 @@ Le triangle signale une remarque sur le scan : la lire en laissant la souris des
 
 Un scan supprimé reste 30 jours dans la corbeille. Supprimer une catégorie ne supprime
 pas ses scans.
+
+## Mesurer une distance
+
+**Mesurer**, puis cliquer sur deux points. La distance s'affiche avec sa part horizontale et sa
+part verticale. Un troisième clic recommence, Échap termine. La mesure va d'un point relevé à un
+autre : zoomer pour viser juste, et compter 1 à 3 cm d'incertitude avec ce LiDAR.
+
+## Obtenir un plan
+
+**Plan** coupe la pièce à la hauteur voulue au-dessus du sol (1,20 m par défaut, au-dessus de la
+plupart des meubles) et reconnaît les murs.
+
+- **PDF** : une page A4 à l'échelle. Imprimer à 100 % et contrôler la barre à la règle.
+- **DXF** : pour LibreCAD, AutoCAD, FreeCAD. Unité : le millimètre. Calques `MURS`, `COTES` et
+  `POINTS`, ce dernier pour vérifier.
+
+Un meuble plus haut que la coupe apparaît comme un mur, et un mur caché manque. Partir d'un
+nuage assemblé. Les cotes sont celles des parties vues, pas un relevé de géomètre.
+
+## Calibrer le montage
+
+Menu **⋯** d'un scan, **Calibrer avec ce scan** : voir [Calibration](calibration.md#calibration-assistée).
+La station garde les mesures brutes de chaque scan (fichier `.npz`) ; **Recalculer** refait un
+ancien scan avec la calibration actuelle. Les scans antérieurs au 1er janvier 2027 n'en ont pas.
 
 ## Exporter vers un autre logiciel
 

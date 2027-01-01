@@ -168,13 +168,42 @@ def smooth_mesh(
     raise ValueError(f"méthode de lissage inconnue : {method}")
 
 
-def clean_cloud(cloud: o3d.geometry.PointCloud, k: int = 12, ratio: float = 3.0):
+def ghost_points(rho: np.ndarray, theta_deg: np.ndarray, psi_deg: np.ndarray) -> np.ndarray:
+    """Points fantômes au bord des objets (masque).
+
+    Quand le faisceau mord à la fois sur un objet et sur le mur derrière, le LiDAR
+    donne une distance intermédiaire. Un tel point tombe entre ses deux voisins
+    et ne prolonge ni la surface d'avant, ni celle d'après. Sur un plan, 1/rho
+    varie presque linéairement d'un rayon à l'autre : c'est le test utilisé.
+    """
+    out = np.zeros(len(rho), dtype=bool)
+    if len(rho) < 5:
+        return out
+    pas = (np.diff(theta_deg) + 180) % 360 - 180
+    lie = (np.abs(pas) < 3 * np.median(np.abs(pas))) & (np.abs(np.diff(psi_deg)) < 1.0)
+    suite = lie[:-3] & lie[1:-2] & lie[2:-1] & lie[3:]
+    inv = 1.0 / np.maximum(rho, 1e-3)
+    a2, a1, r, b1, b2 = (rho[i:len(rho) - 4 + i] for i in range(5))
+    i2, i1, _, j1, j2 = (inv[i:len(rho) - 4 + i] for i in range(5))
+    entre = ((a1 - r) * (r - b1) > 0) & (np.minimum(np.abs(a1 - r), np.abs(r - b1)) > 0.05)
+    tol = np.maximum(0.06, 0.02 * r)
+    hors = lambda v: np.abs(np.where(v > 1e-3, 1 / np.maximum(v, 1e-3), 1e3) - r) > tol
+    out[2:-2] = suite & entre & hors(2 * i1 - i2) & hors(2 * j1 - j2)
+    return out
+
+
+# Nettoyage : rapport toléré avec les voisins, plafond en multiple de l'écart médian.
+NIVEAUX = {"leger": (5.0, 12.0, 0.2), "normal": (3.0, 7.0, 0.12), "fort": (2.0, 4.0, 0.07)}
+
+
+def clean_cloud(cloud: o3d.geometry.PointCloud, k: int = 12, niveau: str = "normal"):
     """Retire les points isolés.
 
     Un point part s'il est bien plus isolé que ses voisins, ou si ses voisins sont
     trop loin dans l'absolu (bruit dispersé, dont chaque point est le voisin d'un
     autre). Le plafond suit la densité du nuage pour garder les murs lointains.
     """
+    ratio, fois, mini = NIVEAUX[niveau]
     if len(cloud.points) <= k:
         return cloud
     pts = o3d.core.Tensor(np.asarray(cloud.points, dtype=np.float32))
@@ -183,7 +212,7 @@ def clean_cloud(cloud: o3d.geometry.PointCloud, k: int = 12, ratio: float = 3.0)
     idx, d2 = nns.knn_search(pts, k + 1)
     d = np.sqrt(d2.numpy()[:, 1:]).mean(axis=1)
     around = np.median(d[idx.numpy()[:, 1:]], axis=1)
-    cap = max(7 * np.median(d), 0.12)
+    cap = max(fois * np.median(d), mini)
     return cloud.select_by_index(np.flatnonzero((d <= ratio * np.maximum(around, 0.005)) & (d <= cap)))
 
 
@@ -224,10 +253,18 @@ def main_clean() -> None:
     ap = argparse.ArgumentParser(description="Nettoie un nuage (.pcd) ou un maillage (.ply)")
     ap.add_argument("input", type=Path)
     ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--niveau", choices=tuple(NIVEAUX), default="normal")
     args = ap.parse_args()
     if args.input.suffix == ".pcd":
         src = o3d.io.read_point_cloud(str(args.input))
-        out = clean_cloud(src)
+        brut = args.input.with_suffix(".npz")
+        net = src
+        if brut.exists():
+            from lidar_host.calibrate import charger_brut
+            b = charger_brut(brut)
+            if len(b["rho"]) == len(src.points):
+                net = src.select_by_index(np.flatnonzero(~ghost_points(b["rho"], b["theta"], b["psi"])))
+        out = clean_cloud(net, niveau=args.niveau)
         a, b, quoi = len(src.points), len(out.points), "points"
         ok = b and o3d.io.write_point_cloud(str(args.output), out)
     else:

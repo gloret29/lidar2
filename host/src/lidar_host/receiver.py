@@ -22,6 +22,7 @@ class CloudAccumulator:
     def __init__(self, calib: Calibration, max_points: int = 4_000_000) -> None:
         self._lock = threading.Lock()
         self._chunks: list[np.ndarray] = []
+        self._raw: list[tuple] = []   # mesures des mêmes points, pour recalculer ou calibrer
         self._count = 0
         self._max = max_points
         self.calib = calib
@@ -64,6 +65,9 @@ class CloudAccumulator:
         with self._lock:
             if self._count + pts.shape[0] <= self._max:
                 self._chunks.append(pts)
+                self._raw.append((np.rint(packet.rho_m[mask] * 1000).astype(np.uint16),
+                                  np.rint(packet.theta_deg[mask] * 100).astype(np.uint16),
+                                  np.rint(packet.psi_deg[mask] * 1000).astype(np.int32), packet.intensity[mask]))
                 self._count += pts.shape[0]
             self.packets += 1
         return int(pts.shape[0])
@@ -75,6 +79,13 @@ class CloudAccumulator:
             if len(self._chunks) > 1:
                 self._chunks = [np.concatenate(self._chunks, axis=0)]
             return self._chunks[0]
+
+    def raw(self) -> dict:
+        """Mesures brutes, dans l'ordre de `snapshot`."""
+        with self._lock:
+            cols = [np.concatenate(c) for c in zip(*self._raw)] if self._raw else [np.empty(0)] * 4
+        return {**dict(zip(("rho_mm", "theta_cdeg", "psi_mdeg", "intensite"), cols)),
+                "gravite": np.asarray(self.calib.g_scan if self.calib.g_scan is not None else [], dtype=np.float64)}
 
     def __len__(self) -> int:
         return self._count

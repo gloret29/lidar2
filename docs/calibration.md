@@ -4,6 +4,22 @@ Cinq mesures à effectuer une fois pour toutes. Elles conditionnent directement
 la justesse du nuage : sans elles, le scanner produira un résultat
 géométriquement cohérent mais faux.
 
+## Calibration assistée
+
+À faire d'abord, dès le premier vrai scan. Elle remplace les réglages à la main du § 1.
+
+1. Choisir une pièce aux murs dégagés, avec au moins deux murs non parallèles. Scanner en qualité
+   **Normal** ou **Fin**, sans personne dans la pièce.
+2. Sur la station, menu **⋯** du scan, **Calibrer avec ce scan**.
+3. Comparer les valeurs et l'épaisseur des murs avant et après, puis **Appliquer**.
+4. Scanner une autre pièce et recommencer : les valeurs proposées doivent être presque les mêmes.
+   Sinon, **Revenir à la précédente** : c'est la pièce qui était en cause, pas le montage.
+
+Le calcul cherche le décalage du LiDAR (`tx`, `ty`) et sa rotation (`theta_offset_deg`) qui
+rendent plans les murs, le sol et le plafond. Il ne trouve ni la hauteur ni l'azimut, qui
+déplacent le nuage sans le déformer. Essais sur une pièce simulée : les valeurs sont retrouvées
+à environ 1 mm et 0,01° près. Aucun essai sur un vrai scan à ce jour.
+
 ## 1. Décalage optique du STL-19P ($t_x$)
 
 **La mesure la plus importante.** C'est la distance entre la face de fixation du

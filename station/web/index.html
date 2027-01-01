@@ -73,9 +73,14 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 .fin{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}#lc li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--trait)}#lc div{flex:1;min-width:0;overflow-wrap:anywhere}#lc small{display:block}
 #avis{position:fixed;left:50%;bottom:72px;translate:-50%;z-index:9;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:12px;background:#eceae5;color:#22252a;box-shadow:0 8px 28px #0006}#avis button{font-weight:700;color:#a03f0c;padding:2px 4px}
 @media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh minmax(0,1fr)}main{order:-1}aside{border:0}#aide{display:none}#haut{padding:10px 12px}#bas{left:12px;right:12px;bottom:10px}#nom b{font-size:15px}#bas input{width:90px}#tache{top:auto;bottom:64px;width:max-content}}
+#rl{border-top:1px solid var(--trait);padding:12px 18px}#rl .titre{padding:0;min-height:0}#rl ol{list-style:none;margin:6px 0;padding:0;max-height:22dvh;overflow:auto}#rl li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}#rl li b{flex:none;font-weight:600}#rl li span{color:var(--doux)}#rl li.non span{color:var(--alerte);font-weight:600}#rl p{margin:0 0 10px;font-size:13.5px;color:var(--doux)}#rl .btn{padding:7px 10px}
+#trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}#trace line{stroke:#f0935a;stroke-width:2.5}#trace circle{fill:#101214;stroke:#f0935a;stroke-width:2.5}#trace [hidden]{display:none}
+#cote{position:absolute;translate:-50% calc(-100% - 12px);padding:7px 12px;border-radius:10px;background:#eceae5;color:#22252a;pointer-events:none;text-align:center;box-shadow:0 4px 16px #0006;white-space:nowrap}#cote[hidden]{display:none}#cote.fixe{left:50%!important;top:auto!important;bottom:70px;translate:-50%}#cote b{display:block;font-size:18px;font-variant-numeric:tabular-nums}#cote small{color:#55585d}
+#bas [aria-pressed=true]{background:#f0935a;color:#22160d}#bas [aria-pressed=true]:hover{background:#f0935a}.mesure canvas{cursor:crosshair}
+#dp{width:min(720px,calc(100vw - 32px))}#dp .champ input{max-width:140px}#pv{display:block;width:100%;height:min(48dvh,420px);margin-bottom:8px;background:#fff;border-radius:10px;stroke:none;fill:none}#pv text{stroke:#fff;stroke-width:.25em;stroke-linejoin:round;paint-order:stroke}#da table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:14px}#da th,#da td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--trait);font-variant-numeric:tabular-nums}#da th:first-child,#da td:first-child{text-align:left}
 @media(prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}
 </style>
-<svg hidden><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-points" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol><symbol id="i-dos" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-fl" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-nuage" viewBox="0 0 24 24"><path stroke-width="2.6" d="M5 17h.01M10 19h.01M15 17h.01M19 18h.01M7 12h.01M12 13h.01M17 12h.01M9 7h.01M14 8h.01M12 4h.01"/></symbol><symbol id="i-surf" viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3zM12 10v4M12 16.8h.01"/></symbol><symbol id="i-corb" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/></symbol><symbol id="i-replier" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol><symbol id="i-dosplus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10.5v5M9.5 13h5"/></symbol><symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-reglage" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol></svg>
+<svg hidden><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-points" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol><symbol id="i-trajet" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></symbol><symbol id="i-dos" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-fl" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-nuage" viewBox="0 0 24 24"><path stroke-width="2.6" d="M5 17h.01M10 19h.01M15 17h.01M19 18h.01M7 12h.01M12 13h.01M17 12h.01M9 7h.01M14 8h.01M12 4h.01"/></symbol><symbol id="i-surf" viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3zM12 10v4M12 16.8h.01"/></symbol><symbol id="i-corb" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/></symbol><symbol id="i-replier" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol><symbol id="i-dosplus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10.5v5M9.5 13h5"/></symbol><symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-reglage" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol></svg>
 
 <aside>
  <header><h1>Scans lidar2</h1><button class="ico" id="regl" aria-label="Firmware du scanner" title="Firmware du scanner"><svg><use href="#i-reglage"/></svg></button></header>
@@ -83,7 +88,8 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
   <div class="prog" id="prog" hidden><i></i></div>
   <div class="qualite" id="qual" role="group" aria-label="Qualité du scan" hidden><button data-v="4">Rapide<small></small></button><button data-v="2">Normal<small></small></button><button data-v="1">Fin<small></small></button></div>
   <div class="rang" id="cmd"><button class="btn p" id="lan" hidden>Lancer le scan</button><button class="btn p" id="dir" hidden>Voir en direct</button><button class="btn" id="arr" hidden>Arrêter</button><button class="btn urg" id="urg" hidden>Arrêt d'urgence</button><button class="btn" id="reg" hidden></button></div></section>
- <div class="barre"><h2>Explorateur</h2><button class="ico" id="cn" aria-label="Nouvelle catégorie" title="Nouvelle catégorie"><svg><use href="#i-dosplus"/></svg></button><button class="ico" id="rep" aria-label="Tout replier" title="Tout replier"><svg><use href="#i-replier"/></svg></button></div>
+ <section id="rl" aria-label="Relevé guidé" hidden><div class="titre"><b></b><button class="t" id="rlf">Quitter</button></div><ol></ol><p role="status"></p><div class="rang"><button class="btn p" id="rla">Assembler</button><button class="btn" id="rlr">Refaire la dernière</button></div></section>
+ <div class="barre"><h2>Explorateur</h2><button class="ico" id="nr" aria-label="Nouveau relevé guidé" title="Nouveau relevé guidé"><svg><use href="#i-trajet"/></svg></button><button class="ico" id="cn" aria-label="Nouvelle catégorie" title="Nouvelle catégorie"><svg><use href="#i-dosplus"/></svg></button><button class="ico" id="rep" aria-label="Tout replier" title="Tout replier"><svg><use href="#i-replier"/></svg></button></div>
  <div class="defile"><div id="arbre" role="tree" aria-label="Catégories et scans" aria-multiselectable="true"></div></div>
  <div id="sel" hidden><div class="titre"><b id="nsel"></b><button class="t" id="rien">Tout décocher</button></div>
   <div class="rang"><button class="btn p" id="ass">Assembler</button><button class="btn" id="mv">Déplacer</button><button class="btn" id="sup">Supprimer</button></div>
@@ -93,11 +99,13 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 <main>
  <div id="centre">Choisissez un scan dans la liste</div>
  <div id="haut" hidden><div id="nom"><b></b><small></small></div>
-  <div class="rang"><button class="btn" id="net" title="Retire les points ou morceaux isolés, dans un nouveau fichier">Nettoyer</button><button class="btn" id="mai" title="Transforme les points en surface, dans un nouveau fichier">Mailler</button>
+  <div class="rang"><details class="menu" id="netm"><summary class="btn">Nettoyer<svg><use href="#i-bas"/></svg></summary><div id="net"><button data-n="leger">Léger<small>Ne retire que l'évident</small></button><button data-n="normal">Normal<small>Points isolés et bords flous</small></button><button data-n="fort">Fort<small>Peut entamer les détails fins</small></button></div></details><button class="btn" id="mai" title="Transforme les points en surface, dans un nouveau fichier">Mailler</button>
   <details class="menu" id="tel"><summary class="btn p">Télécharger<svg><use href="#i-bas"/></svg></summary><div id="fmt"></div></details>
-  <details class="menu" id="plus"><summary class="btn" aria-label="Autres actions"><svg><use href="#i-points"/></svg></summary><div><button id="ren">Renommer</button><button id="jet">Supprimer</button></div></details></div></div>
+  <details class="menu" id="plus"><summary class="btn" aria-label="Autres actions"><svg><use href="#i-points"/></svg></summary><div><button id="ren">Renommer</button><button id="cal">Calibrer avec ce scan<small>Corrige le montage du LiDAR</small></button><button id="rec">Recalculer<small>Avec la calibration actuelle</small></button><button id="jet">Supprimer</button></div></details></div></div>
+ <svg id="trace" aria-hidden="true"><line/><circle r="5"/><circle r="5"/></svg><div id="cote" role="status" hidden></div>
  <div id="tache" role="status" hidden><i></i><span></span></div>
  <div id="bas" hidden><div class="groupe"><button id="v3">Vue 3D</button><button id="vd">Dessus</button></div>
+  <div class="groupe"><button id="mes" aria-pressed="false">Mesurer</button><button id="plb">Plan</button></div>
   <div class="groupe"><label>Couper en hauteur<input type="range" id="coupe" min="2" max="100" value="100"></label></div><small id="aide">Glisser pour tourner, molette pour zoomer, clic droit pour déplacer. Carreaux de 1 m.</small></div>
 </main>
 
@@ -105,6 +113,8 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 <dialog id="dd"><h3>Déplacer vers</h3><p id="dt"></p><ul id="ld"></ul><div class="fin"><button class="btn" data-f>Annuler</button></div></dialog>
 <dialog id="dc"><h3>Corbeille</h3><p>Chaque scan est effacé définitivement après 30 jours.</p><ul id="lc"></ul><div class="fin"><button class="btn" id="cv">Vider maintenant</button><button class="btn p" data-f>Fermer</button></div></dialog>
 <dialog id="dk"><div id="kt"><h3></h3><small role="status"></small></div><pre id="kl" tabindex="0" aria-label="Console"></pre><div class="fin"><button class="btn" id="kc">Copier</button><button class="btn p" data-f>Fermer</button></div></dialog>
+<dialog id="dp"><h3>Plan de la pièce</h3><label class="champ">Hauteur de coupe au-dessus du sol, en mètres<input id="ph" type="number" min="0.1" max="6" step="0.1" value="1.2"></label><svg id="pv" role="img" aria-label="Aperçu du plan"></svg><small id="pi" role="status"></small><div class="fin"><button class="btn" data-f>Fermer</button><button class="btn" id="pdx">DXF</button><button class="btn p" id="ppd">PDF à l'échelle</button></div></dialog>
+<dialog id="da"><h3>Calibration</h3><p id="at"></p><table id="av"><thead><tr><th></th><th>Actuelle</th><th>Proposée</th></tr></thead><tbody></tbody></table><small id="an"></small><div class="fin"><button class="btn" id="ab">Revenir à la précédente</button><button class="btn" id="ax">Fermer</button><button class="btn p" id="ao">Appliquer</button></div></dialog>
 <dialog id="df"><h3>Firmware du scanner</h3><p id="fwi"></p><button class="btn" id="comp">Récupérer et compiler la dernière version</button> <button class="btn" id="kv">Voir la console</button><hr>
  <form id="env"><p>Scanner : <b id="adr"></b> <button class="lien" type="button" id="chg">Modifier l'adresse</button></p><label class="champ" id="mdpl" hidden>Mot de passe de la page du scanner<input name="mdp" type="password" autocomplete="off"></label>
  <small id="mdpn"></small><div class="fin"><button class="btn" type="button" data-f>Fermer</button><button class="btn p" id="envb">Envoyer au scanner</button></div></form></dialog>
@@ -124,14 +134,14 @@ function demander(titre,texte,ok,champ,valeur=''){const d=$('dq'),i=d.querySelec
  i.required=!!champ;i.value=valeur;d.querySelector('[value=ok]').textContent=ok;d.returnValue='';d.showModal();if(champ)i.select();return new Promise(r=>d.onclose=()=>r(d.returnValue==='ok'?(champ?i.value.trim():true):null))}
 // Entrée valide la question au lieu d'activer « Annuler », premier bouton du formulaire.
 $('dq').querySelector('input').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('dq').querySelector('[value=ok]').click()}};
-async function poster(u,corps){try{const r=await fetch(u,{method:'POST',headers:{'X-Lidar':'1'},body:JSON.stringify(corps)}),j=await r.json();if(!r.ok){avis(j.erreur);await maj();return false}await maj();return true}catch{avis('La station ne répond pas');return false}}
+async function poster(u,corps){try{const r=await fetch(u,{method:'POST',headers:{'X-Lidar':'1'},body:JSON.stringify(corps)}),j=await r.json();if(!r.ok){avis(j.erreur);await maj();return false}if(/\/(assembler|mailler|nettoyer|calibrer|recalculer)$/.test(u))etaitOcc=true;await maj();return true}catch{avis('La station ne répond pas');return false}}
 async function calcul(u,corps){lance=dos(corps.scans[0]);if(!await poster(u,corps))lance=null}
 
 async function maj(){let d;try{d=await(await fetch('/api/etat')).json()}catch{etat('ko','La station ne répond pas');return}
  D0=d;if(d.points&&d.serie!==vif?.serie&&d.serie!==quitte)suivre(d.serie);panneau(d);
- const occ=occupe();$('tache').hidden=!occ;$('tache').lastChild.textContent=d.tache.nom+' en cours…';
+ guide(d);const occ=occupe();$('tache').hidden=!occ;$('tache').lastChild.textContent=d.tache.nom+' en cours…';
  dessiner();
- if(etaitOcc&&!occ){const m=d.tache.etat.match(/^terminé : (\S+\.(?:pcd|ply))/),s=m&&lance!==null&&d.scans.find(s=>s.nom===m[1]&&s.cat===lance);avis(d.tache.nom+' '+d.tache.etat);if(s){sel.clear();cle='';voir(s.id)}lance=null}
+ if(etaitOcc&&!occ){const m=d.tache.etat.match(/^terminé : (\S+\.(?:pcd|ply))/),s=m&&lance!==null&&d.scans.find(s=>s.nom===m[1]&&s.cat===lance);if(d.tache.nom==='Calibration'&&d.tache.etat.startsWith('terminé'))ouvrirCalib();else avis(d.tache.nom+' '+d.tache.etat);if(s){sel.clear();cle='';voir(s.id)}lance=null}
  etaitOcc=occ;if(!vu&&!vif&&!voir.fait){voir.fait=true;const s=trouve(localStorage.vu)||d.scans[0];if(s)voir(s.id)}}
 const PH={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé'],testing:['Test d’envoi','Mesures fictives'],dirtest:['Essai du sens du moteur','Regardez la tête de dessus']};
 const duree=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):'')};
@@ -194,7 +204,7 @@ function dessiner(){const d=D0;if(!d)return;for(const i of sel)if(!trouve(i))sel
  $('ordre').textContent=!pts?'Seuls les nuages de points s’assemblent.':n<2?'Cochez un deuxième scan pour assembler.':'Cochez dans l’ordre du parcours : le numéro 1 sert de référence.';
  $('cv').disabled=occ;if(!d.corbeille.length&&$('dc').open)$('dc').close();
  $('lc').replaceChildren(...d.corbeille.map(o=>{const li=el('li'),v=el('div');v.append(el('b',court(o.nom)),el('small',nomc(o.cat)));li.append(v,bt('Restaurer',()=>poster('/api/scans',{action:'restaurer',id:o.id}),occ,'btn'));return li}));
- const s=trouve(vu);$('haut').hidden=!s&&!vif;$('haut').classList.toggle('vif',!!vif&&!vif.fini);$('haut').classList.toggle('fini',!!vif?.fini);if(s){$('nom').firstChild.textContent=court(s.nom);$('mai').hidden=!pcd(s.nom);$('net').disabled=$('mai').disabled=$('ren').disabled=$('jet').disabled=occ;
+ const s=trouve(vu);$('haut').hidden=!s&&!vif;$('haut').classList.toggle('vif',!!vif&&!vif.fini);$('haut').classList.toggle('fini',!!vif?.fini);$('plb').hidden=!s;if(s){$('nom').firstChild.textContent=court(s.nom);$('mai').hidden=!pcd(s.nom);$('cal').hidden=$('rec').hidden=!s.brut;$('cal').disabled=$('rec').disabled=occ;for(const b of $('net').children){b.disabled=occ;b.hidden=!pcd(s.nom)&&b.dataset.n!=='normal'}$('mai').disabled=$('ren').disabled=$('jet').disabled=occ;
   const F=pcd(s.nom)?[['ply','PLY','Blender, MeshLab'],['pcd','PCD','CloudCompare, Open3D'],['xyz','XYZ','fichier texte']]:[['glb','GLB','Blender, le plus simple'],['obj','OBJ','la plupart des logiciels 3D'],['stl','STL','CAO, impression 3D'],['ply','PLY','Blender, MeshLab']];
   $('fmt').replaceChildren(...F.map(([x,t,p])=>{const b=bt(t,()=>{const a=el('a');a.href='/export/'+x+'/'+url(s.id);a.download='';a.click()});b.append(el('small',p));return b}))}
  else if(vu){vu=null;vider()}
@@ -217,6 +227,37 @@ function menu(e,x,y){fermerMenu();const k=e.dataset.k,occ=occupe(),m=$('ctx'),B=
   it('Déplacer vers…',()=>deplacerVers(l),occ||!D0.categories.length);if(un){tr();it('Nettoyer',()=>calcul('/api/nettoyer',{scans:[i]}),occ);if(pcd(i))it('Mailler',()=>calcul('/api/mailler',{scans:[i]}),occ)}tr();it(un?'Supprimer':`Supprimer ${l.length} scans`,()=>jeter(l),occ)}
  else return;
  e.classList.add('menu');m.replaceChildren(...B);m.hidden=false;m.style.left=Math.max(8,Math.min(x,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-8))+'px';(B.find(b=>!b.disabled&&b.tagName==='BUTTON')||m).focus()}
+// --- Relevé guidé : une position après l'autre, avec contrôle du recouvrement.
+const AV={calcul:['contrôle en cours…',0],reference:['sert de référence',0],bon:['',0],juste:['juste assez',0],insuffisant:['pas assez, à refaire',1],ambigu:['orientation incertaine, à refaire',1]};
+let clr='';
+function guide(d){const r=d.releve,occ=occupe(),k=JSON.stringify([r,occ,d.scanner.scan_busy]);$('rl').hidden=!r;$('nr').disabled=!!r||occ;if(!r||k===clr)return;clr=k;const P=r.positions,der=P.at(-1),mal=der&&AV[der.avis]?.[1],cal=der?.avis==='calcul';
+ $('rl').querySelector('b').textContent='Relevé « '+r.cat+' »';
+ $('rl').querySelector('ol').replaceChildren(...P.map((p,i)=>{const[t,x]=AV[p.avis]||['',0],li=el('li',null,x?'non':'');li.append(el('b','Position '+(i+1)),el('span',[p.recouvrement!=null&&p.recouvrement+' % en commun',t].filter(Boolean).join(', ')));return li}));
+ $('rl').querySelector('p').textContent=!P.length?'Posez le scanner à un endroit dégagé, puis lancez le scan.':cal?'Ne déplacez pas encore le scanner.':mal?'Cette position ne se raccorde pas. Rapprochez le scanner de la précédente et refaites-la.':`Pour la position ${P.length+1}, avancez de 2 à 4 m, en gardant en vue au moins la moitié de ce qui est déjà relevé.`;
+ const b=P.filter(p=>p.pose);$('rla').textContent=`Assembler les ${b.length} positions`;$('rla').hidden=b.length<2;$('rla').disabled=occ;$('rlr').hidden=!P.length;$('rlr').disabled=occ}
+$('nr').onclick=async()=>{const n=await demander('Nouveau relevé','Une pièce vue de plusieurs endroits. La station range les positions ensemble et vérifie après chaque scan qu’elles se raccorderont.','Commencer','Nom de la pièce');if(n&&await poster('/api/releve',{action:'commencer',nom:n}))ouvrir(nette(n),true)};
+$('rlr').onclick=async()=>{const n=D0.releve.positions.length;if(await demander(`Refaire la position ${n} ?`,'Son scan ira à la corbeille. Le prochain scan prendra sa place.','Refaire'))poster('/api/releve',{action:'refaire'})};
+$('rlf').onclick=async()=>{if(await demander('Quitter le relevé ?','Les scans restent dans leur catégorie et pourront être assemblés plus tard.','Quitter le relevé'))poster('/api/releve',{action:'terminer'})};
+$('rla').onclick=()=>{const r=D0.releve;calcul('/api/assembler',{scans:r.positions.filter(p=>p.pose).map(p=>r.cat+'/'+p.nom)})};
+// --- Calibration
+const vg=(v,u,n=1)=>v==null?'':v.toFixed(n).replace('.',',')+' '+u;
+function ouvrirCalib(){const c=D0.calibration,p=c.proposee;if(!p)return;const L=[['Décalage vers l’avant','tx','mm',1],['Décalage de côté','ty','mm',1],['Rotation du LiDAR','theta','°',2]],net=L.some(([,k])=>Math.abs(p[k]-c[k])>p['incert_'+k]);
+ $('at').textContent=p.essai?`Calculée sur « ${p.scan} », un scan fictif : elle montre le principe mais ne dit rien de votre montage.`:net?`D’après « ${p.scan} », l’épaisseur des murs passerait de ${vg(p.avant_mm,'mm')} à ${vg(p.apres_mm,'mm')}.`:`D’après « ${p.scan} », votre montage est déjà bien réglé : l’écart est plus petit que l’incertitude.`;
+ $('av').tBodies[0].replaceChildren(...L.map(([t,k,u,n])=>{const r=el('tr');r.append(el('td',t),el('td',vg(c[k],u,n)),el('td',vg(p[k],u,n)+' ± '+vg(p['incert_'+k],u,n)));return r}));
+ $('an').textContent=`${p.plans} surfaces planes utilisées. Vaut pour les prochains scans ; les anciens peuvent être recalculés.`;$('ao').hidden=p.essai||!net;$('ab').hidden=!c.precedente;$('da').showModal()}
+$('ao').onclick=async()=>{$('da').close();if(await poster('/api/calibration',{action:'appliquer'}))avis('Calibration appliquée aux prochains scans')};
+$('ab').onclick=async()=>{$('da').close();if(await poster('/api/calibration',{action:'revenir'}))avis('Calibration précédente rétablie')};$('ax').onclick=()=>$('da').close();
+// --- Plan
+let tp=0,np=0;
+async function apercu(){const moi=++np,h=+$('ph').value,S=$('pv');S.replaceChildren();$('pi').textContent='Calcul de la coupe…';$('pdx').disabled=$('ppd').disabled=true;let d;
+ try{const r=await fetch(`/plan/json/${url(vu)}?h=${h}`);d=await r.json();if(!r.ok)throw d.erreur}catch(e){if(moi===np)$('pi').textContent=typeof e==='string'?e[0].toUpperCase()+e.slice(1):'La station ne répond pas';return}if(moi!==np)return;
+ const Q=d.murs.length?d.murs.flat():d.points,X=Q.map(p=>p[0]),Y=Q.map(p=>p[1]),mn=Math.min(...X),mx=Math.max(...X),my=Math.min(...Y),My=Math.max(...Y),m=.45,W=mx-mn+2*m,H=My-my+2*m,px=Math.max(W/S.clientWidth,H/S.clientHeight),N=t=>document.createElementNS('http://www.w3.org/2000/svg',t);
+ S.setAttribute('viewBox',`${mn-m} ${-My-m} ${W} ${H}`);const pt=N('path');pt.setAttribute('d',d.points.map(p=>`M${p[0]} ${-p[1]}h0`).join(''));pt.setAttribute('stroke','#aab');pt.setAttribute('stroke-width',1.6*px);pt.setAttribute('stroke-linecap','round');S.append(pt);
+ d.murs.forEach((s,i)=>{const[a,b]=s,l=N('line');[['x1',a[0]],['y1',-a[1]],['x2',b[0]],['y2',-b[1]],['stroke','#1d2126'],['stroke-width',2.6*px],['stroke-linecap','round']].forEach(v=>l.setAttribute(...v));S.append(l);if(d.cotes[i]<45*px)return;
+  let an=Math.atan2(a[1]-b[1],b[0]-a[0])*180/Math.PI;if(an>90)an-=180;if(an<=-90)an+=180;const t=N('text'),x=(a[0]+b[0])/2,y=-(a[1]+b[1])/2;t.textContent=d.cotes[i].toFixed(2).replace('.',',');[['x',x],['y',y-5*px],['font-size',13*px],['text-anchor','middle'],['fill','#a03f0c'],['font-weight',600],['transform',`rotate(${an} ${x} ${y})`]].forEach(v=>t.setAttribute(...v));S.append(t)});
+ $('pi').textContent=`${d.murs.length} murs ou meubles reconnus, cotes en mètres. PDF au 1:${d.echelle} sur une page A4.`;$('pdx').disabled=$('ppd').disabled=false}
+$('plb').onclick=()=>{$('dp').showModal();apercu()};$('ph').oninput=()=>{clearTimeout(tp);tp=setTimeout(()=>$('ph').checkValidity()&&apercu(),400)};
+for(const[i,f]of[['pdx','dxf'],['ppd','pdf']])$(i).onclick=()=>{const a=el('a');a.href=`/plan/${f}/${url(vu)}?h=${+$('ph').value}`;a.download='';a.click()};
 const AR=$('arbre');
 AR.oncontextmenu=e=>{const l=e.target.closest('.rg');if(!l||l.classList.contains('corb'))return;e.preventDefault();const q=l.getBoundingClientRect();menu(l,e.clientX||q.left+40,e.clientY||q.bottom)};
 AR.onkeydown=e=>{const l=e.target.closest('.rg');if(!l||e.target!==l||e.altKey)return;const k=l.dataset.k,F=lignes(),n=F.indexOf(l),c=k.slice(1),d=k[0]==='d',f=k[0]==='f',occ=occupe();
@@ -233,7 +274,7 @@ const cible=e=>{const l=e.target.closest('.rg,.vide'),k=l?.dataset.k||'';return 
 AR.ondragover=e=>{e.preventDefault();viser(cible(e))};AR.ondragleave=e=>{if(!AR.contains(e.relatedTarget))viser(null)};AR.ondragend=()=>viser(null);
 AR.ondrop=e=>{e.preventDefault();viser(null);const i=e.dataTransfer.getData('text'),c=cible(e);if(trouve(i)&&dos(i)!==c)deplacer(ids(i),c)};
 $('rien').onclick=()=>{sel.clear();dessiner()};$('ass').onclick=()=>calcul('/api/assembler',{scans:[...sel]});$('sup').onclick=()=>jeter([...sel]);$('mv').onclick=()=>deplacerVers([...sel]);
-$('net').onclick=()=>calcul('/api/nettoyer',{scans:[vu]});$('mai').onclick=()=>calcul('/api/mailler',{scans:[vu]});$('jet').onclick=()=>jeter([vu]);
+for(const b of $('net').children)b.onclick=()=>calcul('/api/nettoyer',{scans:[vu],niveau:b.dataset.n});$('cal').onclick=()=>poster('/api/calibrer',{scans:[vu]});$('rec').onclick=()=>calcul('/api/recalculer',{scans:[vu]});$('mai').onclick=()=>calcul('/api/mailler',{scans:[vu]});$('jet').onclick=()=>jeter([vu]);
 $('ren').onclick=()=>renommerScan(vu);
 $('regl').onclick=()=>$('df').showModal();document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('cv').onclick=async()=>{$('dc').close();if(await demander('Vider la corbeille ?','Ces scans seront perdus définitivement.','Tout effacer')){$('avis').hidden=true;poster('/api/scans',{action:'vider'})}};
@@ -260,19 +301,36 @@ sc.background=new THREE.Color('#101214');R.setPixelRatio(Math.min(devicePixelRat
 sc.add(new THREE.HemisphereLight('#fff','#8a8f98',.75));const so=new THREE.DirectionalLight('#fff',.45);sc.add(so);sc.add(so.target);
 let az=.8,inc=.75,dist=8,c=new THREE.Vector3(),obj,grille,boite=new THREE.Box3(),demande=0;
 const RAMPE=['#2b3a8c','#2f7fa8','#4fb89a','#d9d27a','#f5f1e4'].map(x=>new THREE.Color(x));
-function rendu(){if(!demande)demande=requestAnimationFrame(()=>{demande=0;cam.position.set(c.x+dist*Math.cos(inc)*Math.cos(az),c.y+dist*Math.cos(inc)*Math.sin(az),c.z+dist*Math.sin(inc));cam.lookAt(c);so.position.copy(cam.position);so.target.position.copy(c);R.render(sc,cam)})}
+function rendu(){if(!demande)demande=requestAnimationFrame(()=>{demande=0;cam.position.set(c.x+dist*Math.cos(inc)*Math.cos(az),c.y+dist*Math.cos(inc)*Math.sin(az),c.z+dist*Math.sin(inc));cam.lookAt(c);so.position.copy(cam.position);so.target.position.copy(c);R.render(sc,cam);tracer()})}
 function cadrer(a,i){az=a;inc=i;boite.getCenter(c);dist=boite.getSize(new THREE.Vector3()).length()*.95/Math.min(1,cam.aspect);rendu()}
 function taille(){R.setSize(M.clientWidth,M.clientHeight);cam.aspect=M.clientWidth/M.clientHeight;cam.updateProjectionMatrix();rendu()}new ResizeObserver(taille).observe(M);
 function couper(){const v=+$('coupe').value;plan.constant=v>=100?1e6:boite.min.z+(boite.max.z-boite.min.z)*v/100;rendu()}$('coupe').oninput=couper;
 $('v3').onclick=()=>cadrer(.8,.75);$('vd').onclick=()=>cadrer(-Math.PI/2,1.5);
 const pts=new Map();let pince=0;const D=R.domElement;
-D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pince=0};D.onpointerup=D.onpointercancel=e=>{pts.delete(e.pointerId);pince=0};
+D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);if(!pts.size)appui=[e.clientX,e.clientY];else appui=null;pts.set(e.pointerId,[e.clientX,e.clientY]);pince=0};D.onpointerup=D.onpointercancel=e=>{pts.delete(e.pointerId);pince=0;if(mesure&&e.type==='pointerup'&&e.button===0&&appui&&Math.hypot(e.clientX-appui[0],e.clientY-appui[1])<6)pointer(e)};
+// --- Mesure d'une distance entre deux points du nuage ou de la surface.
+let mesure=false,appui=null,A=[];
+function mesurer(o){mesure=o;A=[];$('mes').setAttribute('aria-pressed',o);M.classList.toggle('mesure',o);tracer()}
+$('mes').onclick=()=>mesurer(!mesure);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mesure&&!document.querySelector('dialog[open]'))mesurer(false)});
+function pointer(e){if(!obj)return;const q=D.getBoundingClientRect(),W=q.width,H=q.height,x=e.clientX-q.left,y=e.clientY-q.top,G=obj.geometry,P=G.attributes.position.array;let p=null;
+ if(obj.isMesh){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x/W*2-1,1-y/H*2),cam);const h=r.intersectObject(obj).find(h=>h.point.z<=plan.constant);p=h&&h.point.clone()}
+ else{const m=new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements,n=Math.min(P.length/3,G.drawRange.count),ray=e.pointerType==='touch'?22:12;let best=1/0,pres=1/0;const cible=ray/3;
+  for(let i=0;i<n*3;i+=3){const a=P[i],b=P[i+1],c=P[i+2];if(c>plan.constant)continue;const w=m[3]*a+m[7]*b+m[11]*c+m[15];if(w<.02)continue;const dx=((m[0]*a+m[4]*b+m[8]*c+m[12])/w+1)*W/2-x,dy=(1-(m[1]*a+m[5]*b+m[9]*c+m[13])/w)*H/2-y,d=dx*dx+dy*dy;
+   if(d<ray*ray){const la=d<cible*cible?0:1,s=w*(1+d/(ray*ray)*.5);if(la<pres||la===pres&&s<best){pres=la;best=s;p=p||new THREE.Vector3();p.set(a,b,c)}}}}
+ if(!p){avis('Aucun point à cet endroit : zoomez ou cliquez plus près d’un point');return}if(A.length>1)A=[];A.push(p);tracer()}
+function tracer(){const T=$('trace'),[l,c1,c2]=T.children,e=$('cote'),W=M.clientWidth,H=M.clientHeight,S=A.map(p=>{const v=p.clone().project(cam);return[(v.x+1)*W/2,(1-v.y)*H/2,v.z<1]});
+ [c1,c2].forEach((c,i)=>{const s=S[i];c.style.display=s&&s[2]?'':'none';if(s){c.setAttribute('cx',s[0]);c.setAttribute('cy',s[1])}});const ok=S.length>1&&S[0][2]&&S[1][2];l.style.display=ok?'':'none';
+ e.hidden=!mesure||(S.length>1&&!ok);if(!mesure)return;e.classList.toggle('fixe',S.length<2);
+ if(S.length<2){e.textContent=S.length?'Cliquez sur le deuxième point':'Cliquez sur un premier point';return}
+ if(ok){l.setAttribute('x1',S[0][0]);l.setAttribute('y1',S[0][1]);l.setAttribute('x2',S[1][0]);l.setAttribute('y2',S[1][1])}
+ const d=A[1].clone().sub(A[0]),f=v=>v.toFixed(2).replace('.',',')+' m';e.replaceChildren(el('b',f(d.length())),el('small',`à plat ${f(Math.hypot(d.x,d.y))} · hauteur ${f(Math.abs(d.z))}`));
+ e.style.left=Math.max(110,Math.min(W-110,(S[0][0]+S[1][0])/2))+'px';e.style.top=Math.max(150,Math.min(H-70,(S[0][1]+S[1][1])/2))+'px'}
 function glisser(dx,dy){const k=dist/M.clientHeight,x=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),y=new THREE.Vector3().setFromMatrixColumn(cam.matrix,1);c.addScaledVector(x,-dx*k).addScaledVector(y,dy*k)}
 D.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
  if(pts.size===2){const[a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pince)dist*=pince/q;pince=q;glisser(dx/2,dy/2)}
  else if(e.buttons&2||e.shiftKey)glisser(dx,dy);else{az-=dx*.006;inc=Math.max(-1.5,Math.min(1.5,inc+dy*.006))}rendu()};
 D.oncontextmenu=e=>e.preventDefault();D.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.2,Math.min(80,dist*Math.exp(e.deltaY*.001)));rendu()},{passive:false});
-function vider(){if(obj){sc.remove(obj,grille);obj.geometry.dispose();obj.material.dispose();obj=null}$('bas').hidden=true;$('centre').hidden=false;$('centre').textContent='Choisissez un scan dans la liste';rendu()}
+function vider(){A=[];if(obj){sc.remove(obj,grille);obj.geometry.dispose();obj.material.dispose();obj=null}$('bas').hidden=true;$('centre').hidden=false;$('centre').textContent='Choisissez un scan dans la liste';rendu()}
 // --- Scan en cours : la page demande deux fois par seconde les points qui lui manquent.
 function suivre(serie){const v=vif={serie,n:0,cap:0,palier:2000};voir.fait=true;++tour;vu=null;touche=false;if(!attendu)attendu=new Set(D0.scans.map(s=>s.id));
  vider();$('centre').textContent='Premiers points…';cle='';dessiner();$('nom').firstChild.textContent='Scan en cours';$('nom').lastChild.textContent='';
@@ -297,7 +355,7 @@ function ajouter(v,F){const a=v.n,b=a+F.length/3;
  g.setDrawRange(0,b);$('nom').lastChild.textContent=nb(b)+' points';rendu()}
 for(const e of['pointerdown','wheel'])D.addEventListener(e,()=>{touche=true},{passive:true});
 let tour=0;
-async function voir(n,suite){const garder=suite&&vif&&obj;if(vif){if(!suite){quitte=vif.serie;attendu=null}vif=null;$('haut').classList.remove('vif','fini')}const moi=++tour;vu=n;localStorage.vu=n;if(dos(n)&&!ouverts.has(dos(n)))ouvrir(dos(n),true);dessiner();$('centre').hidden=false;$('centre').textContent=obj?'':'Chargement…';let b;
+async function voir(n,suite){const garder=suite&&vif&&obj;if(!garder)A=[];if(vif){if(!suite){quitte=vif.serie;attendu=null}vif=null;$('haut').classList.remove('vif','fini')}const moi=++tour;vu=n;localStorage.vu=n;if(dos(n)&&!ouverts.has(dos(n)))ouvrir(dos(n),true);dessiner();$('centre').hidden=false;$('centre').textContent=obj?'':'Chargement…';let b;
  try{const r=await fetch('/vue/'+url(n));if(!r.ok)throw 0;b=await r.arrayBuffer()}catch{if(moi===tour){vider();$('centre').textContent='Ce fichier n’a pas pu être lu'}return}if(moi!==tour)return;
  const[nv,nt]=new Uint32Array(b,0,2),P=new Float32Array(b,8,nv*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
  const z=[];for(let i=2;i<P.length;i+=3*Math.max(1,nv>>12))z.push(P[i]);z.sort((a,b)=>a-b);const z0=z[Math.floor(z.length*.02)],z1=z[Math.floor(z.length*.98)],C=new Float32Array(nv*3),k=new THREE.Color();

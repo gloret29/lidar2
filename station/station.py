@@ -13,7 +13,8 @@ from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START, FLAG_TEST, FLAG_TEST_POS2
 from lidar_host.protocol import parse_packet
 from lidar_host.receiver import CloudAccumulator
 from lidar_host.reliable import Reassembler
-from lidar_host.transform import Calibration
+from lidar_host.transform import Calibration, polar_to_cartesian
+from lidar_host import calibrate, plan
 
 BASE = Path(os.environ.get("LIDAR_BASE", "/var/lib/lidar2"))
 SCANS = Path(os.environ.get("LIDAR_SCANS", "/var/lib/lidar2/scans"))
@@ -34,6 +35,9 @@ CAT = re.compile(r"^[\w-][\w '-]{0,49}$")   # une catégorie = un sous-dossier ;
 CORBEILLE = SCANS / ".corbeille"
 GARDE_J = 30                              # durée de conservation dans la corbeille
 RECEPTION = BASE / "reception.json"       # catégorie des prochains scans
+RELEVE = BASE / "releve.json"             # relevé guidé en cours
+PROPOSITION = BASE / "calibration_proposee.json"
+PRECEDENTE = BASE / "calibration_precedente.json"
 disque = threading.RLock()                # un seul rangement ou enregistrement à la fois
 BIN = Path(sys.executable).parent
 
@@ -82,7 +86,8 @@ class Recepteur:
 
     def enregistrer(self, acc, complet):
         with disque:
-            dossier = SCANS if acc.essai else SCANS / reception()
+            guide = releve()
+            dossier = SCANS / guide["cat"] if guide else SCANS if acc.essai else SCANS / reception()
             dossier.mkdir(exist_ok=True)
             nom = libre(dossier, time.strftime((f"essai_envoi_position{acc.essai}" if acc.essai else "scan") + "_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
             pts = acc.snapshot()
@@ -93,6 +98,9 @@ class Recepteur:
                 self.message = "Échec d'enregistrement du scan"
                 print(self.message, flush=True)
                 return
+            brut = acc.raw()
+            if len(brut["rho_mm"]) == len(pts):
+                np.savez_compressed(dossier / f"{nom}.npz", **brut)
             tmp.rename(dossier / f"{nom}.pcd")
             notes = [f"pièce fictive, position {acc.essai}"] if acc.essai else []
             if not complet: notes.append("transmission interrompue")
@@ -100,9 +108,14 @@ class Recepteur:
             if acc.calib.g_scan is None and not acc.essai: notes.append("inclinaison non mesurée")
             if acc.dropped: notes.append(f"{acc.dropped} paquets perdus")
             if acc.points_lost: notes.append(f"{acc.points_lost} points perdus dans le scanner")
-            (dossier / f"{nom}.json").write_text(json.dumps({"points": len(pts), "notes": notes}))
+            (dossier / f"{nom}.json").write_text(json.dumps({"points": len(pts), "notes": notes, **({"essai": True} if acc.essai else {})}))
             self.message = f"{nom} enregistré{f' dans {dossier.name}' if dossier != SCANS else ''} : {len(pts)} points"
             print(self.message, notes, flush=True)
+            if guide:
+                guide["positions"].append({"nom": f"{nom}.pcd", "avis": "calcul"})
+                RELEVE.write_text(json.dumps(guide))
+        if guide:
+            en_tache("Contrôle du recouvrement", controler, guide["cat"], f"{nom}.pcd", attendre=1800)
 
     def ecouter(self):
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -184,7 +197,12 @@ def lancer(nom, args, dossier, sortie):
                 tmp.rename(dossier / sortie)
                 bilan = re.search(r"\[clean\] (\d+) (\w+) -> (\d+)", r.stdout)
                 avis = f" ({bilan[1]} {bilan[2]} avant, {bilan[3]} après)" if bilan else ""
-                avis += " (assemblage douteux : pas assez de recouvrement)" if "douteux" in r.stdout else ""
+                # La position la moins bien raccordée limite tout l'assemblage.
+                pos = re.findall(r"position (\d+): recouvrement (\d+)%, écart ([\d.]+) cm", r.stdout)
+                if pos:
+                    n, rc, ec = min(pos, key=lambda p: int(p[1]))
+                    avis = f" ({rc} % en commun" + (f" au moins, position {n}" if len(pos) > 1 else "") + f", écart {ec.replace('.', ',')} cm)"
+                avis += " Assemblage douteux : pas assez de recouvrement, ou pièce trop symétrique." if "douteux" in r.stdout else ""
                 tache["etat"] = f"terminé : {sortie}{avis}"
         except subprocess.TimeoutExpired:
             tache["etat"] = "échec : trop long"
@@ -196,9 +214,9 @@ def lancer(nom, args, dossier, sortie):
     return True
 
 
-def en_tache(nom, fonction, *args):
+def en_tache(nom, fonction, *args, attendre=0):
     """Lance `fonction` seule en arrière-plan ; elle renvoie le message final."""
-    if not verrou.acquire(blocking=False):
+    if not (verrou.acquire(timeout=attendre) if attendre else verrou.acquire(blocking=False)):
         return False
     tache.update(nom=nom, etat="en cours")
 
@@ -514,9 +532,10 @@ def libre(dossier, nom):
 
 def deplacer(p, dossier, nom):
     """Déplace un scan et sa fiche. Le nom doit être libre."""
-    fiche = p.with_suffix(".json")
-    if p.suffix == ".pcd" and fiche.exists():
-        fiche.rename(dossier / f"{nom}.json")
+    for ext in (".json", ".npz"):           # notes et mesures brutes
+        fiche = p.with_suffix(ext)
+        if p.suffix == ".pcd" and fiche.exists():
+            fiche.rename(dossier / f"{nom}{ext}")
     p.rename(dossier / f"{nom}{p.suffix}")
 
 
@@ -531,6 +550,138 @@ def reception():
         return cat
     except (OSError, ValueError, KeyError):
         return ""
+
+
+def releve():
+    """Relevé guidé en cours, ou None. Les positions disparues de la catégorie sont oubliées."""
+    try:
+        r = json.loads(RELEVE.read_text())
+        dossier = dossier_de(r["cat"])
+    except (OSError, ValueError, KeyError):
+        return None
+    r["positions"] = [p for p in r["positions"] if (dossier / p["nom"]).is_file()]
+    return r
+
+
+def controler(cat, nom):
+    """Place la dernière position par rapport aux précédentes et dit si elle se raccordera."""
+    from lidar_host.postprocess import align
+
+    with disque:
+        r = releve()
+        if not r or r["cat"] != cat or all(p["nom"] != nom for p in r["positions"]):
+            return "position retirée du relevé"
+        n = next(i for i, p in enumerate(r["positions"]) if p["nom"] == nom)
+        avant = [p for p in r["positions"][:n] if p.get("pose")]
+        nuages = [o3d.io.read_point_cloud(str(SCANS / cat / p["nom"])) for p in (*avant, r["positions"][n])]
+    if not avant:
+        res = {"avis": "reference", "pose": np.eye(4).tolist()}
+        msg = f"position {n + 1} enregistrée, elle sert de référence"
+    else:
+        ref = o3d.geometry.PointCloud()
+        for p, c in zip(avant, nuages):
+            ref += c.transform(np.array(p["pose"]))
+        pose, rec_, ecart, ambigu = align(nuages[-1], ref)
+        avis = "insuffisant" if rec_ < 0.4 else "ambigu" if ambigu else "juste" if rec_ < 0.5 else "bon"
+        res = {"avis": avis, "recouvrement": round(rec_ * 100), "ecart_cm": round(ecart * 100, 1)}
+        if avis in ("bon", "juste"):
+            res["pose"] = pose.tolist()
+            res["distance"] = round(float(np.linalg.norm(pose[:2, 3])), 2)
+        msg = f"position {n + 1}, {res['recouvrement']} % en commun avec les précédentes" + {
+            "bon": "", "juste": " : c'est juste assez", "insuffisant": " : pas assez, elle est à refaire",
+            "ambigu": " : deux orientations conviennent, elle est à refaire plus près d'un détail reconnaissable"}[avis]
+    with disque:
+        r = releve()
+        for p in r["positions"] if r and r["cat"] == cat else []:
+            if p["nom"] == nom:
+                p.update(res)
+                RELEVE.write_text(json.dumps(r))
+    return msg
+
+
+def guider(d):
+    """Relevé guidé : commencer, refaire la dernière position, terminer."""
+    action, r = d["action"], releve()
+    if action == "commencer":
+        if r:
+            raise ValueError("un relevé est déjà en cours")
+        classer({"action": "creer", "nouveau": d["nom"]})
+        RELEVE.write_text(json.dumps({"cat": " ".join(d["nom"].split()), "positions": []}))
+    elif not r:
+        raise ValueError("aucun relevé en cours")
+    elif action == "refaire":
+        if not r["positions"]:
+            raise ValueError("aucune position à refaire")
+        jeter(SCANS / r["cat"] / r["positions"].pop()["nom"])
+        RELEVE.write_text(json.dumps(r))
+    elif action == "terminer":
+        RELEVE.unlink()
+    else:
+        raise ValueError("action inconnue")
+
+
+def calibrer(p):
+    brut = p.with_suffix(".npz")
+    r = calibrate.estimer(calibrate.charger_brut(brut), Calibration.load(CALIB))
+    fiche = p.with_suffix(".json")
+    r["essai"] = bool(fiche.exists() and json.loads(fiche.read_text()).get("essai"))
+    r["scan"] = p.stem
+    PROPOSITION.write_text(json.dumps(r))
+    return "calibration calculée"
+
+
+def recalculer(p):
+    """Nuage refait avec la calibration actuelle, dans un nouveau fichier."""
+    b, c = calibrate.charger_brut(p.with_suffix(".npz")), Calibration.load(CALIB)
+    if b["gravite"] is not None:
+        c.set_gravity(tuple(b["gravite"]))
+    nuage = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(polar_to_cartesian(b["rho"], b["theta"], b["psi"], c)))
+    with disque:
+        nom = libre(p.parent, p.stem + "_recalcule")
+        tmp = SCANS / f".{nom}.pcd"
+        if not o3d.io.write_point_cloud(str(tmp), nuage):
+            raise RuntimeError("écriture impossible")
+        for ext in (".json", ".npz"):
+            if p.with_suffix(ext).exists():
+                shutil.copyfile(p.with_suffix(ext), p.parent / f"{nom}{ext}")
+        tmp.rename(p.parent / f"{nom}.pcd")
+    return f"{nom}.pcd"
+
+
+def calibration(d=None):
+    """Sans argument : ce que montre la page. Sinon applique ou annule."""
+    lire = lambda f: json.loads(f.read_text()) if f.exists() else None
+    brut = lire(CALIB) or {}
+    if d is None:
+        lev = brut.get("lever_arm_mm", {})
+        return {"tx": lev.get("tx", 0.0), "ty": lev.get("ty", 0.0), "theta": brut.get("theta_offset_deg", 0.0),
+                "proposee": lire(PROPOSITION), "precedente": PRECEDENTE.exists()}
+
+    def ecrire(texte):
+        tmp = CALIB.with_suffix(".tmp")
+        tmp.write_text(texte)
+        tmp.replace(CALIB)
+
+    if d["action"] == "appliquer":
+        p = lire(PROPOSITION)
+        if not p:
+            raise ValueError("aucune calibration à appliquer")
+        if p["essai"]:
+            raise ValueError("ce scan est fictif : il ne dit rien de votre montage")
+        PRECEDENTE.write_text(json.dumps(brut))
+        brut["lever_arm_mm"] = {"tz": 0.0, **brut.get("lever_arm_mm", {}), "tx": p["tx"], "ty": p["ty"]}
+        brut["theta_offset_deg"] = p["theta"]
+        ecrire(json.dumps(brut, indent=2, ensure_ascii=False) + "\n")
+        PROPOSITION.unlink()
+    elif d["action"] == "revenir":
+        if not PRECEDENTE.exists():
+            raise ValueError("aucune calibration précédente")
+        ecrire(json.dumps(lire(PRECEDENTE), indent=2, ensure_ascii=False) + "\n")
+        PRECEDENTE.unlink()
+    elif d["action"] == "oublier":
+        PROPOSITION.unlink(missing_ok=True)
+    else:
+        raise ValueError("action inconnue")
 
 
 def propre(nom):
@@ -610,7 +761,9 @@ def classer(d):
     if action == "creer":
         (SCANS / nom).mkdir()
         return
-    dossier, active = dossier_de(cat), reception()
+    dossier, active, guide = dossier_de(cat), reception(), releve()
+    if guide and guide["cat"] == cat and action in ("renommer", "supprimer"):
+        raise ValueError("un relevé est en cours dans cette catégorie : terminez-le d'abord")
     if action == "recevoir":
         RECEPTION.write_text(json.dumps({"categorie": cat}))
         return
@@ -637,6 +790,7 @@ def liste():
                 continue
             j = p.with_suffix(".json")
             info = json.loads(j.read_text()) if p.suffix == ".pcd" and j.exists() else {}
+            info["brut"] = p.suffix == ".pcd" and p.with_suffix(".npz").exists()
             out.append({"id": f"{cat}/{p.name}" if cat else p.name, "cat": cat, "nom": p.name,
                         "octets": p.stat().st_size, "date": p.stat().st_mtime, **info})
     return sorted(out, key=lambda s: -s["date"])
@@ -652,6 +806,25 @@ def geometrie(p):
         if len(v) > 1_500_000:
             v = v[:: len(v) // 1_500_000 + 1]
     return np.array([len(v), len(t)], "<u4").tobytes() + v.tobytes() + t.tobytes()
+
+
+plans = {}                       # dernière coupe calculée, que l'aperçu et les fichiers partagent
+
+
+def plan_de(p, h):
+    cle = (str(p), p.stat().st_mtime_ns, h)
+    with conversion:
+        if cle not in plans:
+            if p.suffix == ".ply":
+                m = o3d.io.read_triangle_mesh(str(p))
+                v = np.asarray(m.sample_points_uniformly(400_000).points) if len(m.triangles) else np.empty((0, 3))
+            else:
+                v = np.asarray(o3d.io.read_point_cloud(str(p)).points)
+            if len(v) < 100:
+                raise ValueError("fichier vide")
+            plans.clear()
+            plans[cle] = plan.coupe(v, h)
+        return plans[cle]
 
 
 FORMATS = {".pcd": ("pcd", "ply", "xyz"), ".ply": ("ply", "glb", "stl", "obj")}
@@ -680,7 +853,7 @@ def exporter(p, fmt):
 
 def rangement():
     with disque:
-        return {"scans": liste(), "categories": categories(), "reception": reception(), "corbeille": corbeille()}
+        return {"scans": liste(), "categories": categories(), "reception": reception(), "releve": releve(), "calibration": calibration(), "corbeille": corbeille()}
 
 
 class H(BaseHTTPRequestHandler):
@@ -723,6 +896,22 @@ class H(BaseHTTPRequestHandler):
             except ValueError:
                 return self.rep({"erreur": "demande incorrecte"}, code=400)
             return self.rep({**console.depuis(*n), "actif": tache["etat"] == "en cours" and tache["nom"] in ("Compilation", "Envoi")})
+        m = re.match(r"^/plan/(dxf|pdf|json)/(.+)$", u)
+        if m:
+            p = fichier(m[2])
+            try:
+                h = float(parse_qs(urlsplit(self.path).query).get("h", ["1.2"])[0])
+                if not p or not 0 < h < 20:
+                    raise ValueError("demande incorrecte")
+                pl = plan_de(p, round(h, 2))
+            except ValueError as e:
+                return self.rep({"erreur": str(e)}, code=400)
+            if m[1] == "json":
+                return self.rep({"murs": np.round(pl["murs"], 3).tolist(), "points": np.round(pl["points"], 3).tolist(),
+                                 "cotes": [round(plan.cote(s), 3) for s in pl["murs"]], "echelle": plan.pdf(pl, "")[1]})
+            corps = plan.dxf(pl) if m[1] == "dxf" else plan.pdf(pl, p.stem)[0]
+            return self.rep(corps, "application/pdf" if m[1] == "pdf" else "application/dxf",
+                            Content_Disposition="attachment; filename*=UTF-8''" + quote(f"{p.stem}_plan.{m[1]}"))
         m = re.match(r"^/export/(\w+)/(.+)$", u)
         if m:
             p = fichier(m[2])
@@ -766,12 +955,13 @@ class H(BaseHTTPRequestHandler):
                 except (ValueError, OSError) as e:
                     return self.rep({"erreur": str(e)}, code=400)
                 return self.rep({"ok": True})
-            if self.path in ("/api/scans", "/api/categories"):
+            if self.path in ("/api/scans", "/api/categories", "/api/releve", "/api/calibration"):
                 if not verrou.acquire(blocking=False):   # un calcul lit peut-être ces fichiers
                     return self.fin(False)
                 try:
                     with disque:
-                        (ranger if self.path == "/api/scans" else classer)(d)
+                        {"/api/scans": ranger, "/api/categories": classer, "/api/releve": guider,
+                         "/api/calibration": calibration}[self.path](d)
                 except (ValueError, OSError) as e:
                     return self.rep({"erreur": str(e)}, code=400)
                 finally:
@@ -790,8 +980,12 @@ class H(BaseHTTPRequestHandler):
             ok = lancer("Assemblage", [str(BIN / "lidar-register"), *map(str, ps)], ps[0].parent, s)
         elif self.path == "/api/mailler" and len(ps) == 1:
             ok = lancer("Maillage", [str(BIN / "lidar-mesh"), str(ps[0])], ps[0].parent, libre(ps[0].parent, ps[0].stem + "_maillage") + ".ply")
-        elif self.path == "/api/nettoyer" and len(ps) == 1:
-            ok = lancer("Nettoyage", [str(BIN / "lidar-clean"), str(ps[0])], ps[0].parent,
+        elif self.path in ("/api/calibrer", "/api/recalculer") and len(ps) == 1:
+            if not ps[0].with_suffix(".npz").exists():
+                return self.rep({"erreur": "ce scan n'a pas gardé ses mesures brutes"}, code=400)
+            ok = en_tache("Calibration", calibrer, ps[0]) if self.path == "/api/calibrer" else en_tache("Nouveau calcul", recalculer, ps[0])
+        elif self.path == "/api/nettoyer" and len(ps) == 1 and d.get("niveau", "normal") in ("leger", "normal", "fort"):
+            ok = lancer("Nettoyage", [str(BIN / "lidar-clean"), str(ps[0]), "--niveau", d.get("niveau", "normal")], ps[0].parent,
                         libre(ps[0].parent, ps[0].stem + "_net") + ps[0].suffix)
         else:
             return self.rep({"erreur": "sélection invalide"}, code=400)
