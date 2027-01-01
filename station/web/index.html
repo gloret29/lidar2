@@ -81,12 +81,18 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 @media(max-width:480px){#haut{gap:6px}#nom{width:100%}#nom b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#haut .rang{flex-wrap:nowrap;gap:6px}#haut .btn{padding:6px 9px;font-size:13px}#netm summary svg,#tel summary svg{display:none}#bas{gap:6px}#bas button{padding:5px 9px}}
 @media(max-width:820px),(max-height:560px){aside{overflow-y:auto;overscroll-behavior:contain}aside>*,aside>.defile{flex:none}.defile{overflow:visible}
 #sel{position:sticky;bottom:0;z-index:3;padding:6px 12px 8px;box-shadow:0 -6px 16px #0002}#sel .titre{margin:0}#sel .rang{flex-wrap:nowrap}#sel .rang .btn{flex:1}#sel p{display:none}#sel.pb p{display:block;margin:4px 0 0}}
+/* Panneau replié. Pendant un scan, le bloc du scanner reste visible pour garder l'arrêt d'urgence. */
+.vide1{flex:1}#pli svg{rotate:180deg}#depl{display:none}
+@media(min-width:821px){body.plie:not(:has(#urg:not([hidden]))){grid-template-columns:0 minmax(0,1fr)}body.plie:not(:has(#urg:not([hidden]))) aside{display:none}body.plie:not(:has(#urg:not([hidden]))) main{grid-column:2}
+body.plie:not(:has(#urg:not([hidden]))) #depl{display:block;position:absolute;z-index:2;left:14px;top:14px;padding:8px}body.plie:not(:has(#urg:not([hidden]))) #haut{padding-left:66px}}
+@media(max-width:820px){#pli svg{rotate:90deg}.plie #pli svg{rotate:-90deg}body.plie{grid-template-rows:minmax(0,1fr) auto}.plie header{padding:6px 12px 6px 18px}h1{cursor:pointer}}
+.plie aside>:not(header,#sc),.plie #sc:not(:has(#urg:not([hidden]))){display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}
 </style>
 <svg hidden><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-points" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol><symbol id="i-trajet" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></symbol><symbol id="i-dos" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-fl" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-nuage" viewBox="0 0 24 24"><path stroke-width="2.6" d="M5 17h.01M10 19h.01M15 17h.01M19 18h.01M7 12h.01M12 13h.01M17 12h.01M9 7h.01M14 8h.01M12 4h.01"/></symbol><symbol id="i-surf" viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3zM12 10v4M12 16.8h.01"/></symbol><symbol id="i-corb" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/></symbol><symbol id="i-replier" viewBox="0 0 24 24"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></symbol><symbol id="i-dosplus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10.5v5M9.5 13h5"/></symbol><symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-reglage" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol></svg>
 
 <aside>
- <header><h1>Scans lidar2</h1><button class="ico" id="regl" aria-label="Firmware du scanner" title="Firmware du scanner"><svg><use href="#i-reglage"/></svg></button></header>
+ <header><h1>Scans lidar2</h1><span class="vide1"></span><button class="ico" id="regl" aria-label="Firmware du scanner" title="Firmware du scanner"><svg><use href="#i-reglage"/></svg></button><button class="ico" id="pli" aria-controls="arbre"><svg><use href="#i-fl"/></svg></button></header>
  <section id="sc" aria-label="Scanner"><div id="etat" role="status"><i></i><div><b>Connexion…</b><small></small></div><span id="pct"></span></div>
   <div class="prog" id="prog" hidden><i></i></div>
   <div class="qualite" id="qual" role="group" aria-label="Qualité du scan" hidden><button data-v="4">Rapide<small></small></button><button data-v="2">Normal<small></small></button><button data-v="1">Fin<small></small></button></div>
@@ -100,6 +106,7 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
 </aside>
 
 <main>
+ <button class="btn" id="depl" aria-label="Afficher la liste" title="Afficher la liste"><svg><use href="#i-fl"/></svg></button>
  <div id="centre">Choisissez un scan dans la liste</div>
  <div id="haut" hidden><div id="nom"><b></b><small></small></div>
   <div class="rang"><details class="menu" id="netm"><summary class="btn">Nettoyer<svg><use href="#i-bas"/></svg></summary><div id="net"><button data-n="leger">Léger<small>Ne retire que l'évident</small></button><button data-n="normal">Normal<small>Points isolés et bords flous</small></button><button data-n="fort">Fort<small>Peut entamer les détails fins</small></button></div></details><button class="btn" id="mai" title="Transforme les points en surface, dans un nouveau fichier">Mailler</button>
@@ -250,6 +257,9 @@ function ouvrirCalib(){const c=D0.calibration,p=c.proposee;if(!p)return;const L=
  $('an').textContent=`${p.plans} surfaces planes utilisées. Vaut pour les prochains scans ; les anciens peuvent être recalculés.`;$('ao').hidden=p.essai||!net;$('ab').hidden=!c.precedente;$('da').showModal()}
 $('ao').onclick=async()=>{$('da').close();if(await poster('/api/calibration',{action:'appliquer'}))avis('Calibration appliquée aux prochains scans')};
 $('ab').onclick=async()=>{$('da').close();if(await poster('/api/calibration',{action:'revenir'}))avis('Calibration précédente rétablie')};$('ax').onclick=()=>$('da').close();
+// --- Panneau repliable
+function plier(v){document.body.classList.toggle('plie',v);localStorage.plie=v?1:'';const b=$('pli');b.setAttribute('aria-expanded',!v);b.title=v?'Afficher la liste':'Replier la liste';b.setAttribute('aria-label',b.title)}
+plier(!!localStorage.plie);$('pli').onclick=()=>{const v=!document.body.classList.contains('plie');plier(v);if(v&&innerWidth>820)$('depl').focus()};$('depl').onclick=()=>{plier(false);$('pli').focus()};document.querySelector('h1').onclick=()=>innerWidth<=820&&$('pli').click();
 // --- Plan
 let tp=0,np=0;
 async function apercu(){const moi=++np,h=+$('ph').value,S=$('pv');S.replaceChildren();$('pi').textContent='Calcul de la coupe…';$('pdx').disabled=$('ppd').disabled=true;let d;
@@ -307,7 +317,7 @@ let az=.8,inc=.75,dist=8,c=new THREE.Vector3(),obj,grille,boite=new THREE.Box3()
 const RAMPE=['#2b3a8c','#2f7fa8','#4fb89a','#d9d27a','#f5f1e4'].map(x=>new THREE.Color(x));
 function rendu(){if(!demande)demande=requestAnimationFrame(()=>{demande=0;cam.position.set(c.x+dist*Math.cos(inc)*Math.cos(az),c.y+dist*Math.cos(inc)*Math.sin(az),c.z+dist*Math.sin(inc));cam.lookAt(c);so.position.copy(cam.position);so.target.position.copy(c);R.render(sc,cam);tracer()})}
 function cadrer(a,i){az=a;inc=i;boite.getCenter(c);dist=boite.getSize(new THREE.Vector3()).length()*.95/Math.min(1,cam.aspect);rendu()}
-function taille(){R.setSize(M.clientWidth,M.clientHeight);cam.aspect=M.clientWidth/M.clientHeight;cam.updateProjectionMatrix();rendu()}new ResizeObserver(taille).observe(M);
+function taille(){if(!M.clientHeight||!M.clientWidth)return;const av=Math.min(1,cam.aspect);R.setSize(M.clientWidth,M.clientHeight);cam.aspect=M.clientWidth/M.clientHeight;dist*=av/Math.min(1,cam.aspect);cam.updateProjectionMatrix();rendu()}new ResizeObserver(taille).observe(M);
 // Le curseur est en mètres au-dessus du sol, comme le plan. En butée, rien n'est coupé.
 let solz=0;
 function couper(){const k=$('coupe'),tout=+k.value>=+k.max;plan.constant=tout?1e6:solz+ +k.value;$('cv').textContent=tout?'tout':(+k.value).toFixed(2).replace('.',',')+' m';rendu()}

@@ -107,6 +107,9 @@ le retirer à la main dans CloudCompare ou Blender.
 
 ### L'explorateur
 
+La flèche en haut du panneau replie la liste pour laisser toute la place à la vue 3D, utile sur
+téléphone. Pendant un scan, les boutons d'arrêt restent visibles.
+
 Les catégories sont des dossiers, les scans leurs fichiers.
 
 | Action | Geste |
