@@ -46,12 +46,12 @@ pct enter 119
 
 ## Mesurer une pièce
 
-1. **Nouvelle** catégorie, par exemple « Salon », puis cocher **Y ranger les prochains
-   scans**.
+1. **Nouvelle** catégorie, par exemple « Salon », puis activer **Ranger ici les
+   prochains scans**.
 2. Faire un scan par position ([conseils de placement](operation.md)).
 3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
    référence ; la place des autres est calculée.
-4. **Voir** : les murs doivent se superposer, pas apparaître en double.
+4. Le résultat s'affiche : les murs doivent se superposer, pas apparaître en double.
 5. **Nettoyer** le nuage assemblé, pour retirer les points isolés.
 6. **Mailler** le nuage nettoyé pour obtenir une surface.
 7. Au besoin, **Nettoyer** aussi le maillage : il devient bien plus léger.
@@ -70,7 +70,7 @@ pas ses scans.
 
 ## Exporter vers un autre logiciel
 
-Le menu **Télécharger…** propose les formats selon le fichier :
+Afficher un scan d'un clic. Le menu **Télécharger** propose les formats selon le fichier :
 
 | Fichier | Format | Pour |
 |---|---|---|
@@ -95,7 +95,7 @@ avec le nœud **Mesh to Points**, rayon d'environ 0,01 m.
 
 ## Mettre à jour le firmware du scanner
 
-Section **Firmware du scanner** : **Récupérer et compiler**, puis entrer l'adresse du
+Bouton de réglages, en haut de la liste : **Récupérer et compiler**, puis entrer l'adresse du
 scanner et le mot de passe de sa page, et **Envoyer au scanner**. Le mot de passe n'est
 pas enregistré. La première compilation prend quelques minutes.
 
