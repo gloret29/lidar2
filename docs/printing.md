@@ -67,7 +67,7 @@ Mesurer pièces froides, dans cet ordre, et noter le résultat.
 | Arbre dans `test_ajustements` | une colonne glisse sans jeu | `fit_arbre` |
 | LiDAR dans `test_lidar_fit` | posé à plat, 3 vis en face | `lidar_w`, `lidar_h`, `lidar_hole_y` |
 | Moteur dans `tour` | entre sans forcer, plaqué sur la platine | `tour_int` (21,6) |
-| Butée sur `tour`, avec microrupteur | clic avant l'arrêt du volet | position du microrupteur, `sw_button` |
+| Butée sur `tour`, avec microrupteur | clic avant l'arrêt du volet | plier un peu le levier, sinon `sw_trou_arret` |
 | Berceau sur l'arbre, serré | aucun glissement à la main | `fit_arbre` |
 | `tour` dans `boitier` | la lèvre entre, joint fermé partout | jeu de 0,3 mm dans `tour.scad` |
 | Carte dans `boitier` | 4 vis, prises en face des trous | mesurer la carte reçue |

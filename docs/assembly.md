@@ -18,8 +18,11 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
 2. Visser trois coins avec des M3 × **8**, fraisées ou à tête cylindrique (des
    M3 × 10 buteraient au fond des trous du moteur, de 4 mm). Pas de rondelle :
    l'arche du volet laisse passer des têtes de 5,5 mm de large et 3 mm de haut.
-3. Visser le microrupteur sur la butée, **poussoir vers la face d'arrêt**. Le
-   bout du poussoir doit dépasser cette face d'environ 1 mm.
+3. Visser le microrupteur sur la butée, levier vers la face d'arrêt et
+   **bout libre du levier vers l'extérieur**, avec deux M2 × 10. Au repos, le
+   levier dépasse la face d'environ 4 mm ; on doit entendre le clic avant qu'il
+   arrive au niveau de la face. Sinon, le plier très légèrement vers l'extérieur.
+   Souder les fils avant la pose et les diriger vers l'extérieur, loin de l'axe.
 4. Fixer la butée avec une M3 × 12 dans le quatrième coin du moteur et une
    M3 × 12 sur le côté.
 5. Passer les fils du microrupteur dans une fente d'aération.
@@ -31,7 +34,7 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
 2. Le trou est en D : présenter le méplat de l'arbre face à sa partie plate, du
    côté de la tête de vis, puis serrer la vis M3 × 16. Le berceau ne doit plus tourner sur l'arbre.
 3. Tourner la tête à la main : elle parcourt un demi-tour depuis la butée sans
-   rien toucher, et le volet enfonce le poussoir juste avant de s'arrêter.
+   rien toucher, et le volet enfonce le levier juste avant de s'arrêter.
 
 ## 4. LiDAR
 

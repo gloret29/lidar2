@@ -5,11 +5,11 @@ module vis(l, d = 3, tete = 5.5, h = 3) { translate([0, 0, -l]) cylinder(d = d, 
 module vis_moteur() for (c = [[1, 1], [1, -1], [-1, -1]])
     translate([c[0] * nema_pitch / 2, c[1] * nema_pitch / 2, 0]) vis(8);
 module vis_butee() {
-    translate([-nema_pitch / 2, nema_pitch / 2, butee_t]) vis(12);
-    translate([-(sw_x0 + sw_l + 1) + 4, 9, -platine_t / 2]) rotate([0, -90, 0]) vis(12);
+    translate([-nema_pitch / 2, nema_pitch / 2, 3]) vis(12);
+    translate([-butee_x + 4, 9, -platine_t / 2]) rotate([0, -90, 0]) vis(12);
 }
 module vis_micro() for (s = [-1, 1])
-    translate([-(sw_x0 + sw_l / 2 + s * sw_hole_pitch / 2), -(butee_y + 1 - sw_button - sw_w + 2.6), butee_t + sw_h]) vis(8, 1.7, 3.8, 1.6);
+    translate([-(sw_x0 + sw_l / 2 + s * sw_hole_pitch / 2), -(butee_y - sw_trou_arret), butee_t + sw_h]) vis(10, 1.7, 3.8, 1.6);
 module vis_boitier() for (p = postes) translate([p[0], p[1], z_joint + 3]) vis(16);
 module vis_carte() for (p = pcb_trous) translate([p[0], p[1] + pcb_y, z_carte + pcb_t]) vis(8);
 module vis_berceau() {          // tourne avec la tête

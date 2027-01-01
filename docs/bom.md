@@ -17,7 +17,7 @@
 |---|---|---|
 | Carte v2.3, assemblée par JLCPCB | 1 | [`fabrication/`](../fabrication/README.md) |
 | Bloc secteur 12 V, **2 A**, prise 5,5 × 2,1 mm, + au centre, protégé contre les courts-circuits | 1 | |
-| Microrupteur 20 × 10 × 6,4 mm, à 3 bornes, **sans levier** | 1 | fin de course, sur la pièce 3D |
+| Microrupteur KW11-3Z, 19,8 × 10,2 × 6,4 mm, 3 bornes, **à levier droit** | 1 | fin de course, sur la pièce 3D |
 | Fil souple fin, 2 × 30 cm environ, et gaine thermorétractable | 1 | fin de course |
 | PETG, environ 250 g coupons compris | 1 | pièces 3D |
 
@@ -35,7 +35,7 @@ l'ESP32 (J10, J11) et du TMC2209 sont posés par JLCPCB : rien à acheter. Leur 
 | M3 × 8 | 4 | carte |
 | Écrou M3 | 1 | collier du berceau |
 | M2,5 × 12 | 3 | LiDAR, longueur à vérifier : 7 mm de plastique à traverser |
-| M2 × **8** | 2 | microrupteur : une M2 × 10 toucherait la tour |
+| M2 × **10** | 2 | microrupteur |
 
 Sauf pour le moteur et le berceau, les vis M3 taillent leur filet dans le
 plastique : aucun insert M3.

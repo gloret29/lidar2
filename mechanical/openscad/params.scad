@@ -93,14 +93,18 @@ hub_d = 18;
 hub_z0 = 1;
 hub_z1 = 22;
 
-// ---- Microrupteur 20 x 10 x 6,4 mm, contact NF
-sw_l = 20;                    // radial
-sw_w = 10;                    // sens d'appui (Y)
+// ---- Microrupteur KW11-3Z à levier, contact NF (bout du levier vers l'extérieur)
+sw_l = 19.8;                    // radial
+sw_w = 10.2;                  // sens d'appui (Y)
 sw_h = 6.4;
 sw_hole_pitch = 9.5;
 sw_hole_d = 1.8;
-sw_button = 1.2;              // dépassement du poussoir libre
-sw_x0 = 13;                   // bord côté axe
+sw_trou_bas = 2.45;           // axe des trous -> dessous du corps (côté bornes)
+sw_trou_arret = 8.2;          // axe des trous -> plan d'arrêt ; le levier déclenche vers 8,9
+sw_levier = 19.4;             // bord du corps -> bout du levier
+sw_levier_libre = 12.4;       // axe des trous -> bout du levier au repos
+sw_x0 = 12.5;                 // bord côté axe
 butee_y = 4.5;                // plan d'arrêt mécanique du volet
-butee_t = 3;
+butee_t = 3.7;                // filet de 3,6 mm pour les M2 x 10
+butee_x = 34;
 volet_r = 33;

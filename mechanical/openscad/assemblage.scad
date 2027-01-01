@@ -36,9 +36,13 @@ module carte() {
         translate([18.8, 2.5, pcb_t]) cube([7.8, 11.7, 11]);           // convertisseur 5 V
     }
 }
-module micro() mirror([0, 1, 0]) {
-    translate([-(sw_x0 + sw_l), butee_y + 1 - sw_button - sw_w, butee_t]) cube([sw_l, sw_w, sw_h]);
-    translate([-24, butee_y, butee_t + 2]) cube([2, 1, 2]);
+// microrupteur ; levier au repos, ou enfoncé quand le volet est en butée
+module micro(libre = false) mirror([0, 1, 0]) translate([-sw_x0, butee_y - sw_trou_arret, butee_t]) {
+    linear_extrude(sw_h) polygon([[0, -sw_trou_bas], [-sw_l, -sw_trou_bas], [-sw_l, sw_w - sw_trou_bas - 0.7],
+        [-10.5, sw_w - sw_trou_bas - 0.7], [-9.8, sw_w - sw_trou_bas], [0, sw_w - sw_trou_bas]]);
+    for (x = [2.3, 11.1, 18.1]) translate([-x - 0.4, -sw_trou_bas - 3.7, sw_h / 2 - 1.6]) cube([0.8, 3.8, 3.2]);
+    y = libre ? sw_levier_libre - 0.3 : sw_trou_arret - 0.35;
+    translate([0, 0, (sw_h - 4) / 2]) linear_extrude(4) polygon([[-3.6, 7.7], [-3.6, 7.95], [-sw_levier, y + 0.3], [-sw_levier, y]]);
 }
 module lidar() {
     translate([plate_x, -lidar_w / 2, optical_z - lidar_h / 2]) cube([lidar_thk, lidar_w, lidar_h]);
