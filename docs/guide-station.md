@@ -29,7 +29,8 @@ git clone https://github.com/gloret29/lidar2.git
 
 Puis, sur la page du **scanner**, section **Station de réception** : entrer l'adresse de
 la station et enregistrer. La page de la station affiche « aucun paquet reçu » jusqu'au
-premier scan, c'est normal.
+premier scan, c'est normal. **Tester l'envoi**, au même endroit, envoie une pièce fictive
+et confirme que la station la reçoit.
 
 ### Conteneur Proxmox
 

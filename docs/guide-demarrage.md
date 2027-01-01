@@ -85,6 +85,9 @@ box.
 **Pour changer seulement l'adresse du PC**, utiliser la section **Station de
 réception** de la page du scanner.
 
+Avec la [station de réception](guide-station.md), son bouton **Tester l'envoi** vérifie la
+liaison avant même que le moteur et le LiDAR soient montés.
+
 **Pour tout recommencer** (autre box, mot de passe oublié) : appuyer sur **RST**, le relâcher,
 puis **aussitôt** maintenir **BOOT** environ 3 secondes. Ne pas tenir BOOT pendant
 l'appui sur RST : l'ESP32 passerait en mode programmation.

@@ -12,10 +12,13 @@ namespace {
 volatile uint32_t g_frames_ok = 0;
 volatile uint32_t g_frames_bad = 0;
 volatile uint16_t g_speed_dhz = 0;
+volatile uint32_t g_frame_ms = 0;
 volatile uint32_t g_queue = 0;
 volatile uint32_t g_packets = 0;
 volatile uint32_t g_resent = 0;
 volatile uint32_t g_points_lost = 0;
+TestStatus g_test;
+portMUX_TYPE g_test_mux = portMUX_INITIALIZER_UNLOCKED;
 
 void fillHardwareHealth(DeviceStatus& d) {
     d.wifi_ok = WiFi.status() == WL_CONNECTED;
@@ -46,7 +49,10 @@ void fillHardwareHealth(DeviceStatus& d) {
     }
 
     const uint32_t total = d.frames_ok + d.frames_bad;
-    if (total == 0) {
+    // Débranché en cours de route : les compteurs restent, les trames non.
+    const bool silent = millis() - g_frame_ms > LIDAR_SILENCE_MS * 2;
+    if (total == 0 || silent) {
+        d.lidar_hz_meas = 0.0f;
         d.lidar_crc_pct = -1.0f;
         d.lidar_ok = false;
         d.lidar_warn = d.uptime_s < 8;
@@ -78,6 +84,7 @@ void fillHardwareHealth(DeviceStatus& d) {
 }  // namespace
 
 void statusSetLidarStats(uint32_t ok, uint32_t bad, uint16_t speed_dhz) {
+    if (ok != g_frames_ok) g_frame_ms = millis();
     g_frames_ok = ok;
     g_frames_bad = bad;
     g_speed_dhz = speed_dhz;
@@ -90,6 +97,35 @@ void statusSetPackets(uint32_t n) { g_packets = n; }
 void statusSetResent(uint32_t n) { g_resent = n; }
 
 void statusSetPointsLost(uint32_t n) { g_points_lost = n; }
+
+void statusSetTest(const TestStatus& t) {
+    portENTER_CRITICAL(&g_test_mux);
+    g_test = t;
+    portEXIT_CRITICAL(&g_test_mux);
+}
+
+TestStatus statusTest() {
+    portENTER_CRITICAL(&g_test_mux);
+    const TestStatus t = g_test;
+    portEXIT_CRITICAL(&g_test_mux);
+    return t;
+}
+
+const char* testResultName(TestResult r) {
+    switch (r) {
+        case TestResult::None:
+            return "";
+        case TestResult::Running:
+            return "running";
+        case TestResult::Received:
+            return "received";
+        case TestResult::NoReply:
+            return "no_reply";
+        case TestResult::Stopped:
+            return "stopped";
+    }
+    return "";
+}
 
 const char* scanStateName(ScanState s) {
     switch (s) {
@@ -105,6 +141,8 @@ const char* scanStateName(ScanState s) {
             return "scanning";
         case ScanState::Returning:
             return "returning";
+        case ScanState::Testing:
+            return "testing";
         case ScanState::Done:
             return "done";
         case ScanState::Fault:
@@ -129,7 +167,7 @@ DeviceStatus statusSnapshot() {
     d.ota_busy = otaInProgress();
     d.scan_busy = (d.state == ScanState::Levelling || d.state == ScanState::Homing ||
                    d.state == ScanState::Spinup || d.state == ScanState::Scanning ||
-                   d.state == ScanState::Returning);
+                   d.state == ScanState::Returning || d.state == ScanState::Testing);
     d.packets_resent = g_resent;
     d.points_lost = g_points_lost;
     d.progress_pct = -1.0f;
@@ -139,6 +177,9 @@ DeviceStatus statusSnapshot() {
         d.remaining_s = max(0.0f, s.scan_end_deg - d.psi_deg) / s.scan_speed_deg_s;
     } else if (d.state == ScanState::Returning) {
         d.remaining_s = max(0.0f, d.psi_deg) / RETURN_SPEED_DEG_S;
+    } else if (d.state == ScanState::Testing) {
+        const TestStatus t = statusTest();
+        if (t.total) d.progress_pct = 100.0f * t.sent / t.total;
     }
     fillHardwareHealth(d);
     return d;

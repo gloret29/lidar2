@@ -11,17 +11,16 @@ Ou l'adresse IP affichée au démarrage série.
 
 ## Ce que fait la page
 
-Sept sections, un seul écran :
+En haut, ce qui sert sur place ; le reste est replié.
 
 | Section | Rôle |
 |---|---|
-| **Commande** | Lancer, arrêter, rehomer, arrêt d'urgence, **redémarrer** ; avancement, temps restant, cause du dernier défaut ; qualité |
-| **Matériel** | État opérationnel Wi‑Fi, LiDAR, entraînement (TMC2209 + moteur), MPU6050 |
-| **MPU6050** | Vecteur gravité live, \|g\|, tangage/roulis, réf. scan, dérive, choc |
-| **Diagnostics** | État, ψ, fréquence LiDAR, CRC, file, RSSI |
-| **Station de réception** | Adresse IPv4 de la machine qui reçoit les points |
-| **Réglages** | Les 5 paramètres de mise au point, persistés en NVS |
-| **OTA** | Téléversement d'un `firmware.bin` ou d'un `littlefs.bin` |
+| **Scan** | Lancer, arrêter, arrêt d'urgence ; qualité ; avancement, temps restant ; cause du dernier défaut |
+| **État du matériel** | Alimentation, LiDAR, moteur, niveau, Wi-Fi |
+| **Station de réception** | Adresse de la machine qui reçoit les points, et test d'envoi |
+| **Réglages du scan** | Les 5 paramètres de mise au point, gardés en mémoire |
+| **Mesures détaillées** | Gravité (pour `g_zero`), trames, file, paquets, mémoire |
+| **Maintenance et mise à jour** | Prise de référence, redémarrage, `firmware.bin` ou `littlefs.bin` |
 
 Le balayage **ne démarre plus tout seul** au boot. Après connexion Wi‑Fi, le
 scanner reste au repos jusqu'à un clic sur « Lancer le scan » — ou jusqu'à
@@ -38,6 +37,19 @@ relance, on ne coupe pas l'alimentation entre deux prises de vue.
 
 Le choix est enregistré : il remplace la vitesse de la section Réglages.
 
+### Tester l'envoi
+
+**Station de réception > Tester l'envoi** envoie pendant 20 s 90 000 mesures fictives,
+une pièce de 5 × 4 m avec un meuble. Le moteur, le LiDAR et le bloc 12 V ne servent pas.
+Les points suivent le même chemin et le même débit qu'un vrai scan, renvoi des paquets
+perdus compris.
+
+La page affiche ensuite le nombre de points que la station dit avoir reçus. La station
+enregistre le résultat hors catégorie, sous le nom `essai_envoi_…`.
+
+Il faut une [station](guide-station.md) à jour. Sinon la page indique que la station n'a
+pas répondu, même si les points arrivent.
+
 ### Contrôle du LiDAR et moteur
 
 Le scan est refusé, avec la raison affichée, si le LiDAR est muet, s'écarte de plus de
@@ -53,7 +65,7 @@ Toutes les routes exigent l'authentification HTTP basic.
 | Route | Méthode | Corps / query | Effet |
 |---|---|---|---|
 | `/api/status` | GET | — | Instantané JSON (télémétrie + version) |
-| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` | File de commandes FreeRTOS |
+| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` \| `test` | File de commandes FreeRTOS |
 | `/api/reboot` | POST | — | Redémarrage (refusé pendant balayage ou OTA) |
 | `/api/settings` | GET | — | Réglages courants |
 | `/api/settings` | POST | formulaire urlencoded | Enregistre + applique |

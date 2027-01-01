@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Station lidar2 : reçoit les scans en UDP, les enregistre et les montre sur une page web."""
-import base64, ipaddress, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time
+import base64, ipaddress, json, os, re, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
 import urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 import numpy as np
 import open3d as o3d
 
-from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START
+from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START, FLAG_TEST
 from lidar_host.protocol import parse_packet
 from lidar_host.receiver import CloudAccumulator
 from lidar_host.reliable import Reassembler
@@ -46,20 +46,24 @@ class Recepteur:
         self.scan_id = 0
         self.adresse = None
         self.message = ""
+        self.recus = 0           # points bruts du scan en cours
+        self.essai = False       # test d'envoi du scanner : mesures fictives
+        self.bilans = []         # réponses au scanner, répétées car l'UDP peut en perdre
 
     def nouveau(self):
         self.acc = CloudAccumulator(Calibration.load(CALIB))
 
     def clore(self, complet):
         acc, self.acc = self.acc, CloudAccumulator(Calibration.load(CALIB))
+        acc.essai = self.essai
         if len(acc) >= MIN_POINTS:
             threading.Thread(target=self.enregistrer, args=(acc, complet)).start()
 
     def enregistrer(self, acc, complet):
         with disque:
-            dossier = SCANS / reception()
+            dossier = SCANS if acc.essai else SCANS / reception()
             dossier.mkdir(exist_ok=True)
-            nom = libre(dossier, time.strftime("scan_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
+            nom = libre(dossier, time.strftime(("essai_envoi" if acc.essai else "scan") + "_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
             pts = acc.snapshot()
             c = o3d.geometry.PointCloud()
             c.points = o3d.utility.Vector3dVector(pts)
@@ -69,10 +73,10 @@ class Recepteur:
                 print(self.message, flush=True)
                 return
             tmp.rename(dossier / f"{nom}.pcd")
-            notes = []
+            notes = ["test d'envoi : pièce fictive"] if acc.essai else []
             if not complet: notes.append("transmission interrompue")
             if acc.shock: notes.append("choc détecté, scan suspect")
-            if acc.calib.g_scan is None: notes.append("inclinaison non mesurée")
+            if acc.calib.g_scan is None and not acc.essai: notes.append("inclinaison non mesurée")
             if acc.dropped: notes.append(f"{acc.dropped} paquets perdus")
             if acc.points_lost: notes.append(f"{acc.points_lost} points perdus dans le scanner")
             (dossier / f"{nom}.json").write_text(json.dumps({"points": len(pts), "notes": notes}))
@@ -100,6 +104,9 @@ class Recepteur:
                     self.traiter(p)
                 if demande and self.adresse:
                     s.sendto(demande, self.adresse)
+                self.bilans = [(b, n - 1) for b, n in self.bilans if n]
+                for b, _ in self.bilans:
+                    s.sendto(b, self.adresse)
                 patience = SILENCE_REPRISE_S if self.flux.active else SILENCE_S
                 if len(self.acc) and time.time() - self.dernier > patience:
                     for p in self.flux.flush():
@@ -119,9 +126,16 @@ class Recepteur:
         nouveau = p.scan_id != self.scan_id or p.gravity is not None or p.flags & FLAG_SCAN_START
         if len(self.acc) and nouveau:
             self.clore(False)
+        if p.scan_id != self.scan_id or p.flags & FLAG_SCAN_START:
+            self.recus = 0
         self.scan_id = p.scan_id
+        self.essai = bool(p.flags & FLAG_TEST)
+        self.recus += len(p)
         self.acc.add_datagram(d)
         if p.flags & FLAG_SCAN_END:
+            if self.essai:
+                self.bilans.append((struct.pack("<IHHII", 0x4252444C, p.scan_id, 0, self.recus,
+                                                self.acc.dropped), 5))
             self.clore(True)
 
 

@@ -121,6 +121,7 @@ WiFiManager ([wifi.md](wifi.md)). Tout est en little-endian.
 | 1 | `SCAN_END` | Balayage terminé |
 | 2 | `LEVEL_VALID` | Nivellement IMU réussi |
 | 3 | `SHOCK_DETECTED` | Le trépied a bougé : scan suspect |
+| 4 | `TEST` | Test d'envoi : mesures fictives, posé sur tous ses paquets |
 | 8-15 | — | Numéro du scan, 1 à 255 (0 avant le firmware 0.7.0) |
 
 La séquence repart de 0 à chaque scan numéroté. Le paquet de fin est sans point et
@@ -151,6 +152,20 @@ La demande part vers l'adresse et le port d'où viennent les points :
 - Code : `firmware/include/replay.h` et `host/src/lidar_host/reliable.py`, testés
   l'un contre l'autre par `host/tests/test_reliable.py` (un compilateur C++ est requis).
 - Les anciennes versions restent compatibles, sans renvoi.
+
+### Bilan d'un test d'envoi (firmware 0.7.1)
+
+Après le paquet de fin d'un test, `station.py` répond au scanner, cinq fois pour parer à une perte :
+
+| Offset | Type | Champ |
+|---|---|---|
+| 0 | `uint32` | Magic `0x4252444C` (« LDRB ») |
+| 4 | `uint16` | Numéro du scan, puis 2 octets réservés |
+| 8 | `uint32` | Points reçus |
+| 12 | `uint32` | Paquets définitivement perdus |
+
+Les mesures viennent de `firmware/include/testscene.h`, vérifié par
+`host/tests/test_scene.py`.
 
 ## Station hôte
 

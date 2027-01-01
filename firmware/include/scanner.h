@@ -15,6 +15,7 @@ enum class ScanState : uint8_t {
     Spinup,
     Scanning,
     Returning,
+    Testing,  // test d'envoi, moteur au repos
     Done,
     Fault,
 };

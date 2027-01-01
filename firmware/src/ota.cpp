@@ -36,383 +36,252 @@ const char kIndexHtml[] PROGMEM = R"HTML(<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scanner 3D LiDAR</title>
 <style>
-:root{color-scheme:dark;--bg:#14161a;--card:#1c1f24;--line:#2a2e35;--muted:#8b929c;
---text:#e6e8eb;--acc:#4a90d9;--ok:#5aa469;--warn:#d9a441;--err:#e06c6c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:18px 20px 8px;max-width:720px;margin:0 auto}
-header h1{margin:0;font-size:18px;letter-spacing:-.01em}
-header .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
-main{max-width:720px;margin:0 auto;padding:8px 16px 40px;display:grid;gap:14px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-section h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button,.btn{border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--acc);color:#fff}
-button.secondary{background:#2a2e35;color:var(--text)}
-button.danger{background:#8b3a3a}
-button:disabled{opacity:.45;cursor:not-allowed}
-dl.grid{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:13px;font-variant-numeric:tabular-nums}
-dt{color:var(--muted)} dd{margin:0}
-label.field{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:0 0 10px;font-size:13px}
-label.field span{color:var(--muted)}
-label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid var(--line);background:#14161a;color:var(--text);font:inherit}
-.hint{font-size:12px;color:var(--muted);margin:0 0 12px}
-.msg{min-height:18px;font-size:13px;margin-top:10px}
-.ok{color:var(--ok)} .err{color:var(--err)} .warn{color:var(--warn)}
-.drop{border:1.5px dashed var(--line);border-radius:10px;padding:20px;text-align:center;cursor:pointer}
-.drop:hover,.drop.over{border-color:var(--acc);background:#1f2530}
-.drop input{display:none}
-.name{margin-top:8px;font-size:12.5px;color:var(--acc);word-break:break-all}
-.bar{height:6px;margin-top:12px;border-radius:4px;background:#2a2e35;overflow:hidden;display:none}
-.bar i{display:block;height:100%;width:0;background:var(--ok)}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#2a2e35}
-.pill.busy{background:#3a2f1a;color:var(--warn)}
-.pill.fault{background:#3a1f1f;color:var(--err)}
-.pill.ok{background:#1f2a22;color:var(--ok)}
-button.sel{outline:2px solid var(--acc);background:#1f2a38}
+:root{color-scheme:light dark;
+--fond:light-dark(#f6f5f2,#1b1d1f);--carte:light-dark(#fff,#25282b);--survol:light-dark(#eae8e3,#2e3236);--trait:light-dark(#dcd9d2,#3a3e43);
+--texte:light-dark(#22252a,#eceae5);--doux:light-dark(#62656b,#a3a7ac);--accent:light-dark(#b4480f,#f0935a);--sur:light-dark(#fff,#23140b);--voile:light-dark(#f7e6dc,#3c2a20);
+--bon:light-dark(#1f7a4d,#62c493);--alerte:light-dark(#8a5a00,#e9b949);--mal:light-dark(#b3261e,#ff8f84)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main{max-width:940px;margin:0 auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;justify-content:space-between;padding-top:18px;padding-bottom:14px}
+h1{margin:0;font-size:19px}h2{margin:0;font-size:16px}
+small,.aide{color:var(--doux);font-size:14px}.aide{margin:0 0 14px}
+main{display:grid;gap:14px;padding-bottom:40px;align-items:start}
+@media(min-width:780px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.large{grid-column:1/-1}}
+section,details.bloc{background:var(--carte);border-radius:14px;min-width:0}section{padding:20px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:9px 16px;border:0;border-radius:10px;cursor:pointer;background:var(--survol);font-weight:600}
+button:hover:not(:disabled){filter:brightness(.96)}button:disabled{opacity:.45;cursor:default}
+button.p{background:var(--accent);color:var(--sur)}button.urg{background:none;box-shadow:inset 0 0 0 1.5px var(--mal);color:var(--mal)}button.urg.vif{background:#b3261e;box-shadow:none;color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rang{display:flex;flex-wrap:wrap;gap:10px}
+.msg{margin:12px 0 0;font-size:14px;overflow-wrap:anywhere}.msg:empty{display:none}.ok{color:var(--bon)}.err{color:var(--mal)}.warn{color:var(--alerte)}
+
+#titre{font-size:26px;font-weight:700;line-height:1.2;margin:0;letter-spacing:-.01em}#sous{margin:4px 0 0;color:var(--doux);min-height:1.45em}
+#pct{float:right;font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.barre{height:8px;margin-top:14px;border-radius:4px;background:var(--survol);overflow:hidden}.barre i{display:block;height:100%;width:0;border-radius:4px;background:var(--accent);transition:width .9s linear}
+#note{margin:14px 0 0;padding:11px 14px;border-radius:10px;background:var(--voile)}
+fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}legend{padding:0;margin-bottom:8px;font-size:14px;color:var(--doux)}
+.choix{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--survol)}
+.choix button{display:block;padding:8px 4px;background:none;font-weight:600;line-height:1.3}.choix small{display:block;font-weight:400;font-size:13px}
+.choix [aria-pressed=true]{background:var(--carte);box-shadow:0 1px 4px #0003;color:var(--accent)}
+#act{margin-top:18px;display:grid;gap:10px}#act .p{min-height:54px;font-size:18px}#act div{display:grid;grid-template-columns:1fr auto;gap:10px}#act div button{white-space:nowrap;min-height:50px}#act div:has([hidden]){grid-template-columns:1fr}
+
+#sante{list-style:none;margin:10px 0 0;padding:0}#sante li{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--trait)}#sante li:first-child{border:0}
+#sante i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--doux)}#sante .ok i{background:var(--bon)}#sante .warn i{background:var(--alerte);border-radius:2px}#sante .err i{background:var(--mal);border-radius:2px;rotate:45deg}
+#sante b{font-weight:600;color:var(--texte)}#sante span{margin-left:auto;text-align:right;color:var(--doux);font-size:15px;font-variant-numeric:tabular-nums}#sante .err span{color:var(--mal)}#sante .warn span{color:var(--alerte)}
+
+.bloc>summary{display:flex;gap:12px;align-items:center;padding:15px 20px;cursor:pointer;list-style:none;border-radius:14px}.bloc>summary::-webkit-details-marker{display:none}
+.bloc>summary::before{content:"";flex:none;width:7px;height:7px;border:solid var(--doux);border-width:0 2px 2px 0;rotate:-45deg;transition:rotate .15s}.bloc[open]>summary::before{rotate:45deg}
+.bloc>summary span{margin-left:auto;color:var(--doux);font-size:14px;text-align:right;min-width:0;overflow-wrap:anywhere}.bloc>div{padding:2px 20px 20px}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px;align-items:end}
+label.champ{display:block;font-size:14px;color:var(--doux)}label.champ input{display:block;width:100%;margin-top:5px;padding:10px 12px;font-size:16px;color:var(--texte);background:var(--fond);border:1px solid var(--doux);border-radius:9px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0;font-size:15px;font-variant-numeric:tabular-nums}dt{color:var(--doux)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.depot{display:block;padding:18px;border:1.5px dashed var(--doux);border-radius:12px;text-align:center;cursor:pointer;margin-bottom:12px}.depot:hover,.depot.vise{border-color:var(--accent);background:var(--voile)}
+.depot:focus-within{outline:2px solid var(--accent);outline-offset:2px}.depot input{position:absolute;opacity:0;width:1px;height:1px}.depot b{display:block;color:var(--accent);overflow-wrap:anywhere}
+.avance{margin-top:20px}.avance summary{cursor:pointer;color:var(--doux);font-size:14px;margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Scanner 3D LiDAR</h1>
-  <div class="sub">v<span id="ver">…</span> · <span id="ip">…</span></div>
-</header>
+<header><h1>Scanner 3D LiDAR</h1><small id="ident">Connexion…</small></header>
 <main>
-<section>
-  <h2>Commande</h2>
-  <div class="row">
-    <button id="start">Lancer le scan</button>
-    <button class="secondary" id="stop">Arrêter</button>
-    <button class="secondary" id="rehome">Rehomer</button>
-    <button class="danger" id="estop">Arrêt d'urgence</button>
-    <button class="secondary" id="reboot">Redémarrer</button>
-  </div>
-  <div class="msg" id="cmdmsg"></div>
-  <div id="prog" hidden style="margin-top:10px">
-    <div id="progtxt" style="font-size:13px;font-variant-numeric:tabular-nums"></div>
-    <div class="bar" style="display:block;margin-top:6px"><i id="progbar"></i></div>
-  </div>
-  <div class="msg err" id="fault"></div>
-  <h2 style="margin:16px 0 8px">Qualité</h2>
-  <div class="row" id="presets">
-    <button class="secondary" data-v="4">Rapide</button>
-    <button class="secondary" data-v="2">Normal</button>
-    <button class="secondary" data-v="1">Fin</button>
-  </div>
-  <div class="msg" id="presetmsg"></div>
+<section aria-label="Scan">
+  <div role="status"><span id="pct"></span><p id="titre">Connexion…</p><p id="sous"></p></div>
+  <div class="barre" id="barre" hidden><i id="rempli"></i></div>
+  <p id="note" hidden></p>
+  <fieldset id="qualite"><legend>Qualité du scan</legend>
+    <div class="choix" id="presets"><button type="button" data-v="4">Rapide<small></small></button><button type="button" data-v="2">Normal<small></small></button><button type="button" data-v="1">Fin<small></small></button></div>
+  </fieldset>
+  <div id="act"><button class="p" id="start">Lancer le scan</button>
+    <div><button id="stop" hidden>Arrêter</button><button class="urg" id="estop">Arrêt d'urgence</button></div></div>
+  <p class="msg" id="essaimsg" role="status"></p>
+  <p class="msg" id="cmdmsg" role="alert"></p>
 </section>
+
 <section>
-  <h2>Matériel</h2>
-  <p class="hint">État des périphériques connectés à l'ESP32. Actualisé chaque seconde.</p>
-  <dl class="grid">
-    <dt>Wi‑Fi</dt><dd id="hw_wifi">…</dd>
-    <dt>LiDAR</dt><dd id="hw_lidar">…</dd>
-    <dt>Entraînement</dt><dd id="hw_drive">…</dd>
-    <dt>Inclinaison</dt><dd id="hw_imu">…</dd>
-  </dl>
+  <h2>État du matériel</h2>
+  <ul id="sante">
+    <li id="s_vin"><i></i><b>Alimentation</b><span>…</span></li>
+    <li id="s_lidar"><i></i><b>LiDAR</b><span>…</span></li>
+    <li id="s_mot"><i></i><b>Moteur</b><span>…</span></li>
+    <li id="s_imu"><i></i><b>Niveau</b><span>…</span></li>
+    <li id="s_wifi"><i></i><b>Wi-Fi</b><span>…</span></li>
+  </ul>
 </section>
-<section>
-  <h2>Inclinaison</h2>
-  <p class="hint">Base fixe (I2C GPIO 8/9). Relever <strong>g (live)</strong> pour <code>g_zero</code> dans <code>calibration.json</code>.</p>
-  <dl class="grid">
-    <dt>État</dt><dd id="imu_status">…</dd>
-    <dt>g (live)</dt><dd id="imu_g">…</dd>
-    <dt>|g|</dt><dd id="imu_mag">…</dd>
-    <dt>Tangage / roulis</dt><dd id="imu_angles">…</dd>
-    <dt>Réf. scan</dt><dd id="imu_ref">…</dd>
-    <dt>Dérive</dt><dd id="imu_tilt">…</dd>
-    <dt>Choc</dt><dd id="imu_shock">…</dd>
-  </dl>
-</section>
-<section>
-  <h2>Diagnostics</h2>
-  <dl class="grid">
-    <dt>État</dt><dd><span class="pill" id="state">…</span></dd>
-    <dt>Azimut ψ</dt><dd id="psi">…</dd>
-    <dt>LiDAR</dt><dd id="lidar">…</dd>
-    <dt>CRC</dt><dd id="crc">…</dd>
-    <dt>File / paquets</dt><dd id="queue">…</dd>
-    <dt>Charge moteur</dt><dd id="sg">…</dd>
-    <dt>Wi‑Fi / heap</dt><dd id="net">…</dd>
-  </dl>
-</section>
-<section>
-  <h2>Station de réception</h2>
-  <p class="hint">Machine qui reçoit les points (UDP, port <span id="hostport">…</span>). Prise en compte tout de suite, sans redémarrage.</p>
-  <form id="hostform">
-    <label class="field"><span>Adresse IPv4</span><input name="udp_host" style="width:150px" required inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.100"></label>
-    <div class="row"><button type="submit">Enregistrer</button></div>
-  </form>
-  <div class="msg" id="hostmsg"></div>
-</section>
-<section>
-  <h2>Réglages</h2>
-  <p class="hint">Persistés en NVS. Bornés côté firmware. La calibration géométrique reste sur l'hôte.</p>
-  <form id="setform">
-    <label class="field"><span>Fréquence LiDAR (Hz)</span><input name="lidar_hz" type="number" step="0.1" min="5" max="13"></label>
-    <label class="field"><span>Vitesse balayage (°/s)</span><input name="speed" type="number" step="0.1" min="0.5" max="10"></label>
-    <label class="field"><span>Fin de balayage (°)</span><input name="end_deg" type="number" step="1" min="10" max="180"></label>
-    <label class="field"><span>Courant scan (mA)</span><input name="i_scan" type="number" step="10" min="200" max="1200"></label>
-    <label class="field"><span>Courant homing (mA)</span><input name="i_home" type="number" step="10" min="100" max="800"></label>
-    <div class="row">
-      <button type="submit">Enregistrer</button>
-      <button type="button" class="secondary" id="defaults">Valeurs d'usine</button>
-    </div>
-  </form>
-  <div class="msg" id="setmsg"></div>
-</section>
-<section>
-  <h2>Mise à jour OTA</h2>
-  <p class="hint">Indisponible pendant un balayage. Firmware : <code>firmware.bin</code>. Filesystem : <code>littlefs.bin</code>.</p>
-  <label class="drop" id="drop">
-    <input type="file" id="file" accept=".bin">
-    Firmware — déposer ou cliquer
-    <div class="name" id="fname"></div>
-  </label>
-  <button id="flash" disabled style="width:100%;margin-top:12px">Téléverser le firmware</button>
-  <div class="bar" id="bar"><i id="fill"></i></div>
-  <div class="msg" id="otamsg"></div>
-  <label class="drop" id="dropfs" style="margin-top:16px">
-    <input type="file" id="filefs" accept=".bin">
-    Filesystem LittleFS — déposer ou cliquer
-    <div class="name" id="fnamefs"></div>
-  </label>
-  <button id="flashfs" disabled style="width:100%;margin-top:12px">Téléverser le filesystem</button>
-  <div class="bar" id="barfs"><i id="fillfs"></i></div>
-  <div class="msg" id="otamsgfs"></div>
-</section>
+
+<details class="bloc large"><summary><h2>Station de réception</h2><span id="r_host"></span></summary><div>
+  <p class="aide">Machine qui reçoit les points, sur le port UDP <span id="hostport">…</span>. Pris en compte tout de suite.</p>
+  <form id="hostform"><div class="champs"><label class="champ">Adresse IPv4<input name="udp_host" required inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.100"></label></div>
+    <div class="rang"><button type="submit">Enregistrer</button><button type="button" id="essai">Tester l'envoi</button></div></form>
+  <p class="msg" id="hostmsg" role="alert"></p>
+  <p class="aide" style="margin:12px 0 0">Le test envoie pendant 20 s une pièce fictive, sans moteur ni LiDAR. Elle apparaît sur la station sous le nom «&nbsp;essai_envoi&nbsp;».</p>
+</div></details>
+
+<details class="bloc large"><summary><h2>Réglages du scan</h2><span id="r_set"></span></summary><div>
+  <form id="setform"><div class="champs">
+    <label class="champ">Vitesse de balayage (°/s)<input name="speed" type="number" step="0.1" min="0.5" max="10" required></label>
+    <label class="champ">Angle balayé (°)<input name="end_deg" type="number" step="1" min="10" max="180" required></label>
+    <label class="champ">Fréquence du LiDAR (Hz)<input name="lidar_hz" type="number" step="0.1" min="5" max="13" required></label>
+    <label class="champ">Courant pendant le scan (mA)<input name="i_scan" type="number" step="10" min="200" max="1200" required></label>
+    <label class="champ">Courant de prise de référence (mA)<input name="i_home" type="number" step="10" min="100" max="800" required></label>
+  </div><div class="rang"><button type="submit">Enregistrer</button><button type="button" id="defaults">Valeurs d'usine</button></div></form>
+  <p class="msg" id="setmsg" role="alert"></p>
+</div></details>
+
+<details class="bloc large"><summary><h2>Mesures détaillées</h2></summary><div><div class="champs" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px 40px;margin:0;align-items:start">
+  <dl><dt>Gravité, pour g_zero</dt><dd id="imu_g">…</dd><dt>Norme</dt><dd id="imu_mag">…</dd><dt>Tangage / roulis</dt><dd id="imu_angles">…</dd><dt>Référence du scan</dt><dd id="imu_ref">…</dd><dt>Écart depuis la référence</dt><dd id="imu_tilt">…</dd></dl>
+  <dl><dt>Angle de la tête</dt><dd id="psi">…</dd><dt>Trames du LiDAR</dt><dd id="crc">…</dd><dt>Charge du moteur</dt><dd id="sg">…</dd><dt>Points en attente</dt><dd id="queue">…</dd><dt>Paquets envoyés</dt><dd id="paq">…</dd><dt>Points perdus</dt><dd id="lost">…</dd><dt>Mémoire libre</dt><dd id="heap">…</dd><dt>Allumé depuis</dt><dd id="up">…</dd></dl>
+</div></div></details>
+
+<details class="bloc large"><summary><h2>Maintenance et mise à jour</h2><span id="r_ver"></span></summary><div>
+  <div class="rang"><button id="rehome">Refaire la référence</button><button id="reboot">Redémarrer le scanner</button></div>
+  <p class="aide" style="margin:8px 0 22px">La prise de référence fait tourner la tête jusqu'au fin de course. Chaque scan la refait.</p>
+  <label class="depot" id="drop"><input type="file" id="file" accept=".bin"><b id="fname">Choisir un firmware</b><small>ou déposer firmware.bin ici</small></label>
+  <button id="flash" disabled>Installer le firmware</button>
+  <div class="barre" id="bar" hidden><i id="fill"></i></div><p class="msg" id="otamsg" role="alert"></p>
+  <details class="avance"><summary>Système de fichiers (rarement utile)</summary>
+    <label class="depot" id="dropfs"><input type="file" id="filefs" accept=".bin"><b id="fnamefs">Choisir une image</b><small>ou déposer littlefs.bin ici</small></label>
+    <button id="flashfs" disabled>Installer l'image</button>
+    <div class="barre" id="barfs" hidden><i id="fillfs"></i></div><p class="msg" id="otamsgfs" role="alert"></p>
+  </details>
+</div></details>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const form=$('setform');
+const $=id=>document.getElementById(id),form=$('setform'),hostform=$('hostform'),presets=[...$('presets').children];
+const nf=(x,n)=>x.toLocaleString('fr-FR',{minimumFractionDigits:n,maximumFractionDigits:n});
+let last=null,missed=0,dit='';
 function setMsg(id,text,cls){const e=$(id);e.textContent=text||'';e.className='msg '+(cls||'')}
+function duree(s){s=Math.round(s);return s<60?s+' s':s<3600?Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):''):Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0')}
 async function api(path,opts){
-  const r=await fetch(path,opts);
-  const t=await r.text();
-  let j=null; try{j=JSON.parse(t)}catch(e){}
-  if(!r.ok) throw new Error((j&&j.error)||t||r.status);
-  return j||{ok:true,raw:t};
+  const r=await fetch(path,opts),t=await r.text();
+  let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!r.ok)throw new Error((j&&j.error)||t||r.status);
+  return j||{ok:true};
 }
-function pill(el,state){
-  el.textContent=state;
-  el.className='pill'+(state==='scanning'||state==='homing'||state==='spinup'||state==='returning'||state==='levelling'?' busy'
-    :state==='fault'?' fault':state==='idle'||state==='done'?' ok':'');
+const poster=(path,o)=>api(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(o)});
+
+const PHASES={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],
+  spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé et envoyé'],testing:['Test d’envoi','Mesures fictives, le moteur ne tourne pas']};
+function ligne(id,cls,txt){const e=$(id);e.className=cls;e.lastChild.textContent=txt}
+function penche(d){const n=Math.hypot(d.imu_gx,d.imu_gy,d.imu_gz);return n?Math.acos(Math.min(1,Math.abs(d.imu_gz)/n))*57.2958:0}
+function sante(d){
+  const v=d.vin_v>=10.5;
+  ligne('s_vin',v?'ok':'err',v?nf(d.vin_v,1)+' V':'pas de 12 V');
+  if(d.hw_lidar_ok)ligne('s_lidar','ok',nf(d.lidar_hz_meas,1)+' Hz');
+  else if(d.hw_lidar_crc_pct<0)ligne('s_lidar',d.hw_lidar_warn?'warn':'err',d.hw_lidar_warn?'démarrage…':'aucune donnée');
+  else ligne('s_lidar','warn',d.hw_lidar_crc_pct<95?'mesures abîmées':nf(d.lidar_hz_meas,1)+' Hz au lieu de '+nf(d.lidar_hz,1));
+  ligne('s_mot',d.hw_tmc_ok?'ok':'err',!d.hw_tmc_ok?(v?'pilote absent':'éteint'):!d.hw_motor_enabled?'au repos':d.hw_motor_ok?'référence prise':'sous tension');
+  const a=penche(d);
+  ligne('s_imu',!d.imu_ok?'warn':a<5?'ok':'warn',!d.imu_ok?'capteur absent':a<1?'de niveau':'penché de '+nf(a,1)+'°');
+  const q=d.rssi;ligne('s_wifi',q>-75?'ok':'warn',(q>-60?'très bon':q>-75?'correct':'faible')+' ('+q+' dBm)');
 }
-function hwLine(ok,warn,detail,warnLabel){
-  const label=ok?'OK':warn?(warnLabel||'Alerte'):'Ko';
-  const cls=ok?'ok':warn?'busy':'fault';
-  return '<span class="pill '+cls+'">'+label+'</span> '+detail;
+function scan(d){
+  const p=PHASES[d.state],pct=d.progress_pct,busy=d.scan_busy||d.ota_busy;
+  let t='Prêt à scanner',s='',note='';
+  if(d.ota_busy){t='Mise à jour en cours';s='Ne coupez pas l’alimentation'}
+  else if(p){t=p[0];s=(d.remaining_s>0?'Encore '+duree(d.remaining_s)+'. ':'')+p[1]}
+  else if(d.state==='fault'){t='Scan impossible';s='';note=(d.error?d.error[0].toUpperCase()+d.error.slice(1):'Arrêt d’urgence ou défaut du moteur')+'.'}
+  else if(!hostform.udp_host.value&&last)s='Indiquez d’abord la station de réception';
+  else if(d.hw_lidar_crc_pct<0&&!d.hw_lidar_warn){t='Pas encore prêt';s='Le LiDAR n’envoie rien'}
+  else if(d.vin_v<10.5){t='Pas encore prêt';s='Branchez le bloc 12 V'}
+  else s='Posez le trépied et reculez';
+  if(!p&&!note){if(d.imu_shock)note='Le trépied a bougé pendant le dernier scan : il vaut mieux le refaire.';
+    else if(d.points_lost)note=d.points_lost.toLocaleString('fr-FR')+' points ont été perdus pendant le dernier scan.'}
+  $('titre').textContent=t;$('sous').textContent=s;$('sous').hidden=!s;$('note').textContent=note;$('note').hidden=!note;
+  $('pct').textContent=pct>=0?Math.floor(pct)+' %':'';$('barre').hidden=!(pct>=0);$('rempli').style.width=Math.max(0,pct)+'%';
+  if(d.test&&d.test!=='running'&&d.test!==dit){const n=x=>x.toLocaleString('fr-FR');dit=d.test;
+    if(d.test==='received')setMsg('essaimsg',d.test_received>=d.test_sent?`Test réussi : la station a reçu les ${n(d.test_sent)} points.`:`Test incomplet : la station a reçu ${n(d.test_received)} points sur ${n(d.test_sent)}.`,d.test_received>=d.test_sent?'ok':'warn');
+    else if(d.test==='no_reply')setMsg('essaimsg','La station n’a pas répondu. Vérifiez son adresse, qu’elle est allumée, et qu’elle est à jour.','err');
+    else setMsg('essaimsg','Test arrêté.')}
+  else if(d.test==='running'||p){dit='';setMsg('essaimsg','')}
+  if(d.state==='testing'&&d.progress_pct>=100)$('sous').textContent='En attente de la réponse de la station';
+  $('qualite').hidden=$('start').hidden=busy;$('stop').hidden=!d.scan_busy;$('estop').classList.toggle('vif',d.scan_busy);
+  $('start').textContent=d.state==='fault'?'Réessayer':'Lancer le scan';
+  ['rehome','reboot'].forEach(i=>$(i).disabled=busy);
+  [form,hostform].forEach(f=>f.querySelectorAll('button').forEach(b=>b.disabled=busy));
+  $('flash').disabled=busy||!$('file').files[0];$('flashfs').disabled=busy||!$('filefs').files[0];
 }
-function fmtG(gx,gy,gz){
-  return '('+gx.toFixed(4)+', '+gy.toFixed(4)+', '+gz.toFixed(4)+')';
-}
-function gMag(gx,gy,gz){
-  return Math.sqrt(gx*gx+gy*gy+gz*gz);
-}
-function pitchRoll(gx,gy,gz){
-  const pitch=Math.atan2(gx,Math.sqrt(gy*gy+gz*gz))*57.2958;
-  const roll=Math.atan2(gy,gz)*57.2958;
-  return {pitch,roll};
-}
-function refreshImu(d){
-  if(!d.imu_ok){
-    $('imu_status').innerHTML=hwLine(false,false,'I2C absent (GPIO 8/9)');
-    $('imu_g').textContent='—';
-    $('imu_mag').textContent='—';
-    $('imu_angles').textContent='—';
-    $('imu_ref').textContent='—';
-    $('imu_tilt').textContent='—';
-    $('imu_shock').textContent='—';
-    return;
-  }
-  $('imu_status').innerHTML=hwLine(true,false,'WHO_AM_I 0x68');
-  $('imu_g').textContent=fmtG(d.imu_gx,d.imu_gy,d.imu_gz);
-  $('imu_mag').textContent=gMag(d.imu_gx,d.imu_gy,d.imu_gz).toFixed(4)+' g';
-  const pr=pitchRoll(d.imu_gx,d.imu_gy,d.imu_gz);
-  $('imu_angles').textContent=pr.pitch.toFixed(2)+'° / '+pr.roll.toFixed(2)+'°';
-  if(d.imu_has_ref){
-    $('imu_ref').textContent=fmtG(d.imu_ref_gx,d.imu_ref_gy,d.imu_ref_gz);
-    $('imu_tilt').textContent=d.imu_tilt_deg.toFixed(2)+'°';
-  }else{
-    $('imu_ref').textContent='après prochain nivellement (scan)';
-    $('imu_tilt').textContent='—';
-  }
-  $('imu_shock').innerHTML=d.imu_shock
-    ?'<span class="pill fault">Oui</span> (> 0,3° vs réf.)'
-    :'<span class="pill ok">Non</span>';
-}
-const PHASES={levelling:'Mise à niveau, ne pas toucher le trépied',homing:'Prise de référence',
-  spinup:'Contrôle du LiDAR',scanning:'Scan en cours',returning:'Retour au départ'};
-function duree(s){s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'}
-function progress(d){
-  const p=PHASES[d.state];
-  $('prog').hidden=!p;
-  $('fault').textContent=d.error?'Défaut : '+d.error:'';
-  if(!p)return;
-  const pct=d.progress_pct;
-  $('progtxt').textContent=p+(pct>=0?' : '+Math.floor(pct)+' %':'')
-    +(d.remaining_s>0?' · encore '+duree(d.remaining_s):'');
-  $('progbar').style.width=Math.max(0,pct)+'%';
+function details(d){
+  const g=(a,b,c)=>[a,b,c].map(x=>nf(x,4)).join(' ; '),z=Math.abs(d.imu_gz),t='—';
+  $('imu_g').textContent=d.imu_ok?g(d.imu_gx,d.imu_gy,d.imu_gz):t;
+  $('imu_mag').textContent=d.imu_ok?nf(Math.hypot(d.imu_gx,d.imu_gy,d.imu_gz),4)+' g':t;
+  $('imu_angles').textContent=d.imu_ok?nf(Math.atan2(d.imu_gx,Math.hypot(d.imu_gy,z))*57.2958,2)+'° / '+nf(Math.atan2(d.imu_gy,z)*57.2958,2)+'°':t;
+  $('imu_ref').textContent=d.imu_ok&&d.imu_has_ref?g(d.imu_ref_gx,d.imu_ref_gy,d.imu_ref_gz):'au prochain scan';
+  $('imu_tilt').textContent=d.imu_ok&&d.imu_has_ref?nf(d.imu_tilt_deg,2)+'°':t;
+  const tot=d.frames_ok+d.frames_bad;
+  $('psi').textContent=nf(d.psi_deg,2)+'°';
+  $('crc').textContent=tot?nf(100*d.frames_ok/tot,1)+' % bonnes':'aucune';
+  $('sg').textContent=d.sg_result<0?t:d.sg_result;
+  $('queue').textContent=d.queue_depth;
+  $('paq').textContent=d.packets_sent.toLocaleString('fr-FR')+(d.packets_resent?', dont '+d.packets_resent+' renvoyés':'');
+  $('lost').textContent=d.points_lost;
+  $('heap').textContent=Math.round(d.heap_free/1024)+' Ko';
+  $('up').textContent=duree(d.uptime_s);
 }
 async function refresh(){
   try{
-    const d=await api('/api/status');
-    $('ver').textContent=d.version;
-    $('ip').textContent=d.ip;
-    pill($('state'),d.state);
-    progress(d);
-    $('hw_wifi').innerHTML=hwLine(d.hw_wifi_ok,false,d.hw_wifi_ok?(d.rssi+' dBm · '+d.ip):'déconnecté');
-    const crcTxt=d.hw_lidar_crc_pct<0?'aucune trame':d.hw_lidar_crc_pct.toFixed(1)+' % CRC';
-    $('hw_lidar').innerHTML=hwLine(d.hw_lidar_ok,d.hw_lidar_warn,
-      d.lidar_hz_meas.toFixed(2)+' Hz / '+d.lidar_hz.toFixed(1)+' Hz · '+crcTxt,'Init…');
-    const sgTxt=d.sg_result<0?'SG n/d':'SG '+d.sg_result;
-    let driveDetail='TMC2209 absent (UART GPIO 7/15)';
-    if(d.hw_tmc_ok){
-      const ver='v0x'+d.hw_tmc_version.toString(16)+' · '+sgTxt+' · ';
-      if(!d.hw_motor_enabled) driveDetail=ver+'moteur coupé, un scan ou Rehomer l’active';
-      else if(d.hw_motor_ok) driveDetail=ver+'homing OK';
-      else driveDetail=ver+'rehome requis';
-    }
-    $('hw_drive').innerHTML=hwLine(d.hw_motor_ok,d.hw_motor_warn,driveDetail);
-    $('hw_imu').innerHTML=hwLine(d.imu_ok,false,
-      d.imu_ok?'live · voir section Inclinaison':'I2C absent (GPIO 8/9)');
-    refreshImu(d);
-    $('psi').textContent=d.psi_deg.toFixed(2)+' °';
-    $('lidar').textContent=d.lidar_hz_meas.toFixed(2)+' Hz (consigne '+d.lidar_hz.toFixed(1)+')';
-    const tot=d.frames_ok+d.frames_bad;
-    const pct=tot? (100*d.frames_ok/tot).toFixed(1):'—';
-    $('crc').textContent=d.frames_ok+' ok / '+d.frames_bad+' mauvais ('+pct+' %)';
-    $('queue').textContent=d.queue_depth+' · '+d.packets_sent+' paquets, '+d.packets_resent+' renvoyés'
-      +(d.points_lost?' · '+d.points_lost+' points perdus':'');
-    $('sg').textContent=d.sg_result<0?'n/d':String(d.sg_result);
-    $('net').textContent=d.rssi+' dBm · '+(d.heap_free/1024).toFixed(0)+' ko';
-    const busy=d.scan_busy||d.ota_busy;
-    $('start').disabled=busy;
-    $('rehome').disabled=busy;
-    $('reboot').disabled=busy;
-    document.querySelectorAll('#presets button').forEach(b=>b.disabled=busy);
-    $('flash').disabled=busy||!$('file').files[0];
-    $('flashfs').disabled=busy||!$('filefs').files[0];
-    if(d.ota_busy){setMsg('otamsg','Écriture en flash…','warn');setMsg('otamsgfs','Écriture en flash…','warn')}
-  }catch(e){}
+    const d=await api('/api/status');missed=0;last=d;
+    $('ident').textContent=d.ip+' · version '+d.version;$('r_ver').textContent='version '+d.version;
+    sante(d);scan(d);details(d);
+  }catch(e){
+    // Une réponse manquée arrive ; au-delà, l'affichage serait trompeur.
+    if(++missed>=3){$('titre').textContent='Scanner injoignable';$('sous').textContent='Nouvel essai en cours…';$('pct').textContent='';$('barre').hidden=$('note').hidden=true;
+      $('start').hidden=$('qualite').hidden=true;document.querySelectorAll('#sante li').forEach(l=>{l.className='';l.lastChild.textContent='?'})}
+  }
+  setTimeout(refresh,1000);
 }
-async function cmd(c){
-  setMsg('cmdmsg','…');
-  try{
-    await api('/api/command?cmd='+c,{method:'POST'});
-    setMsg('cmdmsg','Commande « '+c+' » acceptée.','ok');
-    refresh();
-  }catch(e){setMsg('cmdmsg',e.message,'err')}
+async function cmd(c,fait){
+  setMsg('cmdmsg','');
+  try{await api('/api/command?cmd='+c,{method:'POST'});if(fait)setMsg('cmdmsg',fait)}
+  catch(e){setMsg('cmdmsg',e.message,'err')}
 }
-$('start').onclick=()=>cmd('start');
-$('stop').onclick=()=>cmd('stop');
-$('rehome').onclick=()=>cmd('rehome');
-$('estop').onclick=()=>cmd('estop');
+$('start').onclick=()=>{if(last)scan({...last,scan_busy:true,state:'levelling',progress_pct:-1,remaining_s:0});cmd('start')};
+$('stop').onclick=()=>cmd('stop','Arrêt demandé. Les points déjà pris sont gardés.');
+$('estop').onclick=()=>cmd('estop','Moteur coupé.');
+$('rehome').onclick=()=>{cmd('rehome');scrollTo({top:0,behavior:'smooth'})};
+$('essai').onclick=async()=>{
+  setMsg('hostmsg','');setMsg('cmdmsg','');
+  if(last&&hostform.udp_host.value.trim()!==$('r_host').textContent)return setMsg('hostmsg','Enregistrez d’abord la nouvelle adresse.','err');
+  try{await api('/api/command?cmd=test',{method:'POST'});scrollTo({top:0,behavior:'smooth'})}catch(e){setMsg('hostmsg',e.message,'err')}
+};
 $('reboot').onclick=async()=>{
   if(!confirm('Redémarrer le scanner ?'))return;
-  setMsg('cmdmsg','Redémarrage en cours…','warn');
-  $('reboot').disabled=true;
-  try{
-    await api('/api/reboot',{method:'POST'});
-  }catch(e){
-    setMsg('cmdmsg','Redémarrage lancé — reconnexion dans ~10 s.','ok');
-  }
+  try{await api('/api/reboot',{method:'POST'})}catch(e){if(!(e instanceof TypeError))return setMsg('cmdmsg',e.message,'err')}
+  setMsg('cmdmsg','Redémarrage en cours, environ 10 s.');setTimeout(()=>setMsg('cmdmsg',''),12000);scrollTo({top:0,behavior:'smooth'});
 };
 
-async function loadSettings(){
-  const s=await api('/api/settings');
-  form.lidar_hz.value=s.lidar_hz;
-  form.speed.value=s.scan_speed_deg_s;
-  form.end_deg.value=s.scan_end_deg;
-  form.i_scan.value=s.current_scan_ma;
-  form.i_home.value=s.current_homing_ma;
-  showPreset();
+function showSettings(s){
+  form.lidar_hz.value=s.lidar_hz;form.speed.value=s.scan_speed_deg_s;form.end_deg.value=s.scan_end_deg;
+  form.i_scan.value=s.current_scan_ma;form.i_home.value=s.current_homing_ma;
+  const v=s.scan_speed_deg_s,f=s.scan_end_deg;let connu=false;
+  presets.forEach(b=>{const la=Math.abs(b.dataset.v-v)<.01;connu=connu||la;b.setAttribute('aria-pressed',la);b.lastChild.textContent=duree(f/b.dataset.v)});
+  $('qualite').firstChild.textContent='Qualité du scan'+(connu?'':' : vitesse personnalisée, '+duree(f/v));
+  $('r_set').textContent=nf(v,1)+' °/s sur '+nf(f,0)+'°';
 }
-const presets=[...document.querySelectorAll('#presets button')];
-function showPreset(){
-  const v=Number(form.speed.value),fin=Number(form.end_deg.value);
-  presets.forEach(b=>{
-    b.classList.toggle('sel',Number(b.dataset.v)===v);
-    b.title=duree(fin/b.dataset.v);
-  });
-  setMsg('presetmsg',v?'Balayage : '+duree(fin/v)+', environ '+Math.round(fin/v*5)+' 000 points.':'');
-}
-presets.forEach(b=>b.onclick=async()=>{
-  try{
-    await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({speed:b.dataset.v})});
-    await loadSettings();
-  }catch(e){setMsg('presetmsg',e.message,'err')}
-});
-form.onsubmit=async ev=>{
-  ev.preventDefault();
-  const body=new URLSearchParams(new FormData(form));
-  try{
-    await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
-    setMsg('setmsg','Réglages enregistrés.','ok');
-    loadSettings();
-    refresh();
-  }catch(e){setMsg('setmsg',e.message,'err')}
-};
-$('defaults').onclick=async()=>{
-  try{
-    await api('/api/settings?defaults=1',{method:'POST'});
-    await loadSettings();
-    setMsg('setmsg','Valeurs d\'usine restaurées.','ok');
-  }catch(e){setMsg('setmsg',e.message,'err')}
-};
+presets.forEach(b=>b.onclick=async()=>{setMsg('cmdmsg','');try{showSettings(await poster('/api/settings',{speed:b.dataset.v}))}catch(e){setMsg('cmdmsg',e.message,'err')}});
+form.onsubmit=async ev=>{ev.preventDefault();try{showSettings(await poster('/api/settings',new FormData(form)));setMsg('setmsg','Réglages enregistrés.','ok')}catch(e){setMsg('setmsg',e.message,'err')}};
+$('defaults').onclick=async()=>{if(!confirm('Revenir aux réglages d’usine ?'))return;try{showSettings(await api('/api/settings?defaults=1',{method:'POST'}));setMsg('setmsg','Valeurs d’usine rétablies.','ok')}catch(e){setMsg('setmsg',e.message,'err')}};
+function showHost(h){hostform.udp_host.value=h.udp_host;$('hostport').textContent=h.udp_port;$('r_host').textContent=h.udp_host||'à indiquer'}
+hostform.onsubmit=async ev=>{ev.preventDefault();try{const h=await poster('/api/host',{udp_host:hostform.udp_host.value.trim()});showHost(h);setMsg('hostmsg','Enregistré : les points partiront vers '+h.udp_host+'.','ok')}catch(e){setMsg('hostmsg',e.message,'err')}};
 
-const hostform=$('hostform');
-function showHost(h){hostform.udp_host.value=h.udp_host;$('hostport').textContent=h.udp_port}
-hostform.onsubmit=async ev=>{
-  ev.preventDefault();
-  try{
-    const h=await api('/api/host',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({udp_host:hostform.udp_host.value.trim()})});
-    showHost(h);
-    setMsg('hostmsg','Enregistré : les points partiront vers '+h.udp_host+'.','ok');
-  }catch(e){setMsg('hostmsg',e.message,'err')}
-};
-
-function bindDrop(dropId,fileId,nameId,btnId){
-  const drop=$(dropId);
-  ['dragover','dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{
-    ev.preventDefault(); drop.classList.toggle('over',e==='dragover');
-    if(e==='drop'&&ev.dataTransfer.files.length){$(fileId).files=ev.dataTransfer.files;pick()}
-  }));
-  $(fileId).onchange=pick;
-  function pick(){
-    const f=$(fileId).files[0]; if(!f)return;
-    $(nameId).textContent=f.name+' ('+(f.size/1024).toFixed(0)+' ko)';
-    $(btnId).disabled=false;
-  }
-}
-function bindFlash(fileId,btnId,barId,fillId,msgId,url){
-  $(btnId).onclick=()=>{
-    const f=$(fileId).files[0]; if(!f)return;
-    const fd=new FormData(); fd.append('image',f,f.name);
-    const xhr=new XMLHttpRequest();
-    $(btnId).disabled=true; $(barId).style.display='block';
-    setMsg(msgId,'Écriture en flash…','warn');
-    xhr.upload.onprogress=e=>{if(e.lengthComputable)$(fillId).style.width=(e.loaded/e.total*100).toFixed(1)+'%'};
-    xhr.onload=()=>{
-      const ok=xhr.status===200;
-      setMsg(msgId,ok?'Réussi — redémarrage.':('Échec : '+xhr.responseText),ok?'ok':'err');
-      if(!ok)$(btnId).disabled=false;
-    };
-    xhr.onerror=()=>{setMsg(msgId,'Connexion interrompue.','err');$(btnId).disabled=false};
-    xhr.open('POST',url); xhr.send(fd);
+function installer(s,url){
+  const drop=$('drop'+s),file=$('file'+s),btn=$('flash'+s),bar=$('bar'+s),msg='otamsg'+s;
+  const pick=()=>{const f=file.files[0];if(!f)return;$('fname'+s).textContent=f.name+' ('+Math.round(f.size/1024)+' Ko)';btn.disabled=false;setMsg(msg,'')};
+  ['dragover','dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.toggle('vise',e==='dragover');if(e==='drop'&&ev.dataTransfer.files.length){file.files=ev.dataTransfer.files;pick()}}));
+  file.onchange=pick;
+  btn.onclick=()=>{
+    const f=file.files[0];if(!f)return;
+    const fd=new FormData(),xhr=new XMLHttpRequest();fd.append('image',f,f.name);
+    btn.disabled=true;bar.hidden=false;setMsg(msg,'Installation en cours, ne coupez pas l’alimentation.','warn');
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)$('fill'+s).style.width=(e.loaded/e.total*100).toFixed(1)+'%'};
+    xhr.onload=()=>{const ok=xhr.status===200;setMsg(msg,ok?'Installé, le scanner redémarre. Rechargez la page dans 10 s.':'Échec : '+xhr.responseText,ok?'ok':'err');if(!ok)btn.disabled=false};
+    xhr.onerror=()=>{setMsg(msg,'Connexion interrompue.','err');btn.disabled=false};
+    xhr.open('POST',url);xhr.send(fd);
   };
 }
-bindDrop('drop','file','fname','flash');
-bindDrop('dropfs','filefs','fnamefs','flashfs');
-bindFlash('file','flash','bar','fill','otamsg','/update');
-bindFlash('filefs','flashfs','barfs','fillfs','otamsgfs','/updatefs');
-
-loadSettings().catch(()=>{});
-api('/api/host').then(showHost).catch(()=>{});
-refresh(); setInterval(refresh,1000);
+installer('','/update');installer('fs','/updatefs');
+(async()=>{try{showSettings(await api('/api/settings'));showHost(await api('/api/host'))}catch(e){}refresh()})();
 </script>
 </body>
 </html>)HTML";
@@ -432,6 +301,7 @@ void handleStatus() {
     if (!authenticate()) return server.requestAuthentication();
 
     const DeviceStatus d = statusSnapshot();
+    const TestStatus t = statusTest();
     const ScanSettings& s = settings();
 
     const String error = scannerError();
@@ -452,7 +322,8 @@ void handleStatus() {
              "\"hw_wifi_ok\":%s,\"hw_lidar_ok\":%s,\"hw_lidar_warn\":%s,"
              "\"hw_lidar_crc_pct\":%.1f,\"hw_tmc_ok\":%s,"
              "\"hw_tmc_version\":%u,\"hw_motor_enabled\":%s,"
-             "\"hw_motor_ok\":%s,\"hw_motor_warn\":%s}",
+             "\"hw_motor_ok\":%s,\"hw_motor_warn\":%s,"
+             "\"test\":\"%s\",\"test_sent\":%u,\"test_received\":%u}",
              FIRMWARE_VERSION, WiFi.localIP().toString().c_str(),
              scanStateName(d.state), d.psi_deg, d.lidar_hz_meas, s.lidar_hz,
              static_cast<unsigned>(d.frames_ok),
@@ -471,7 +342,9 @@ void handleStatus() {
              d.lidar_ok ? "true" : "false", d.lidar_warn ? "true" : "false",
              d.lidar_crc_pct, d.tmc_ok ? "true" : "false", d.tmc_version,
              d.motor_enabled ? "true" : "false",
-             d.motor_ok ? "true" : "false", d.motor_warn ? "true" : "false");
+             d.motor_ok ? "true" : "false", d.motor_warn ? "true" : "false",
+             testResultName(t.result), static_cast<unsigned>(t.sent),
+             static_cast<unsigned>(t.received));
     sendJson(200, body);
 }
 
@@ -496,11 +369,13 @@ void handleCommand() {
         c = ScanCommand::Rehome;
     else if (cmd == "estop")
         c = ScanCommand::EStop;
+    else if (cmd == "test")
+        c = ScanCommand::Test;
     else
         return sendJson(400, "{\"error\":\"commande inconnue\"}");
 
-    if ((c == ScanCommand::Start || c == ScanCommand::Rehome) && busy())
-        return sendJson(409, "{\"error\":\"balayage deja en cours\"}");
+    if ((c == ScanCommand::Start || c == ScanCommand::Rehome || c == ScanCommand::Test) && busy())
+        return sendJson(409, "{\"error\":\"scan ou test déjà en cours\"}");
 
     // Coupure immédiate : la tâche moteur peut être occupée.
     if (c == ScanCommand::EStop) scannerEmergencyStop();

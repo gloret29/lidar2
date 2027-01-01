@@ -32,6 +32,7 @@
 #include "scanner.h"
 #include "settings.h"
 #include "status.h"
+#include "testscene.h"
 #include "wifi_setup.h"
 
 namespace {
@@ -56,6 +57,9 @@ ReplayQueue replay;
 // Levé par la tâche moteur : la séquence repart de 0 sous un nouveau numéro.
 std::atomic<bool> new_scan{false};
 std::atomic<uint32_t> points_lost{0};
+std::atomic<bool> test_scan{false};  // mesures fictives : marqué dans chaque paquet
+std::atomic<bool> test_reported{false};
+std::atomic<uint32_t> test_received{0};
 volatile bool level_to_send = false;
 float level_vec[3] = {0.0f, 0.0f, 0.0f};
 volatile uint16_t lidar_speed_dhz = 0;
@@ -154,7 +158,7 @@ void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_s
     PacketHeader h{};
     h.magic = PACKET_MAGIC;
     h.version = PROTOCOL_VERSION;
-    h.flags = flags | (scan_id << PKT_SCAN_ID_SHIFT);
+    h.flags = flags | (test_scan ? PKT_FLAG_TEST : 0) | (scan_id << PKT_SCAN_ID_SHIFT);
     h.sequence = packet_sequence++;
     h.point_count = count;
     h.lidar_speed_dhz = lidar_speed_dhz;
@@ -180,7 +184,14 @@ void serveReplay(int burst) {
         const bool known = static_cast<uint32_t>(udp.remoteIP()) == udp_host.load();
         const int n = udp.read(request, sizeof(request));
         udp.flush();
-        if (known && n > 0) replay.parse(request, n, scan_id, packet_sequence);
+        if (!known || n <= 0) continue;
+        TestReport report;
+        if (testReportParse(request, n, scan_id, report)) {
+            test_received = report.points;
+            test_reported = true;
+        } else {
+            replay.parse(request, n, scan_id, packet_sequence);
+        }
     }
     uint32_t sequence;
     while (burst-- > 0 && replay.next(sequence)) {
@@ -269,6 +280,67 @@ bool lidarSpeedOk() {
     return fabsf(lidar_speed_dhz / 10.0f - target) <= target * LIDAR_SPEED_TOL;
 }
 
+// Laisse partir la fin du scan précédent avant de remettre la séquence à 0.
+void beginTransmission(bool test) {
+    for (int i = 0; i < 20 && (pending_flags & PKT_FLAG_SCAN_END); i++) vTaskDelay(pdMS_TO_TICKS(50));
+    points_lost = 0;
+    statusSetPointsLost(0);
+    test_scan = test;
+    if (!test) statusSetTest(TestStatus{});
+    new_scan = true;
+    pending_flags |= PKT_FLAG_SCAN_START;
+    imuSetShockFlag(false);
+}
+
+// Test d'envoi : mesures fictives, même chemin et même débit qu'un vrai scan.
+void runSendTest() {
+    const ScanState before = scannerState();
+    scannerSetState(ScanState::Testing);
+    TestStatus t;
+    t.result = TestResult::Running;
+    t.total = TEST_POINTS;
+    statusSetTest(t);
+    beginTransmission(true);
+    // Le numéro de scan change dans la tâche réseau : aucun point avant.
+    for (int i = 0; i < 40 && new_scan; i++) vTaskDelay(pdMS_TO_TICKS(50));
+    test_reported = false;
+
+    bool estop = false, stop = false;
+    const int64_t t0 = esp_timer_get_time();
+    for (uint32_t n = 0; n < TEST_POINTS && !stop && !estop;) {
+        const int64_t now = esp_timer_get_time();
+        const uint32_t due = min<int64_t>((now - t0) * TEST_POINTS_PER_S / 1000000, TEST_POINTS);
+        for (; n < due; n++) {
+            const TestPoint p = testPoint(n);
+            QueuedPoint q{};
+            q.pt.rho_mm = p.rho_mm;
+            q.pt.theta_cdeg = p.theta_cdeg;
+            q.pt.intensity = 200;
+            q.t_us = now;
+            q.psi_mdeg = p.psi_mdeg;
+            if (xQueueSend(point_queue, &q, 0) != pdTRUE) statusSetPointsLost(++points_lost);
+        }
+        t.sent = n;
+        statusSetTest(t);
+        pollScanCommands(estop, stop);
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+    pending_flags |= PKT_FLAG_SCAN_END;
+
+    // La station répond une fois les paquets manquants récupérés.
+    for (int i = 0; i < 200 && !test_reported && !stop && !estop; i++) {
+        pollScanCommands(estop, stop);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    t.received = test_reported ? test_received.load() : 0;
+    t.result = stop || estop ? TestResult::Stopped
+               : test_reported ? TestResult::Received : TestResult::NoReply;
+    statusSetTest(t);
+    Serial.printf("[main] test d'envoi : %s, %u points reçus sur %u\n", testResultName(t.result),
+                  static_cast<unsigned>(t.received), static_cast<unsigned>(t.sent));
+    scannerSetState(before == ScanState::Fault ? ScanState::Fault : ScanState::Idle);
+}
+
 bool runScanSequence() {
     if (ota_lock) {
         Serial.println("[main] balayage refusé : OTA en cours");
@@ -283,13 +355,7 @@ bool runScanSequence() {
         return false;
     }
 
-    // Laisser partir la fin du scan précédent avant de remettre la séquence à 0.
-    for (int i = 0; i < 20 && (pending_flags & PKT_FLAG_SCAN_END); i++) vTaskDelay(pdMS_TO_TICKS(50));
-    points_lost = 0;
-    statusSetPointsLost(0);
-    new_scan = true;
-    pending_flags |= PKT_FLAG_SCAN_START;
-    imuSetShockFlag(false);
+    beginTransmission(false);
 
     float g_ref[3] = {0.0f, 0.0f, -1.0f};
     if (imuReady()) {
@@ -449,6 +515,9 @@ void motionTask(void*) {
             case ScanCommand::Start:
                 runScanSequence();
                 break;
+            case ScanCommand::Test:
+                runSendTest();
+                break;
             case ScanCommand::Rehome:
                 scannerClearFault();
                 if (scannerHome(imuAbortRequested)) scannerSetState(ScanState::Idle);
@@ -470,6 +539,7 @@ bool otaIsBusy() {
         case ScanState::Spinup:
         case ScanState::Scanning:
         case ScanState::Returning:
+        case ScanState::Testing:
             return true;
         default:
             return false;

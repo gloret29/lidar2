@@ -11,3 +11,4 @@ FLAG_SCAN_START = 0x0001
 FLAG_SCAN_END = 0x0002
 FLAG_LEVEL_VALID = 0x0004
 FLAG_SHOCK_DETECTED = 0x0008
+FLAG_TEST = 0x0010            # test d'envoi : mesures fictives

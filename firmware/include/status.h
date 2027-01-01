@@ -53,6 +53,18 @@ void statusSetQueueDepth(uint32_t depth);
 void statusSetPackets(uint32_t n);
 void statusSetResent(uint32_t n);
 void statusSetPointsLost(uint32_t n);
+enum class TestResult : uint8_t { None, Running, Received, NoReply, Stopped };
+
+/// Dernier test d'envoi, affiché sur la page web.
+struct TestStatus {
+    TestResult result = TestResult::None;
+    uint32_t total = 0;     // points prévus
+    uint32_t sent = 0;
+    uint32_t received = 0;  // selon la station
+};
+void statusSetTest(const TestStatus& t);
+TestStatus statusTest();
+const char* testResultName(TestResult r);
 DeviceStatus statusSnapshot();
 
 const char* scanStateName(ScanState s);
