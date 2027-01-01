@@ -1,0 +1,86 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scans lidar2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-columns:380px 1fr;font:15px/1.45 system-ui,sans-serif;background:#15181d;color:#e8eaed}
+aside{padding:18px;overflow:auto;background:#1e2229}h1{font-size:20px;margin:0 0 12px}#etat{padding:10px 12px;border-radius:8px;background:#2a303a;margin-bottom:14px}
+#etat.actif{background:#14532d}ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-top:1px solid #343b46;display:grid;grid-template-columns:24px 1fr;gap:8px}
+li b{font-weight:600;overflow-wrap:anywhere}small{color:#a9b1bd;display:block}.n{color:#fbbf24}button,.b{font:inherit;color:#fff;background:#3b4454;border:0;border-radius:6px;padding:6px 11px;margin:6px 6px 0 0;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.b:hover{background:#4b566a}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}input[type=checkbox]{width:18px;height:18px;margin-top:3px}
+.ligne{display:flex;gap:8px;align-items:center}.ligne input{margin:0}#barre{margin-top:14px;padding:10px 12px;border-radius:8px;background:#2a303a}#barre select{margin-bottom:2px}
+#lc li{grid-template-columns:1fr auto;align-items:center}#lc button{margin:0}details{margin-top:18px;padding-top:12px;border-top:1px solid #343b46}summary{cursor:pointer;font-weight:600}label{display:block;margin-top:10px}label select,label input:not([type=checkbox]){display:block;width:100%;font:inherit;color:#fff;background:#15181d;border:1px solid #4b566a;border-radius:6px;padding:6px 8px;margin-top:3px}
+main{position:relative;min-width:0;min-height:0;overflow:hidden}canvas{display:block;touch-action:none}#info{position:absolute;left:14px;top:12px;background:#15181dcc;padding:6px 10px;border-radius:6px;pointer-events:none}
+@media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:50dvh 1fr}main{order:-1}}
+</style>
+<aside><h1>Scans lidar2</h1><div id="etat" role="status">Connexion…</div>
+<label>Catégorie<select id="cat"></select></label>
+<div><button id="cn">Nouvelle</button><button id="cr">Renommer</button><button id="cs">Supprimer</button></div>
+<label class="ligne"><input type="checkbox" id="rec"> Y ranger les prochains scans</label>
+<div id="barre"><b id="nsel">Aucun scan coché</b><div><button id="ass">Assembler</button><button id="sup">Supprimer</button></div>
+<label>Déplacer vers<select id="vers"></select></label></div>
+<small id="tache" role="status"></small><ul id="l"></ul>
+<details id="cor"><summary>Corbeille</summary><small>Vidée automatiquement après 30 jours.</small><ul id="lc"></ul><button id="cv">Vider maintenant</button></details>
+<details id="fw"><summary>Firmware du scanner</summary><small id="fwi"></small><button id="comp">Récupérer et compiler</button>
+<form id="env"><label>Adresse du scanner<input name="ip" required inputmode="decimal" placeholder="192.168.1.x"></label><label>Mot de passe de sa page<input name="mdp" type="password" required autocomplete="current-password"></label><br><button id="envb">Envoyer au scanner</button></form></details></aside>
+<main><div id="info">Choisir un scan</div></main>
+<script src="/three.min.js"></script><script>
+const $=i=>document.getElementById(i),M=document.querySelector('main'),sel=new Set(),SANS='Sans catégorie';let cle='',cat=localStorage.cat||'',D0=null;
+const nb=n=>n.toLocaleString('fr-FR'),nomc=c=>c||SANS,url=i=>i.split('/').map(encodeURIComponent).join('/');
+async function poster(u,corps){try{const r=await fetch(u,{method:'POST',headers:{'X-Lidar':'1'},body:JSON.stringify(corps)});const j=await r.json();await maj();if(!r.ok){alert(j.erreur);return false}return true}catch{alert('Station injoignable');return false}}
+function el(t,txt,c){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e}
+function bt(txt,f,off){const b=el('button',txt);b.onclick=f;b.disabled=!!off;return b}
+function opt(v,t){const o=el('option',t);o.value=v;return o}
+function choisir(c){cat=c;localStorage.cat=c;sel.clear();cle='';dessiner()}
+function barre(){const d=D0,occ=d.tache.etat==='en cours',n=sel.size,pcd=[...sel].every(i=>i.endsWith('.pcd'));
+ $('nsel').textContent=n?`${n} scan${n>1?'s':''} coché${n>1?'s':''}`:'Aucun scan coché';$('ass').disabled=occ||n<2||!pcd;$('sup').disabled=$('vers').disabled=occ||!n;
+ $('cr').disabled=$('cs').disabled=occ||!cat;$('cn').disabled=occ;$('comp').disabled=occ;$('envb').disabled=occ||!d.firmware}
+async function maj(){let d;try{d=await(await fetch('/api/etat')).json()}catch{$('etat').textContent='Station injoignable';$('etat').className='';return}
+ D0=d;if(!E.ip.value&&d.scanner&&document.activeElement!==E.ip)E.ip.value=d.scanner;const on=d.points>0;$('etat').className=on?'actif':'';
+ $('etat').textContent=on?`Scan en cours : ${nb(d.points)} points, ${d.perdus} paquets perdus`:d.message||(d.source?'En attente du prochain scan':'En attente : aucun paquet reçu du scanner');
+ $('tache').textContent=d.tache.nom?d.tache.nom+' '+d.tache.etat:'';
+ $('fwi').textContent=d.firmware?`Version ${d.firmware.version} (${d.firmware.commit}), compilée le ${new Date(d.firmware.date*1000).toLocaleString('fr-FR')}`:'Aucun firmware compilé';dessiner()}
+function dessiner(){const d=D0;if(!d)return;if(cat&&!d.categories.includes(cat)){cat='';localStorage.cat='';sel.clear()}
+ const ids=new Set(d.scans.filter(s=>s.cat===cat).map(s=>s.id));for(const i of sel)if(!ids.has(i))sel.delete(i);
+ const occ=d.tache.etat==='en cours',k=JSON.stringify([d.scans,d.categories,d.reception,d.corbeille,occ,cat]);if(k!==cle){cle=k;
+ const tous=['',...d.categories];$('cat').replaceChildren(...tous.map(c=>opt(c,`${nomc(c)} (${d.scans.filter(s=>s.cat===c).length})${c===d.reception?' · réception':''}`)));$('cat').value=cat;
+ $('vers').replaceChildren(opt('?','Choisir…'),...tous.filter(c=>c!==cat).map(c=>opt('='+c,nomc(c))));$('rec').checked=d.reception===cat;$('rec').disabled=occ||(!cat&&d.reception==='');
+ const L=d.scans.filter(s=>s.cat===cat);$('l').replaceChildren(...L.map(s=>{const li=el('li'),c=el('input'),v=el('div');c.type='checkbox';c.setAttribute('aria-label','Cocher '+s.nom);c.checked=sel.has(s.id);
+  c.onchange=()=>{c.checked?sel.add(s.id):sel.delete(s.id);barre()};v.append(el('b',s.nom),el('small',`${new Date(s.date*1000).toLocaleString('fr-FR')} · ${s.points?nb(s.points)+' points · ':''}${(s.octets/1e6).toFixed(1)} Mo`));
+  if(s.notes&&s.notes.length)v.append(el('small',s.notes.join(', '),'n'));const t=el('select',null,'b'),F=s.nom.endsWith('.pcd')?[['ply','PLY : Blender, MeshLab'],['pcd','PCD : Open3D, CloudCompare'],['xyz','XYZ : texte']]:[['ply','PLY : Blender, MeshLab'],['glb','GLB : Blender, web'],['obj','OBJ : tous logiciels 3D'],['stl','STL : CAO, impression 3D']];t.setAttribute('aria-label','Télécharger '+s.nom);t.append(opt('','Télécharger…'),...F.map(f=>opt(...f)));t.onchange=()=>{const a=el('a');a.href='/export/'+t.value+'/'+url(s.id);a.download='';a.click();t.value=''};
+  v.append(bt('Voir',()=>voir(s.id)),t,bt('Renommer',()=>{const n=prompt('Nouveau nom',s.nom.replace(/\.\w+$/,''));if(n)poster('/api/scans',{action:'renommer',scans:[s.id],nouveau:n})},occ));
+  if(s.nom.endsWith('.pcd'))v.append(bt('Mailler',()=>poster('/api/mailler',{scans:[s.id]}),occ));li.append(c,v);return li}));
+ if(!L.length){const e=el('li');e.append(el('span'),el('small','Aucun scan dans cette catégorie'));$('l').append(e)}
+ $('cor').hidden=!d.corbeille.length;$('cor').querySelector('summary').textContent=`Corbeille (${d.corbeille.length})`;$('cv').disabled=occ;
+ $('lc').replaceChildren(...d.corbeille.map(o=>{const li=el('li'),v=el('div');v.append(el('b',o.nom),el('small',nomc(o.cat)));li.append(v,bt('Restaurer',()=>poster('/api/scans',{action:'restaurer',id:o.id}),occ));return li}))}
+ barre()}
+$('cat').onchange=e=>choisir(e.target.value);
+$('cn').onclick=async()=>{const n=prompt('Nom de la catégorie (ex. Salon)');if(n&&await poster('/api/categories',{action:'creer',nouveau:n}))choisir(n.trim().split(/\s+/).join(' '))};
+$('cr').onclick=async()=>{const n=prompt('Nouveau nom',cat);if(n&&n!==cat&&await poster('/api/categories',{action:'renommer',nom:cat,nouveau:n}))choisir(n.trim().split(/\s+/).join(' '))};
+$('cs').onclick=async()=>{if(confirm(`Supprimer la catégorie « ${cat} » ? Ses scans sont conservés, dans « ${SANS} ».`))poster('/api/categories',{action:'supprimer',nom:cat})};
+$('rec').onchange=e=>poster('/api/categories',{action:'recevoir',nom:e.target.checked?cat:''});
+$('ass').onclick=()=>poster('/api/assembler',{scans:[...sel]});
+$('sup').onclick=()=>{const n=sel.size;if(confirm(`Mettre ${n} scan${n>1?'s':''} à la corbeille ?`))poster('/api/scans',{action:'supprimer',scans:[...sel]})};
+$('vers').onchange=async e=>{const v=e.target.value;if(v[0]==='=')await poster('/api/scans',{action:'deplacer',scans:[...sel],categorie:v.slice(1)});$('vers').value='?'};
+$('cv').onclick=()=>{if(confirm('Supprimer définitivement le contenu de la corbeille ?'))poster('/api/scans',{action:'vider'})};
+const E=$('env');E.ip.value=localStorage.ip||'';$('comp').onclick=()=>poster('/api/firmware/compiler',{});
+E.onsubmit=e=>{e.preventDefault();localStorage.ip=E.ip.value.trim();if(confirm('Envoyer ce firmware au scanner ? Il va redémarrer.'))poster('/api/firmware/envoyer',{ip:E.ip.value.trim(),mdp:E.mdp.value})};
+setInterval(maj,2000);maj();
+const R=new THREE.WebGLRenderer({antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.02,200);sc.background=new THREE.Color('#15181d');R.setPixelRatio(Math.min(devicePixelRatio,2));M.append(R.domElement);cam.up.set(0,0,1);
+sc.add(new THREE.HemisphereLight('#fff','#556',1));const so=new THREE.DirectionalLight('#fff',.5);so.position.set(3,2,5);sc.add(so);
+let az=.8,inc=.6,dist=8,c=new THREE.Vector3(),obj;
+function rendu(){cam.position.set(c.x+dist*Math.cos(inc)*Math.cos(az),c.y+dist*Math.cos(inc)*Math.sin(az),c.z+dist*Math.sin(inc));cam.lookAt(c);R.render(sc,cam)}
+function taille(){R.setSize(M.clientWidth,M.clientHeight);cam.aspect=M.clientWidth/M.clientHeight;cam.updateProjectionMatrix();rendu()}new ResizeObserver(taille).observe(M);
+const pts=new Map();let pince=0;const D=R.domElement;
+D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pince=0};D.onpointerup=D.onpointercancel=e=>{pts.delete(e.pointerId);pince=0};
+D.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===2){const[a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pince)dist*=pince/q;pince=q}
+ else if(e.buttons&2||e.shiftKey){const k=dist/M.clientHeight,x=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),y=new THREE.Vector3().setFromMatrixColumn(cam.matrix,1);c.addScaledVector(x,-dx*k).addScaledVector(y,dy*k)}
+ else{az-=dx*.006;inc=Math.max(-1.5,Math.min(1.5,inc+dy*.006))}rendu()};
+D.oncontextmenu=e=>e.preventDefault();D.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.2,Math.min(80,dist*Math.exp(e.deltaY*.001)));rendu()},{passive:false});
+async function voir(n){$('info').textContent='Chargement…';const r=await fetch('/vue/'+url(n));if(!r.ok){$('info').textContent='Lecture impossible';return}
+ const b=await r.arrayBuffer(),[nv,nt]=new Uint32Array(b,0,2),P=new Float32Array(b,8,nv*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+ const z=[];for(let i=2;i<P.length;i+=3*Math.max(1,nv>>12))z.push(P[i]);z.sort((a,b)=>a-b);const z0=z[Math.floor(z.length*.02)],z1=z[Math.floor(z.length*.98)],C=new Float32Array(nv*3),k=new THREE.Color();
+ for(let i=0;i<nv;i++){const h=Math.max(0,Math.min(1,(P[i*3+2]-z0)/(z1-z0||1)));k.setHSL(.68-.56*h,.75,.42+.2*h);C[i*3]=k.r;C[i*3+1]=k.g;C[i*3+2]=k.b}g.setAttribute('color',new THREE.BufferAttribute(C,3));
+ if(obj){sc.remove(obj);obj.geometry.dispose();obj.material.dispose()}
+ if(nt){g.setIndex(new THREE.BufferAttribute(new Uint32Array(b,8+nv*12,nt*3),1));g.computeVertexNormals();obj=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}
+ else obj=new THREE.Points(g,new THREE.PointsMaterial({size:.012,vertexColors:true}));
+ sc.add(obj);g.computeBoundingBox();g.boundingBox.getCenter(c);dist=g.boundingBox.getSize(new THREE.Vector3()).length()*.9;$('info').textContent=`${n} · ${nb(nt||nv)} ${nt?'triangles':'points'} · glisser : tourner, molette : zoomer, clic droit : déplacer`;rendu()}
+</script></html>

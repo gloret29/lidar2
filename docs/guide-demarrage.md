@@ -4,6 +4,10 @@ Programmer l'ESP32, installer le logiciel du PC et faire le premier scan. Les
 commandes sont écrites pour **Windows, dans PowerShell** ; les différences sous Linux
 sont en [fin de page](#sous-linux).
 
+Pour ne rien installer sur le PC et garder les scans sur une machine toujours allumée,
+voir la [station de réception](guide-station.md) : elle remplace la partie 4 et les
+commandes des parties 5 à 7.
+
 Les parties 1 à 4 se font sans attendre la carte : il suffit de l'ESP32 et d'un câble
 USB. Pour le matériel, suivre le [guide de montage](guide-montage.md).
 

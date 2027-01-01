@@ -1,0 +1,535 @@
+#!/usr/bin/env python3
+"""Station lidar2 : reçoit les scans en UDP, les enregistre et les montre sur une page web."""
+import base64, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time
+import urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import quote, unquote
+
+import numpy as np
+import open3d as o3d
+
+from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START
+from lidar_host.protocol import parse_packet
+from lidar_host.receiver import CloudAccumulator
+from lidar_host.transform import Calibration
+
+BASE = Path(os.environ.get("LIDAR_BASE", "/var/lib/lidar2"))
+SCANS = Path(os.environ.get("LIDAR_SCANS", "/var/lib/lidar2/scans"))
+CALIB = Path(os.environ.get("LIDAR_CALIB", "/var/lib/lidar2/calibration.json"))
+WEB = Path(__file__).resolve().parent / "web"
+UDP_PORT = int(os.environ.get("LIDAR_UDP", "9000"))
+HTTP_PORT = int(os.environ.get("LIDAR_HTTP", "80"))
+SCANNER = os.environ.get("LIDAR_SCANNER", "")   # adresse proposée pour l'envoi du firmware
+SILENCE_S = 15        # sans paquet : scan considéré comme interrompu
+MIN_POINTS = 1000
+DEPOT = BASE / "depot"                 # copie du dépôt GitHub
+FIRMWARE = BASE / "firmware"           # dernier firmware compilé
+PIO = os.environ.get("LIDAR_PIO", "/opt/lidar2/pio/bin/pio")
+NOM = re.compile(r"^[\w-][\w.-]*\.(pcd|ply)$")
+CAT = re.compile(r"^[\w-][\w '-]{0,49}$")   # une catégorie = un sous-dossier ; "" = sans catégorie
+CORBEILLE = SCANS / ".corbeille"
+GARDE_J = 30                              # durée de conservation dans la corbeille
+RECEPTION = BASE / "reception.json"       # catégorie des prochains scans
+disque = threading.RLock()                # un seul rangement ou enregistrement à la fois
+BIN = Path(sys.executable).parent
+
+
+class Recepteur:
+    def __init__(self):
+        self.acc = CloudAccumulator(Calibration.load(CALIB))
+        self.dernier = 0.0
+        self.source = None
+        self.message = ""
+
+    def nouveau(self):
+        self.acc = CloudAccumulator(Calibration.load(CALIB))
+
+    def clore(self, complet):
+        acc, self.acc = self.acc, CloudAccumulator(Calibration.load(CALIB))
+        if len(acc) >= MIN_POINTS:
+            threading.Thread(target=self.enregistrer, args=(acc, complet)).start()
+
+    def enregistrer(self, acc, complet):
+        with disque:
+            dossier = SCANS / reception()
+            dossier.mkdir(exist_ok=True)
+            nom = libre(dossier, time.strftime("scan_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
+            pts = acc.snapshot()
+            c = o3d.geometry.PointCloud()
+            c.points = o3d.utility.Vector3dVector(pts)
+            tmp = SCANS / f".{nom}.pcd"
+            if not o3d.io.write_point_cloud(str(tmp), c):
+                self.message = "Échec d'enregistrement du scan"
+                print(self.message, flush=True)
+                return
+            tmp.rename(dossier / f"{nom}.pcd")
+            notes = []
+            if not complet: notes.append("transmission interrompue")
+            if acc.shock: notes.append("choc détecté, scan suspect")
+            if acc.calib.g_scan is None: notes.append("inclinaison non mesurée")
+            if acc.dropped: notes.append(f"{acc.dropped} paquets perdus")
+            (dossier / f"{nom}.json").write_text(json.dumps({"points": len(pts), "notes": notes}))
+            self.message = f"{nom} enregistré{f' dans {dossier.name}' if dossier != SCANS else ''} : {len(pts)} points"
+            print(self.message, notes, flush=True)
+
+    def ecouter(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22)
+        s.bind(("", UDP_PORT))
+        s.settimeout(1)
+        while True:
+            try:
+                d, a = s.recvfrom(65535)
+            except socket.timeout:
+                if len(self.acc) and time.time() - self.dernier > SILENCE_S:
+                    self.clore(False)
+                continue
+            try:
+                p = parse_packet(d)
+                if p is None:
+                    continue
+                self.dernier, self.source = time.time(), a[0]
+                # Un nouveau scan commence alors que le précédent n'a pas été clos.
+                if len(self.acc) and (p.gravity is not None or p.flags & FLAG_SCAN_START):
+                    self.clore(False)
+                self.acc.add_datagram(d)
+                if p.flags & FLAG_SCAN_END:
+                    self.clore(True)
+            except Exception as e:
+                print("paquet ignoré :", e, flush=True)
+
+
+rec = Recepteur()
+tache = {"nom": "", "etat": ""}
+verrou = threading.Lock()
+
+
+def lancer(nom, args, dossier, sortie):
+    """Un seul calcul à la fois ; la sortie n'apparaît qu'une fois complète."""
+    if not verrou.acquire(blocking=False):
+        return False
+    tache.update(nom=nom, etat="en cours")
+
+    def run():
+        tmp = SCANS / ("." + sortie)
+        try:
+            r = subprocess.run([*args, "--output", str(tmp)], capture_output=True, text=True, timeout=1800)
+            print(r.stdout[-1500:], r.stderr[-1500:], flush=True)
+            if r.returncode or not tmp.exists():
+                tache["etat"] = "échec : " + ((r.stderr or r.stdout).strip().splitlines() or ["mémoire insuffisante ?"])[-1][:200]
+            else:
+                tmp.rename(dossier / sortie)
+                avis = " (assemblage douteux : pas assez de recouvrement)" if "douteux" in r.stdout else ""
+                tache["etat"] = f"terminé : {sortie}{avis}"
+        except subprocess.TimeoutExpired:
+            tache["etat"] = "échec : trop long"
+        finally:
+            tmp.unlink(missing_ok=True)
+            verrou.release()
+
+    threading.Thread(target=run).start()
+    return True
+
+
+def en_tache(nom, fonction, *args):
+    """Lance `fonction` seule en arrière-plan ; elle renvoie le message final."""
+    if not verrou.acquire(blocking=False):
+        return False
+    tache.update(nom=nom, etat="en cours")
+
+    def run():
+        try:
+            tache["etat"] = "terminé : " + fonction(*args)
+        except subprocess.TimeoutExpired:
+            tache["etat"] = "échec : trop long"
+        except Exception as e:
+            tache["etat"] = f"échec : {e}"
+        finally:
+            print(nom, tache["etat"], flush=True)
+            verrou.release()
+
+    threading.Thread(target=run).start()
+    return True
+
+
+def commande(args, delai):
+    env = dict(os.environ, HOME=str(BASE), PLATFORMIO_CORE_DIR=str(BASE / "platformio"),
+               PLATFORMIO_SETTING_ENABLE_TELEMETRY="no", GIT_TERMINAL_PROMPT="0")
+    r = subprocess.run(args, capture_output=True, text=True, timeout=delai, env=env, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        txt = r.stdout + r.stderr
+        print(txt[-4000:], flush=True)
+        err = [l.strip() for l in txt.splitlines() if re.search(r"error|fatal", l, re.I)]
+        raise RuntimeError((err or txt.strip().splitlines() or ["commande en échec"])[0][:250])
+    return r.stdout
+
+
+def compiler():
+    # --ff-only : une modification faite à la main dans le dépôt n'est jamais écrasée.
+    commande(["git", "-C", str(DEPOT), "pull", "-q", "--ff-only"], 120)
+    commande([PIO, "run", "-d", str(DEPOT / "firmware"), "-e", "usb"], 1800)
+    version = re.search(r'FIRMWARE_VERSION "([^"]+)"', (DEPOT / "firmware/include/config.h").read_text())[1]
+    commit = commande(["git", "-C", str(DEPOT), "log", "-1", "--format=%h"], 20).strip()
+    tmp = FIRMWARE / ".firmware.bin"
+    shutil.copyfile(DEPOT / "firmware/.pio/build/usb/firmware.bin", tmp)
+    tmp.rename(FIRMWARE / "firmware.bin")
+    (FIRMWARE / "firmware.json").write_text(json.dumps({"version": version, "commit": commit, "date": time.time()}))
+    return f"firmware {version} ({commit}) prêt à envoyer"
+
+
+def firmware():
+    j = FIRMWARE / "firmware.json"
+    return json.loads(j.read_text()) if j.exists() and (FIRMWARE / "firmware.bin").exists() else None
+
+
+def demander(ip, chemin, mdp, corps=None, typ=None, delai=10):
+    q = urllib.request.Request(f"http://{ip}{chemin}", data=corps)
+    q.add_header("Authorization", "Basic " + base64.b64encode(f"admin:{mdp}".encode()).decode())
+    if typ:
+        q.add_header("Content-Type", typ)
+    try:
+        with urllib.request.urlopen(q, timeout=delai) as r:
+            return r.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise RuntimeError("mot de passe du scanner refusé") from None
+        raise RuntimeError(f"le scanner répond {e.code} {e.read().decode(errors='replace')[:100]}") from None
+    except OSError:
+        raise RuntimeError(f"scanner injoignable à l'adresse {ip}") from None
+
+
+def envoyer(ip, mdp):
+    avant = json.loads(demander(ip, "/api/status", mdp))
+    if avant["scan_busy"] or avant["ota_busy"]:
+        raise RuntimeError("le scanner est occupé")
+    binaire, info = (FIRMWARE / "firmware.bin").read_bytes(), firmware()
+    b = "lidar2-" + os.urandom(12).hex()
+    corps = (f'--{b}\r\nContent-Disposition: form-data; name="image"; filename="firmware.bin"\r\n'
+             "Content-Type: application/octet-stream\r\n\r\n").encode() + binaire + f"\r\n--{b}--\r\n".encode()
+    demander(ip, "/update", mdp, corps, f"multipart/form-data; boundary={b}", 120)
+    fin = time.time() + 60
+    while time.time() < fin:
+        time.sleep(3)
+        try:
+            d = json.loads(demander(ip, "/api/status", mdp, delai=4))
+        except (RuntimeError, ValueError):
+            continue
+        if d["uptime_s"] < 60:
+            if d["version"] != info["version"]:
+                raise RuntimeError(f"le scanner a redémarré en version {d['version']}, pas {info['version']}")
+            return f"le scanner a redémarré en version {d['version']} (avant : {avant['version']})"
+    raise RuntimeError("envoyé, mais le scanner n'a pas répondu après son redémarrage")
+
+
+def dossier_de(cat):
+    """Dossier d'une catégorie existante, ou ValueError."""
+    if cat == "":
+        return SCANS
+    if not isinstance(cat, str) or not CAT.match(cat) or not (SCANS / cat).is_dir():
+        raise ValueError("catégorie introuvable")
+    return SCANS / cat
+
+
+def fichier(ident, ext=None):
+    """`nom` ou `catégorie/nom` vers un fichier existant, sinon None."""
+    cat, _, nom = ident.rpartition("/")
+    if not NOM.match(nom) or (ext and not nom.endswith(ext)):
+        return None
+    try:
+        p = dossier_de(cat) / nom
+    except ValueError:
+        return None
+    return p if p.is_file() else None
+
+
+def pris(dossier, nom):
+    return any(f.stem == nom for f in dossier.iterdir() if f.is_file())
+
+
+def libre(dossier, nom):
+    base, n = nom, 2
+    while pris(dossier, nom):
+        nom, n = f"{base}_{n}", n + 1
+    return nom
+
+
+def deplacer(p, dossier, nom):
+    """Déplace un scan et sa fiche. Le nom doit être libre."""
+    fiche = p.with_suffix(".json")
+    if p.suffix == ".pcd" and fiche.exists():
+        fiche.rename(dossier / f"{nom}.json")
+    p.rename(dossier / f"{nom}{p.suffix}")
+
+
+def categories():
+    return sorted((d.name for d in SCANS.iterdir() if d.is_dir() and CAT.match(d.name)), key=str.casefold)
+
+
+def reception():
+    try:
+        cat = json.loads(RECEPTION.read_text())["categorie"]
+        dossier_de(cat)
+        return cat
+    except (OSError, ValueError, KeyError):
+        return ""
+
+
+def propre(nom):
+    return re.sub(r"[^\w-]+", "_", nom.strip()).strip("_")[:60]
+
+
+def jeter(p):
+    d = CORBEILLE / f"{time.time_ns()}"
+    d.mkdir(parents=True)
+    (d / "origine").write_text(json.dumps({"cat": "" if p.parent == SCANS else p.parent.name, "nom": p.name, "date": time.time()}))
+    deplacer(p, d, p.stem)
+
+
+def corbeille(purge=False):
+    out = []
+    for d in sorted(CORBEILLE.iterdir(), reverse=True) if CORBEILLE.is_dir() else []:
+        try:
+            o = json.loads((d / "origine").read_text())
+        except (OSError, ValueError):
+            continue
+        if purge and time.time() - o["date"] > GARDE_J * 86400:
+            shutil.rmtree(d)
+            continue
+        out.append({"id": d.name, **o})
+    return out
+
+
+def ranger(d):
+    """Actions sur les scans. Lève ValueError avec un message lisible."""
+    action = d["action"]
+    if action in ("restaurer", "vider"):
+        for o in corbeille():
+            if action == "vider":
+                shutil.rmtree(CORBEILLE / o["id"])
+            elif o["id"] == d["id"]:
+                dossier = SCANS / o["cat"]
+                dossier.mkdir(exist_ok=True)
+                p = CORBEILLE / o["id"] / o["nom"]
+                deplacer(p, dossier, libre(dossier, p.stem))
+                shutil.rmtree(p.parent)
+        return
+    ps = [fichier(i) for i in d["scans"]]
+    if not ps or None in ps:
+        raise ValueError("scan introuvable, la page va se mettre à jour")
+    if action == "renommer":
+        nom = propre(d["nouveau"])
+        if not nom:
+            raise ValueError("nom vide")
+        if pris(ps[0].parent, nom):
+            raise ValueError("ce nom est déjà pris dans cette catégorie")
+        deplacer(ps[0], ps[0].parent, nom)
+    elif action == "deplacer":
+        dossier = dossier_de(d["categorie"])
+        ps = [p for p in ps if p.parent != dossier]
+        # Tout est vérifié avant de bouger quoi que ce soit.
+        for p in ps:
+            if pris(dossier, p.stem):
+                raise ValueError(f"{p.stem} existe déjà dans la catégorie d'arrivée : renommez-le d'abord")
+        for p in ps:
+            deplacer(p, dossier, p.stem)
+    elif action == "supprimer":
+        for p in ps:
+            jeter(p)
+    else:
+        raise ValueError("action inconnue")
+
+
+def classer(d):
+    """Actions sur les catégories."""
+    action, cat = d["action"], d.get("nom", "")
+    if action in ("creer", "renommer"):
+        nom = " ".join(d["nouveau"].split())
+        if not CAT.match(nom):
+            raise ValueError("nom refusé : lettres, chiffres, espaces et tirets seulement, 50 caractères au plus")
+        if any(c.casefold() == nom.casefold() and c != cat for c in categories()) or nom == cat:
+            raise ValueError("cette catégorie existe déjà")
+    if action == "creer":
+        (SCANS / nom).mkdir()
+        return
+    dossier, active = dossier_de(cat), reception()
+    if action == "recevoir":
+        RECEPTION.write_text(json.dumps({"categorie": cat}))
+        return
+    if dossier == SCANS:
+        raise ValueError("« Sans catégorie » ne se modifie pas")
+    if action == "renommer":
+        dossier.rename(SCANS / nom)
+        if active == cat:
+            RECEPTION.write_text(json.dumps({"categorie": nom}))
+    elif action == "supprimer":
+        # Les scans ne sont pas supprimés : ils reviennent dans « Sans catégorie ».
+        for p in [f for f in dossier.iterdir() if NOM.match(f.name)]:
+            deplacer(p, SCANS, libre(SCANS, p.stem))
+        dossier.rmdir()
+    else:
+        raise ValueError("action inconnue")
+
+
+def liste():
+    out = []
+    for cat in ["", *categories()]:
+        for p in (SCANS / cat).iterdir():
+            if not NOM.match(p.name) or not p.is_file():
+                continue
+            j = p.with_suffix(".json")
+            info = json.loads(j.read_text()) if p.suffix == ".pcd" and j.exists() else {}
+            out.append({"id": f"{cat}/{p.name}" if cat else p.name, "cat": cat, "nom": p.name,
+                        "octets": p.stat().st_size, "date": p.stat().st_mtime, **info})
+    return sorted(out, key=lambda s: -s["date"])
+
+
+def geometrie(p):
+    """Entête (2 entiers : sommets, triangles) puis positions et indices."""
+    if p.suffix == ".ply":
+        m = o3d.io.read_triangle_mesh(str(p))
+        v, t = np.asarray(m.vertices, "<f4"), np.asarray(m.triangles, "<u4")
+    else:
+        v, t = np.asarray(o3d.io.read_point_cloud(str(p)).points, "<f4"), np.empty((0, 3), "<u4")
+        if len(v) > 1_500_000:
+            v = v[:: len(v) // 1_500_000 + 1]
+    return np.array([len(v), len(t)], "<u4").tobytes() + v.tobytes() + t.tobytes()
+
+
+FORMATS = {".pcd": ("pcd", "ply", "xyz"), ".ply": ("ply", "glb", "stl", "obj")}
+conversion = threading.Lock()
+
+
+def exporter(p, fmt):
+    """Contenu du scan dans un autre format. Rien n'est gardé sur le disque."""
+    if p.suffix[1:] == fmt:
+        return p.read_bytes()
+    with conversion, tempfile.TemporaryDirectory() as d:
+        out = Path(d) / f"scan.{fmt}"
+        if p.suffix == ".pcd":
+            ok = o3d.io.write_point_cloud(str(out), o3d.io.read_point_cloud(str(p)))
+        else:
+            m = o3d.io.read_triangle_mesh(str(p))
+            if fmt in ("glb", "obj"):   # Y vers le haut par convention ; Blender fait l'inverse à l'import
+                m.rotate(np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]]), center=(0, 0, 0))
+            m.compute_triangle_normals()
+            m.compute_vertex_normals()
+            ok = o3d.io.write_triangle_mesh(str(out), m)
+        if not ok:
+            raise RuntimeError("conversion impossible")
+        return out.read_bytes()
+
+
+def rangement():
+    with disque:
+        return {"scans": liste(), "categories": categories(), "reception": reception(), "corbeille": corbeille()}
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def rep(self, corps, typ="application/json", code=200, **h):
+        if not isinstance(corps, bytes):
+            corps = json.dumps(corps).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(corps)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in h.items():
+            self.send_header(k.replace("_", "-"), v)
+        self.end_headers()
+        self.wfile.write(corps)
+
+    def do_GET(self):
+        u = unquote(self.path.split("?")[0])
+        if u == "/":
+            return self.rep((WEB / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if u == "/three.min.js":
+            return self.rep((WEB / "three.min.js").read_bytes(), "text/javascript")
+        if u == "/firmware.bin" and firmware():
+            return self.rep((FIRMWARE / "firmware.bin").read_bytes(), "application/octet-stream")
+        if u == "/api/etat":
+            return self.rep({"points": len(rec.acc), "perdus": rec.acc.dropped, "dernier": rec.dernier,
+                             "maintenant": time.time(), "source": rec.source, "message": rec.message,
+                             "tache": tache, "firmware": firmware(), "scanner": SCANNER, **rangement()})
+        m = re.match(r"^/export/(\w+)/(.+)$", u)
+        if m:
+            p = fichier(m[2])
+            if not p or m[1] not in FORMATS[p.suffix]:
+                return self.rep({"erreur": "introuvable"}, code=404)
+            try:
+                corps = exporter(p, m[1])
+            except RuntimeError as e:
+                return self.rep({"erreur": str(e)}, code=500)
+            return self.rep(corps, "application/octet-stream",
+                            Content_Disposition="attachment; filename*=UTF-8''" + quote(f"{p.stem}.{m[1]}"))
+        m = re.match(r"^/(vue|fichier)/(.+)$", u)
+        p = fichier(m[2]) if m else None
+        if not p:
+            return self.rep({"erreur": "introuvable"}, code=404)
+        if m[1] == "vue":
+            return self.rep(geometrie(p), "application/octet-stream")
+        return self.rep(p.read_bytes(), "application/octet-stream",
+                        Content_Disposition="attachment; filename*=UTF-8''" + quote(p.name))
+
+    def do_POST(self):
+        # En-tête exigé : une autre page web ne peut pas déclencher de calcul.
+        if self.headers.get("X-Lidar") != "1":
+            return self.rep({"erreur": "refusé"}, code=403)
+        try:
+            d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 20000)))
+            if self.path == "/api/firmware/compiler":
+                return self.fin(en_tache("Compilation", compiler))
+            if self.path == "/api/firmware/envoyer":
+                ip = ipaddress.IPv4Address(d["ip"])
+                if not ip.is_private or ip.is_loopback or not firmware() or not isinstance(d["mdp"], str):
+                    raise ValueError
+                return self.fin(en_tache("Envoi", envoyer, str(ip), d["mdp"]))
+            if self.path in ("/api/scans", "/api/categories"):
+                if not verrou.acquire(blocking=False):   # un calcul lit peut-être ces fichiers
+                    return self.fin(False)
+                try:
+                    with disque:
+                        (ranger if self.path == "/api/scans" else classer)(d)
+                except (ValueError, OSError) as e:
+                    return self.rep({"erreur": str(e)}, code=400)
+                finally:
+                    verrou.release()
+                return self.rep({"ok": True})
+            noms = d["scans"]
+            ps = [fichier(n, ".pcd") for n in noms]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return self.rep({"erreur": "demande invalide"}, code=400)
+        if not ps or None in ps:
+            return self.rep({"erreur": "scan introuvable"}, code=400)
+        if len({p.parent for p in ps}) > 1:
+            return self.rep({"erreur": "les scans doivent être dans la même catégorie"}, code=400)
+        if self.path == "/api/assembler" and len(ps) >= 2:
+            s = time.strftime("assemblage_%Y-%m-%d_%Hh%M%S.pcd")
+            ok = lancer("Assemblage", [str(BIN / "lidar-register"), *map(str, ps)], ps[0].parent, s)
+        elif self.path == "/api/mailler" and len(ps) == 1:
+            ok = lancer("Maillage", [str(BIN / "lidar-mesh"), str(ps[0])], ps[0].parent, ps[0].stem + "_maillage.ply")
+        else:
+            return self.rep({"erreur": "sélection invalide"}, code=400)
+        return self.fin(ok)
+
+    def fin(self, ok):
+        return self.rep({"ok": ok}) if ok else self.rep({"erreur": "une tâche est déjà en cours"}, code=409)
+
+
+if __name__ == "__main__":
+    SCANS.mkdir(parents=True, exist_ok=True)
+    for f in SCANS.glob(".*"):
+        if f.is_file():
+            f.unlink()      # restes d'un calcul interrompu
+
+    def menage():
+        while True:
+            with disque:
+                corbeille(purge=True)
+            time.sleep(6 * 3600)
+
+    threading.Thread(target=menage, daemon=True).start()
+    threading.Thread(target=rec.ecouter, daemon=True).start()
+    print(f"UDP {UDP_PORT}, page web {HTTP_PORT}, scans dans {SCANS}", flush=True)
+    ThreadingHTTPServer(("", HTTP_PORT), H).serve_forever()

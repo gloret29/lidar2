@@ -1,0 +1,115 @@
+# Station de réception
+
+Une petite machine toujours allumée qui reçoit les scans et les montre dans un
+navigateur. Elle remplace le logiciel du PC décrit dans le
+[guide de démarrage](guide-demarrage.md) : rien à installer sur le PC.
+
+- réception et enregistrement automatiques de chaque scan ;
+- vue 3D, catégories, corbeille, assemblage et maillage ;
+- export vers Blender et les autres logiciels 3D ;
+- compilation du firmware et envoi au scanner.
+
+> **Sans mot de passe.** Toute personne du réseau local peut ouvrir la page. Ne pas
+> l'exposer sur Internet sans une protection devant (proxy avec authentification, VPN).
+
+## Installer
+
+Il faut Debian 13 (machine, VM ou conteneur LXC), 64 bits x86, **4 Go** de mémoire,
+**16 Go** de disque et une **adresse IP fixe**. Le port 80 doit être libre.
+
+En root :
+
+```bash
+apt install -y git
+git clone https://github.com/gloret29/lidar2.git
+./lidar2/station/installer.sh
+```
+
+À la fin, le script affiche l'adresse de la page.
+
+Puis, sur la page du **scanner**, section **Station de réception** : entrer l'adresse de
+la station et enregistrer. La page de la station affiche « aucun paquet reçu » jusqu'au
+premier scan, c'est normal.
+
+### Conteneur Proxmox
+
+Un conteneur non privilégié convient. À adapter : numéro, adresses, stockage, modèle.
+
+```bash
+pct create 119 local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst --hostname lidar \
+  --cores 4 --memory 4096 --swap 1024 --rootfs local-lvm:16 --unprivileged 1 \
+  --features nesting=1 --onboot 1 \
+  --net0 name=eth0,bridge=vmbr0,ip=192.168.1.50/24,gw=192.168.1.1
+pct start 119
+pct enter 119
+```
+
+## Mesurer une pièce
+
+1. **Nouvelle** catégorie, par exemple « Salon », puis cocher **Y ranger les prochains
+   scans**.
+2. Faire un scan par position ([conseils de placement](operation.md)).
+3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
+   référence ; la place des autres est calculée.
+4. **Voir** : les murs doivent se superposer, pas apparaître en double.
+5. **Mailler** pour obtenir une surface.
+
+Un scan supprimé reste 30 jours dans la corbeille. Supprimer une catégorie ne supprime
+pas ses scans.
+
+## Exporter vers un autre logiciel
+
+Le menu **Télécharger…** propose les formats selon le fichier :
+
+| Fichier | Format | Pour |
+|---|---|---|
+| Nuage de points | PLY | Blender, MeshLab, CloudCompare |
+| | PCD | Open3D, CloudCompare |
+| | XYZ | texte, une ligne par point |
+| Maillage | PLY, GLB | Blender |
+| | OBJ | la plupart des logiciels 3D |
+| | STL | CAO, impression 3D |
+
+Les dimensions sont en **mètres**. Un logiciel d'impression 3D lit le STL en
+millimètres : y agrandir la pièce 1000 fois pour retrouver la taille réelle.
+
+### Dans Blender
+
+Le plus simple est de **mailler** d'abord, puis de prendre le **GLB** :
+**Fichier > Importer > glTF 2.0**.
+
+Pour le nuage de points, **Fichier > Importer > Stanford PLY**. Les points se voient en
+mode Édition, mais pas au rendu : ajouter pour cela un modificateur **Geometry Nodes**
+avec le nœud **Mesh to Points**, rayon d'environ 0,01 m.
+
+## Mettre à jour le firmware du scanner
+
+Section **Firmware du scanner** : **Récupérer et compiler**, puis entrer l'adresse du
+scanner et le mot de passe de sa page, et **Envoyer au scanner**. Le mot de passe n'est
+pas enregistré. La première compilation prend quelques minutes.
+
+## Entretien
+
+| Élément | Emplacement |
+|---|---|
+| Scans, un sous-dossier par catégorie | `/var/lib/lidar2/scans` |
+| [Calibration](calibration.md), lue au début de chaque scan | `/var/lib/lidar2/calibration.json` |
+| Programme | `/opt/lidar2` |
+| Journal | `journalctl -u lidar2` |
+
+**Mettre la station à jour :** relancer le script après `git pull`. Les scans, la
+calibration et les catégories sont conservés.
+
+```bash
+cd lidar2 && git pull && ./station/installer.sh
+```
+
+**Réglages**, avec `systemctl edit lidar2` :
+
+```ini
+[Service]
+Environment=LIDAR_SCANNER=192.168.1.60
+Environment=LIDAR_HTTP=8080
+```
+
+`LIDAR_SCANNER` préremplit l'adresse du scanner, `LIDAR_HTTP` change le port de la page.

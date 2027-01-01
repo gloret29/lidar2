@@ -1,0 +1,20 @@
+[Unit]
+Description=Station lidar2 (réception UDP et page web)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lidar
+ExecStart=/opt/lidar2/venv/bin/python /opt/lidar2/station.py
+Restart=always
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/lidar2
+
+[Install]
+WantedBy=multi-user.target

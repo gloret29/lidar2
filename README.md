@@ -26,6 +26,8 @@ scan (selon durée), à ±5 cm, en 45 à 180 secondes.
    câbles, assemblage et essais, étape par étape.
 2. **[Guide d'installation et de démarrage](docs/guide-demarrage.md)** : programmer
    l'ESP32, installer le logiciel du PC, premier scan.
+3. **[Station de réception](docs/guide-station.md)**, à la place du logiciel du PC :
+   une machine Debian qui reçoit les scans et les montre dans le navigateur.
 
 ## Documentation
 
