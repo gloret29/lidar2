@@ -4,6 +4,7 @@ use <boitier.scad>
 use <tour.scad>
 use <butee.scad>
 use <berceau.scad>
+use <visserie.scad>
 psi = 0;
 plan = true;
 eclate = 0;
@@ -11,7 +12,10 @@ eclate = 0;
 module moteur() {
     translate([-nema_body / 2, -nema_body / 2, -platine_t - nema_len]) cube([nema_body, nema_body, nema_len]);
     translate([0, 0, -platine_t]) cylinder(d = nema_boss_d, h = 2);
-    translate([0, 0, -platine_t]) cylinder(d = nema_shaft_d, h = nema_shaft_l);
+    translate([0, 0, -platine_t]) intersection() {   // arbre en D, méplat vers +X comme le trou du berceau
+        cylinder(d = nema_shaft_d, h = nema_shaft_l);
+        translate([-5, -5, 0]) cube([5 + nema_meplat, 10, 40]);
+    }
     translate([-8.5, -nema_body / 2 - 8, -platine_t - nema_len]) cube([17, nema_body / 2 + 8, 11]);
 }
 module carte() {
@@ -41,12 +45,14 @@ module lidar() {
 }
 module assemblage() {
     translate([0, 0, -2 * eclate]) color("#666a70") boitier();
-    translate([0, 0, -1.4 * eclate]) color("#1b7f3a") carte();
+    translate([0, 0, -1.4 * eclate]) { color("#1b7f3a") carte(); color("silver") vis_carte(); }
     color("#4a90d9") tour();
+    translate([0, 0, 0.15 * eclate]) color("silver") { vis_moteur(); vis_boitier(); }
     translate([0, 0, -0.7 * eclate]) color("#404448") moteur();
-    translate([0, 0, 0.3 * eclate]) { color("#c0392b") butee(); color("#222222") micro(); }
+    translate([0, 0, 0.3 * eclate]) { color("#c0392b") butee(); color("#222222") micro(); color("silver") { vis_butee(); vis_micro(); } }
     translate([0, 0, eclate]) rotate([0, 0, psi]) {
         color("#e8a33d") berceau();
+        color("silver") { vis_berceau(); vis_lidar(); }
         color("#2b2f33") translate([eclate, 0, 0]) lidar();
         if (plan) color([1, 0.25, 0.25, 0.18]) translate([0, 0, optical_z]) rotate([0, 90, 0])
             cylinder(d = 220, h = 0.6, center = true);

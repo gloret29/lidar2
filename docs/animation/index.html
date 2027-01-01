@@ -37,7 +37,7 @@ small{display:block;font-size:13px;color:var(--soft);margin-top:8px}
 <div id="cap"><h2 id="ti">Quatre pièces imprimées</h2><p id="tx">Le boîtier, la tour, la butée et le berceau portent la carte, le moteur et le LiDAR.</p></div>
 <div id="ctl"><button id="play">Lecture</button><input type="range" id="t" min="0" max="60" step="0.01" value="0" aria-label="Position dans l'animation"><button id="rec">Recentrer</button></div>
 <div id="ch"></div>
-<small>Glisser pour tourner la vue. Pièces imprimées : modèles STL du projet. Moteur, carte et LiDAR simplifiés, câbles internes non dessinés. Pièce scannée fictive, durées accélérées.</small>
+<small>Glisser pour tourner la vue. Pièces imprimées : modèles STL du projet. Moteur, carte, vis et LiDAR simplifiés, câbles internes non dessinés. Pièce scannée fictive, durées accélérées.</small>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -47,16 +47,16 @@ const $=i=>document.getElementById(i),stage=$('stage'),END=60;
 const CH=[[0,'Pièces'],[5,'Montage'],[21,'Trépied'],[27,'Démarrage'],[32,'Référence'],[39,'Balayage'],[52,'Résultat']];
 const CAP=[
 [0,'Quatre pièces imprimées','Le boîtier, la tour, la butée et le berceau portent la carte, le moteur et le LiDAR.'],
-[5,'La carte se visse dans le boîtier','Composants vers le haut, prises USB et 12 V face à leurs ouvertures.'],
-[7.5,'Le moteur entre dans la tour par le dessous','Seul son arbre dépasse en haut. La tête sera fixée directement dessus.'],
+[5,'La carte se visse dans le boîtier','Quatre vis M3 × 8. Composants vers le haut, prises USB et 12 V face à leurs ouvertures.'],
+[7.5,'Le moteur entre dans la tour par le dessous','Trois vis M3 × 8 par le dessus. Le quatrième coin attend la vis de la butée.'],
 [10,'La tour ferme le boîtier','Quatre vis M3 × 16, par le dessus, après avoir branché les fils.'],
-[12.5,'La butée se pose sur la tour','Elle porte le microrupteur, qui donnera le point zéro de la rotation.'],
-[15,'Le LiDAR se visse sur le berceau','Il est monté sur la tranche, câble vers le bas : il balaie donc un plan vertical.'],
-[17.5,'Le berceau se serre sur l’arbre du moteur','Une seule vis M3 × 16 et son écrou. Le centre optique tombe sur l’axe de rotation.'],
+[12.5,'La butée se pose sur la tour','Deux vis M3 × 12, dont une dans le moteur. Elle porte le microrupteur, qui donnera le zéro.'],
+[15,'Le LiDAR se visse sur le berceau','Trois vis M2,5 par l’arrière. Il est monté sur la tranche, câble vers le bas : il balaie un plan vertical.'],
+[17.5,'Le berceau se serre sur l’arbre du moteur','Méplat de l’arbre contre la partie plate du trou, puis une vis M3 × 16 et son écrou referment le collier.'],
 [21,'Visser le scanner sur le trépied','Embase 1/4"-20, à environ 1,50 m de haut et à au moins 1 m des murs.'],
 [27,'Brancher le 12 V, puis lancer depuis le navigateur','Ouvrir lidar-scanner.local, vérifier la section Matériel, puis cliquer sur « Lancer le scan ».'],
 [32,'Mise à niveau : environ 10 s','Le capteur d’inclinaison mesure la verticale. Ne plus toucher au trépied.'],
-[34,'Prise de référence : environ 5 s','La tête tourne lentement jusqu’à ce que son volet appuie sur le microrupteur : c’est le zéro.'],
+[34,'Prise de référence : environ 5 s','Le volet passe par son arche au-dessus des vis du moteur, puis appuie sur le microrupteur : c’est le zéro.'],
 [39,'Balayage : 45 à 180 s','Le LiDAR mesure un plan vertical pendant que la tête tourne. Un demi-tour suffit à couvrir toute la pièce.'],
 [52,'Le nuage de points de la pièce','Environ 450 000 points en 90 s au réglage standard. Le plafond est masqué ici pour voir l’intérieur.'],
 [56,'Recommencer depuis une autre position','Les zones vides sont cachées par les meubles. Dans une pièce meublée, compter 3 à 4 positions.']];
@@ -83,6 +83,12 @@ function build(P){
  const box=(x,y,z,l,w,h,c,o)=>{const g=new THREE.BoxGeometry(l,w,h);g.translate(x+l/2,y+w/2,z+h/2);return edged(g,mat(c,o))};
  const cyl=(r,h,c,o,r2=r)=>{const g=new THREE.CylinderGeometry(r,r2,h,48);g.rotateX(Math.PI/2);return edged(g,mat(c,o))};
  const G=(...a)=>{const g=new THREE.Group();a.length&&g.add(...a);return g};
+ // Vis à tête cylindrique : assise à l'origine, tige dans la direction -z, puis orientée selon dir (sens de la tête)
+ const acier='#c3c8d0',VIS=[];
+ const vis=(x,y,z,l,dir=[0,0,1],d=3,D=5.5,h=3)=>{const t=cyl(d/2,l,acier,{metalness:.45,roughness:.4}),a=cyl(D/2,h,acier,{metalness:.45,roughness:.4}),c=cyl(D*.26,.3,'#22242c');
+  t.position.z=-l/2;a.position.z=h/2;c.position.z=h;const g=G(t,a,c);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(...dir));g.position.set(x,y,z);return g};
+ // groupe de vis qui arrive de « recul » mm dans la direction dir, entre t0 et t1
+ const pose=(parent,dir,recul,t0,t1,...v)=>{const g=G(...v);parent.add(g);VIS.push([g,new THREE.Vector3(...dir),recul,t0,t1]);return g};
 
  // Pièces, dans le repère du projet : axe Z = axe moteur
  const boitier=piece('boitier','#8b8791'),tour=piece('tour','#4a90d9'),butee=piece('butee','#e0483a'),berceau=piece('berceau','#f0a83c');
@@ -106,6 +112,19 @@ function build(P){
  const pm=new THREE.MeshBasicMaterial({color:'#ff4a35',transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false});
  const disc=new THREE.Mesh(new THREE.RingGeometry(24,150,72),pm);disc.rotation.y=Math.PI/2;disc.position.z=85;tete.add(disc);
  const dev=G(boitier,carteG,tour,moteur,buteeG,tete);sc.add(dev);
+
+ // Visserie, aux cotes de mechanical/openscad/visserie.scad
+ const Z=[0,0,1],X=[1,0,0],mX=[-1,0,0];
+ pose(carteG,Z,45,6.4,7.4,...[[-38,19.5],[38,19.5],[-38,-23.5],[36.5,-23]].map(p=>vis(p[0],p[1],zc+pt,8)));
+ pose(dev,Z,32,9.2,10,...[[15.5,15.5],[15.5,-15.5],[-15.5,-15.5]].map(p=>vis(p[0],p[1],-.6,8)));
+ pose(dev,Z,70,11.6,12.5,...[[38.8,34.8],[-38.8,34.8],[38.8,-34.8],[-36,-44]].map(p=>vis(p[0],p[1],-57,16)));
+ pose(buteeG,Z,30,13.9,14.8,vis(-15.5,15.5,3,12));
+ pose(buteeG,mX,30,13.9,14.8,vis(-30,9,-3,12,mX));
+ buteeG.add(...[-18.25,-27.75].map(x=>vis(x,3.1,9.4,8,Z,1.7,3.8,1.6)));
+ pose(tete,mX,35,16.4,17.4,...[[-23.4,72.63],[23.4,72.63],[0,104.55]].map(p=>vis(-34.2,p[0],p[1],12,mX,2.5,4.5,2.5)));
+ pose(tete,X,35,19.6,20.6,vis(7.5,-12.5,7,16,X));
+ {const g=new THREE.CylinderGeometry(3.23,3.23,2.7,6);g.rotateZ(Math.PI/2);const e=edged(g,mat('#e6c35a',{metalness:.4}));e.position.set(-6.15,-12.5,7);pose(tete,mX,35,19.2,20.1,e)}
+
 
  // Alimentation
  const plug=G();{const a=cyl(5.5,26,'#17151b');a.rotation.y=Math.PI/2;a.position.x=14;plug.add(a);
@@ -153,11 +172,11 @@ function build(P){
 
  // Étiquettes : [texte, objet, point, côté, début, fin]
  const LB=[['Berceau',berceau,[-26,29,95],'l',0,5],['LiDAR',L,[12,-18,90],'r',0,5],['Butée et microrupteur',buteeG,[-33,10,4],'l',0,5],['Tour',tour,[24,-20,-20],'r',0,5],['Moteur',moteur,[21,-21,-30],'r',0,5],['Carte',carteG,[40,-30,-86],'r',0,5],['Boîtier',boitier,[45,-38,-90],'r',0,5],
- ['12 V',plug,[14,0,0],'r',27.5,32],['Microrupteur',buteeG,[-30,2,9.4],'l',34,39,-34],['Volet du berceau',berceau,[-32,-10.5,5],'l',34,39]]
+ ['12 V',plug,[14,0,0],'r',27.5,32],['Microrupteur',buteeG,[-30,2,9.4],'l',34,39,-34],['Volet du berceau',berceau,[-33,-7,9],'l',34,39,10],['Vis du moteur',moteur,[-12.5,-15.5,1],'r',34,39,46]]
  .map(a=>{const e=document.createElement('div');e.className='lab '+a[3];e.textContent=a[0];stage.appendChild(e);return{e,o:a[1],p:new THREE.Vector3(...a[2]),s:a[3],a:a[4],b:a[5],dy:a[6]||0}});
 
  // Caméra : [t, x,y,z visés, distance, azimut°, élévation°]
- const K=[[0,0,0,-75,1230,-62,20],[5,0,0,-75,1230,-42,20],[10,0,0,-40,1230,-50,20],[12.5,0,0,50,1000,-58,22],[17.5,0,0,60,880,-60,20],[20.5,0,0,0,620,-52,18],[21.5,0,0,-20,800,-60,16],[24,0,0,-450,4600,-105,14],[26.5,0,0,-60,900,-48,14],[27.5,20,0,-50,680,-28,8],[31.5,20,0,-30,680,-32,12],[33.5,-5,0,20,480,-125,28],[38.5,-5,0,20,480,-132,28],[41,0,0,50,1000,-110,16],[45,-100,0,-300,9000,-75,30],[52,-150,-50,-300,9000,-50,38],[60,-150,-50,-420,8600,-15,46]];
+ const K=[[0,0,0,-75,1230,-62,20],[5,0,0,-75,1230,-42,20],[7.5,0,0,-60,1230,-46,20],[9,0,0,5,430,-50,36],[10.1,0,0,5,430,-54,36],[11.2,0,0,-40,1000,-56,24],[12.5,0,0,50,1000,-58,22],[17.5,0,0,60,880,-60,20],[19.2,0,0,18,330,-48,26],[20.7,0,0,14,330,-40,26],[21.7,0,0,-20,800,-60,16],[24,0,0,-450,4600,-105,14],[26.5,0,0,-60,900,-48,14],[27.5,20,0,-50,680,-28,8],[31.5,20,0,-30,680,-32,12],[33.5,-8,-6,10,230,-62,12],[36.9,-10,-6,10,230,-88,12],[38.5,-8,-2,22,400,-100,24],[41,0,0,50,1000,-110,16],[45,-100,0,-300,9000,-75,30],[52,-150,-50,-300,9000,-50,38],[60,-150,-50,-420,8600,-15,46]];
  const camAt=()=>{let i=0;while(i<K.length-2&&T>K[i+1][0])i++;const a=K[i],b=K[i+1],u=s(a[0],b[0]);
   return a.map((v,j)=>j===4?Math.exp(Math.log(v)+(Math.log(b[4])-Math.log(v))*u):v+(b[j]-v)*u)};
 
@@ -166,6 +185,7 @@ function build(P){
   boitier.position.z=-240*(1-t);carteG.position.z=-240*(1-t)+95*(1-c);
   moteur.position.z=-95*(1-m);buteeG.position.z=55*(1-b);
   tete.position.z=120*(1-h);L.position.x=85*(1-l);
+  VIS.forEach(([g,d,r,a,b])=>g.position.copy(d).multiplyScalar(r*(1-s(a,b))));
   
   dev.position.z=150*s(21,22.6)*(1-s(23.4,26));dev.rotation.z=T>21&&T<26.1?(1-s(23.4,26))*-Math.PI*2*s(21,22.6):0;
   tri.visible=T>21.4;tri.position.z=-260*(1-s(21.4,23.2));rm.visible=T>21.4;

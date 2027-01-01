@@ -35,7 +35,7 @@ l'ESP32 (J10, J11) et du TMC2209 sont posés par JLCPCB : rien à acheter. Leur 
 | M3 × 8 | 4 | carte |
 | Écrou M3 | 1 | collier du berceau |
 | M2,5 × 12 | 3 | LiDAR, longueur à vérifier : 7 mm de plastique à traverser |
-| M2 × 10 | 2 | microrupteur |
+| M2 × **8** | 2 | microrupteur : une M2 × 10 toucherait la tour |
 
 Sauf pour le moteur et le berceau, les vis M3 taillent leur filet dans le
 plastique : aucun insert M3.

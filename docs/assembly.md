@@ -40,7 +40,9 @@ De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.
    la tour et l'attacher aux deux fentes à côté de la fenêtre.
 3. Laisser assez de mou pour un **demi-tour complet**. Si le câble est trop
    court, le rallonger avec quatre fils.
-4. Vérifier à la main qu'il ne se prend pas dans le volet.
+4. Le volet passe juste au-dessus de la fenêtre : la boucle du câble doit partir
+   **vers l'extérieur**. Faire un demi-tour à la main et vérifier que le volet ne
+   l'accroche pas.
 
 ## 5. Fermeture
 
