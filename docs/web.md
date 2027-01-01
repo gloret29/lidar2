@@ -47,13 +47,15 @@ Maintenance, si les fils du moteur sont changés de place.
 
 ### Tester l'envoi
 
-**Station de réception > Tester l'envoi** envoie pendant 20 s 90 000 mesures fictives,
-une pièce de 5 × 4 m avec un meuble. Le moteur, le LiDAR et le bloc 12 V ne servent pas.
+**Station de réception > Tester la position 1** ou **2** envoie pendant 20 s 90 000
+mesures fictives d'une pièce en L de 6 × 5 m, meublée, vue de l'un ou l'autre endroit. Le moteur, le LiDAR et le bloc 12 V ne servent pas.
 Les points suivent le même chemin et le même débit qu'un vrai scan, renvoi des paquets
 perdus compris.
 
 La page affiche ensuite le nombre de points que la station dit avoir reçus. La station
-enregistre le résultat hors catégorie, sous le nom `essai_envoi_…`.
+enregistre le résultat hors catégorie, sous le nom `essai_envoi_position1_…` ou
+`position2_…`. Les deux essais peuvent ensuite être [assemblés](guide-station.md) : ils
+sont pris à 3,3 m l'un de l'autre, le scanner tourné de 35°.
 
 Il faut une [station](guide-station.md) à jour. Sinon la page indique que la station n'a
 pas répondu, même si les points arrivent.
@@ -73,7 +75,7 @@ Les requêtes POST exigent l'en-tête `X-Lidar: 1`, sinon elles sont refusées (
 | Route | Méthode | Corps / query | Effet |
 |---|---|---|---|
 | `/api/status` | GET | — | Instantané JSON (télémétrie + version) |
-| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` \| `test` \| `dirtest` | File de commandes FreeRTOS |
+| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` \| `test` \| `test2` \| `dirtest` | File de commandes FreeRTOS |
 | `/api/direction?seen=` | POST | `cw` \| `ccw` \| `none` | Sens vu de dessus après `dirtest` ; `ccw` inverse le moteur, `cw` le confirme |
 | `/api/reboot` | POST | — | Redémarrage (refusé pendant balayage ou OTA) |
 | `/api/settings` | GET | — | Réglages courants |

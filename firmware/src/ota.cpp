@@ -120,9 +120,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0;font-size:1
 <details class="bloc large"><summary><h2>Station de réception</h2><span id="r_host"></span></summary><div>
   <p class="aide">Machine qui reçoit les points, sur le port UDP <span id="hostport">…</span>. Pris en compte tout de suite.</p>
   <form id="hostform"><div class="champs"><label class="champ">Adresse IPv4<input name="udp_host" required inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.100"></label></div>
-    <div class="rang"><button type="submit">Enregistrer</button><button type="button" id="essai">Tester l'envoi</button></div></form>
+    <div class="rang"><button type="submit">Enregistrer</button></div></form>
   <p class="msg" id="hostmsg" role="alert"></p>
-  <p class="aide" style="margin:12px 0 0">Le test envoie pendant 20 s une pièce fictive, sans moteur ni LiDAR. Elle apparaît sur la station sous le nom «&nbsp;essai_envoi&nbsp;».</p>
+  <p class="aide" style="margin:20px 0 10px"><b>Tester l'envoi.</b> Le scanner envoie pendant 20 s une pièce fictive, sans moteur ni LiDAR. Envoyez-la vue de deux positions pour essayer aussi l'assemblage sur la station.</p>
+  <div class="rang"><button type="button" id="essai">Tester la position 1</button><button type="button" id="essai2">Tester la position 2</button></div>
 </div></details>
 
 <details class="bloc large"><summary><h2>Réglages du scan</h2><span id="r_set"></span></summary><div>
@@ -201,7 +202,7 @@ function scan(d){
   $('titre').textContent=t;$('sous').textContent=s;$('sous').hidden=!s;$('note').textContent=note;$('note').hidden=!note;
   $('pct').textContent=pct>=0?Math.floor(pct)+' %':'';$('barre').hidden=!(pct>=0);$('rempli').style.width=Math.max(0,pct)+'%';
   if(d.test&&d.test!=='running'&&d.test!==dit){const n=x=>x.toLocaleString('fr-FR');dit=d.test;
-    if(d.test==='received')setMsg('essaimsg',d.test_received>=d.test_sent?`Test réussi : la station a reçu les ${n(d.test_sent)} points.`:`Test incomplet : la station a reçu ${n(d.test_received)} points sur ${n(d.test_sent)}.`,d.test_received>=d.test_sent?'ok':'warn');
+    if(d.test==='received')setMsg('essaimsg',d.test_received>=d.test_sent?`Test réussi : la station a reçu les ${n(d.test_sent)} points de la position ${d.test_pos}. `+(d.test_pos===1?'Envoyez aussi la position 2 pour essayer l’assemblage.':'Sur la station, cochez les deux essais puis assemblez-les.'):`Test incomplet : la station a reçu ${n(d.test_received)} points sur ${n(d.test_sent)}.`,d.test_received>=d.test_sent?'ok':'warn');
     else if(d.test==='no_reply')setMsg('essaimsg','La station n’a pas répondu. Vérifiez son adresse, qu’elle est allumée, et qu’elle est à jour.','err');
     else setMsg('essaimsg','Test arrêté.')}
   else if(d.test==='running'||p){dit='';setMsg('essaimsg','')}
@@ -209,6 +210,7 @@ function scan(d){
   $('qualite').hidden=$('start').hidden=busy||d.dir!=='ok'||sens;$('sens').hidden=!sens;$('sens1').hidden=d.dir==='ask';$('sens2').hidden=d.dir!=='ask';$('rehome').disabled=busy||d.dir==='unknown';$('sensb').disabled=busy||d.vin_v<10.5;$('stop').hidden=!d.scan_busy;$('estop').classList.toggle('vif',d.scan_busy);
   $('start').textContent=d.state==='fault'?'Réessayer':'Lancer le scan';
   $('reboot').disabled=busy;
+  $('essai').disabled=$('essai2').disabled=busy;
   [form,hostform].forEach(f=>f.querySelectorAll('button').forEach(b=>b.disabled=busy));
   $('flash').disabled=busy||!$('file').files[0];$('flashfs').disabled=busy||!$('filefs').files[0];
 }
@@ -256,11 +258,11 @@ document.querySelectorAll('#sens2 [data-s]').forEach(b=>b.onclick=async()=>{cons
   try{await api('/api/direction?seen='+s,{method:'POST'});
     setMsg('cmdmsg',s==='cw'?'Le sens est bon, c’est enregistré. Essayez maintenant « Refaire la référence », dans Maintenance.':s==='ccw'?'Sens corrigé et enregistré, inutile de toucher aux fils. Essayez maintenant « Refaire la référence », dans Maintenance.':'Coupez le 12 V et vérifiez les quatre fils du moteur, puis refaites l’essai.',s==='none'?'warn':'ok')}
   catch(e){setMsg('cmdmsg',e.message,'err')}});
-$('essai').onclick=async()=>{
+[['essai','test'],['essai2','test2']].forEach(([id,c])=>$(id).onclick=async()=>{
   setMsg('hostmsg','');setMsg('cmdmsg','');
   if(last&&hostform.udp_host.value.trim()!==$('r_host').textContent)return setMsg('hostmsg','Enregistrez d’abord la nouvelle adresse.','err');
-  try{await api('/api/command?cmd=test',{method:'POST'});scrollTo({top:0,behavior:'smooth'})}catch(e){setMsg('hostmsg',e.message,'err')}
-};
+  try{await api('/api/command?cmd='+c,{method:'POST'});scrollTo({top:0,behavior:'smooth'})}catch(e){setMsg('hostmsg',e.message,'err')}
+});
 $('reboot').onclick=async()=>{
   if(!confirm('Redémarrer le scanner ?'))return;
   try{await api('/api/reboot',{method:'POST'})}catch(e){if(!(e instanceof TypeError))return setMsg('cmdmsg',e.message,'err')}
@@ -341,7 +343,7 @@ void handleStatus() {
              "\"hw_lidar_crc_pct\":%.1f,\"hw_tmc_ok\":%s,"
              "\"hw_tmc_version\":%u,\"hw_motor_enabled\":%s,"
              "\"hw_motor_ok\":%s,\"hw_motor_warn\":%s,"
-             "\"dir\":\"%s\",\"test\":\"%s\",\"test_sent\":%u,\"test_received\":%u}",
+             "\"dir\":\"%s\",\"test\":\"%s\",\"test_sent\":%u,\"test_received\":%u,\"test_pos\":%u}",
              FIRMWARE_VERSION, WiFi.localIP().toString().c_str(),
              scanStateName(d.state), d.psi_deg, d.lidar_hz_meas, s.lidar_hz,
              static_cast<unsigned>(d.frames_ok),
@@ -362,7 +364,7 @@ void handleStatus() {
              d.motor_enabled ? "true" : "false",
              d.motor_ok ? "true" : "false", d.motor_warn ? "true" : "false",
              dirStateName(scannerDirState()), testResultName(t.result), static_cast<unsigned>(t.sent),
-             static_cast<unsigned>(t.received));
+             static_cast<unsigned>(t.received), t.position);
     sendJson(200, body);
 }
 
@@ -389,12 +391,15 @@ void handleCommand() {
         c = ScanCommand::EStop;
     else if (cmd == "test")
         c = ScanCommand::Test;
+    else if (cmd == "test2")
+        c = ScanCommand::Test2;
     else if (cmd == "dirtest")
         c = ScanCommand::DirTest;
     else
         return sendJson(400, "{\"error\":\"commande inconnue\"}");
 
     if ((c == ScanCommand::Start || c == ScanCommand::Rehome || c == ScanCommand::Test ||
+         c == ScanCommand::Test2 ||
          c == ScanCommand::DirTest) &&
         busy())
         return sendJson(409, "{\"error\":\"scan ou test déjà en cours\"}");

@@ -17,6 +17,7 @@ enum class ScanCommand : uint8_t {
     EStop = 4,
     Test = 5,
     DirTest = 6,
+    Test2 = 7,  // test d'envoi, seconde position
 };
 
 void controlInit();

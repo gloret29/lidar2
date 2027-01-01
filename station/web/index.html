@@ -24,7 +24,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 #etat b{display:block;font-size:16px}#etat small{display:block;overflow-wrap:anywhere}#etat small:empty{display:none}#pct{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .prog{height:6px;margin-top:10px;border-radius:3px;background:var(--survol);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.5s linear}
 .choix{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;margin-top:12px;border-radius:10px;background:var(--survol)}.choix button{padding:5px 2px;font-weight:600;font-size:14px;line-height:1.25}.choix small{display:block;font-weight:400;font-size:12px}
-.choix [aria-pressed=true]{background:var(--carte);box-shadow:0 1px 3px #0003;color:var(--accent)}#cmd{display:flex;gap:8px;margin-top:10px}#cmd .btn{flex:1;min-height:40px;white-space:nowrap}
+.choix [aria-pressed=true]{background:var(--carte);box-shadow:0 1px 3px #0003;color:var(--accent)}#cmd{display:flex;gap:8px;margin-top:10px}#dir{flex-basis:100%!important}#cmd{flex-wrap:wrap}#haut.vif>:not(#nom),#haut.fini>:not(#nom){display:none}#haut.vif b::before{content:"";display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%;background:#f0935a;animation:p 1.2s infinite}#cmd .btn{flex:1;min-height:40px;white-space:nowrap}
 .urg{color:#fff!important;background:#b3261e!important;box-shadow:none;font-weight:600}.lien{color:var(--accent);font-weight:600;padding:4px 6px}
 @keyframes p{50%{opacity:.25}}small{color:var(--doux);font-size:13px}
 .defile{flex:1;min-height:0;overflow:auto}
@@ -82,7 +82,7 @@ dialog hr{border:0;border-top:1px solid var(--trait);margin:20px 0}
  <section id="sc" aria-label="Scanner"><div id="etat" role="status"><i></i><div><b>Connexion…</b><small></small></div><span id="pct"></span></div>
   <div class="prog" id="prog" hidden><i></i></div>
   <div class="choix" id="qual" role="group" aria-label="Qualité du scan" hidden><button data-v="4">Rapide<small></small></button><button data-v="2">Normal<small></small></button><button data-v="1">Fin<small></small></button></div>
-  <div class="rang" id="cmd"><button class="btn p" id="lan" hidden>Lancer le scan</button><button class="btn" id="arr" hidden>Arrêter</button><button class="btn urg" id="urg" hidden>Arrêt d'urgence</button><button class="btn" id="reg" hidden></button></div></section>
+  <div class="rang" id="cmd"><button class="btn p" id="lan" hidden>Lancer le scan</button><button class="btn p" id="dir" hidden>Voir en direct</button><button class="btn" id="arr" hidden>Arrêter</button><button class="btn urg" id="urg" hidden>Arrêt d'urgence</button><button class="btn" id="reg" hidden></button></div></section>
  <div class="barre"><h2>Explorateur</h2><button class="ico" id="cn" aria-label="Nouvelle catégorie" title="Nouvelle catégorie"><svg><use href="#i-dosplus"/></svg></button><button class="ico" id="rep" aria-label="Tout replier" title="Tout replier"><svg><use href="#i-replier"/></svg></button></div>
  <div class="defile"><div id="arbre" role="tree" aria-label="Catégories et scans" aria-multiselectable="true"></div></div>
  <div id="sel" hidden><div class="titre"><b id="nsel"></b><button class="t" id="rien">Tout décocher</button></div>
@@ -128,13 +128,14 @@ async function poster(u,corps){try{const r=await fetch(u,{method:'POST',headers:
 async function calcul(u,corps){lance=dos(corps.scans[0]);if(!await poster(u,corps))lance=null}
 
 async function maj(){let d;try{d=await(await fetch('/api/etat')).json()}catch{etat('ko','La station ne répond pas');return}
- D0=d;panneau(d);
+ D0=d;if(d.points&&d.serie!==vif?.serie&&d.serie!==quitte)suivre(d.serie);panneau(d);
  const occ=occupe();$('tache').hidden=!occ;$('tache').lastChild.textContent=d.tache.nom+' en cours…';
  dessiner();
  if(etaitOcc&&!occ){const m=d.tache.etat.match(/^terminé : (\S+\.(?:pcd|ply))/),s=m&&lance!==null&&d.scans.find(s=>s.nom===m[1]&&s.cat===lance);avis(d.tache.nom+' '+d.tache.etat);if(s){sel.clear();cle='';voir(s.id)}lance=null}
- etaitOcc=occ;if(!vu&&!voir.fait){voir.fait=true;const s=trouve(localStorage.vu)||d.scans[0];if(s)voir(s.id)}}
+ etaitOcc=occ;if(!vu&&!vif&&!voir.fait){voir.fait=true;const s=trouve(localStorage.vu)||d.scans[0];if(s)voir(s.id)}}
 const PH={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé'],testing:['Test d’envoi','Mesures fictives'],dirtest:['Essai du sens du moteur','Regardez la tête de dessus']};
 const duree=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):'')};
+let vif=null,quitte=0,touche=false;   // vue en direct ; scan en cours que l'on a choisi de ne pas suivre
 let attendu=null;   // scans présents au lancement : le suivant s'ouvrira tout seul
 function etat(c,a,pied){const e=$('etat');e.className=c;const [b,m]=e.children[1].children;if(b.textContent!==a)b.textContent=a;if(m.textContent!==(pied||''))m.textContent=pied||''}
 function panneau(d){const s=d.scanner,maj=d.tache.nom==='Envoi'&&occupe(),ok=s.lien==='ok'&&!maj,p=ok&&PH[s.state],occ=ok&&s.scan_busy,recu=d.points?nb(d.points)+' points reçus':'';let c='',t,x='',r='';
@@ -150,15 +151,15 @@ function panneau(d){const s=d.scanner,maj=d.tache.nom==='Envoi'&&occupe(),ok=s.l
  else if(s.state==='fault'){t='Scan impossible';x=s.error?s.error[0].toUpperCase()+s.error.slice(1):'Arrêt d’urgence ou défaut du moteur';c='ko'}
  else{const m=s.vin_v<10.5?'Bloc 12 V débranché':!s.hw_lidar_ok&&!s.hw_lidar_warn?'Le LiDAR n’envoie rien':'';t=m?'Pas encore prêt':'Prêt à scanner';c=m?'ko':'ok';x=m||d.message||(d.reception?`Le scan ira dans « ${d.reception} »`:'')}
  etat(c,t,x);const q=p&&s.progress_pct>=0;$('pct').textContent=q?Math.floor(s.progress_pct)+' %':'';$('prog').hidden=!q;$('prog').firstChild.style.width=Math.max(0,s.progress_pct||0)+'%';
- const libre=ok&&!occ&&!s.ota_busy&&s.dir!=='unknown'&&s.dir!=='ask';$('qual').hidden=$('lan').hidden=!libre;$('lan').textContent=s.state==='fault'?'Réessayer':'Lancer le scan';$('arr').hidden=$('urg').hidden=!occ;$('reg').hidden=!r;$('reg').textContent=r;
+ const libre=ok&&!occ&&!s.ota_busy&&s.dir!=='unknown'&&s.dir!=='ask';$('qual').hidden=$('lan').hidden=!libre;$('lan').textContent=s.state==='fault'?'Réessayer':'Lancer le scan';$('arr').hidden=$('urg').hidden=!occ;$('dir').hidden=!d.points||!!vif;$('reg').hidden=!r;$('reg').textContent=r;
  if(libre)for(const b of $('qual').children){b.setAttribute('aria-pressed',Math.abs(b.dataset.v-s.vitesse)<.01);b.lastChild.textContent=duree(s.angle/b.dataset.v)}
  $('cmd').hidden=![...$('cmd').children].some(b=>!b.hidden);
  $('adr').textContent=s.ip||'adresse à indiquer';const m=s.lien==='protege';$('mdpl').hidden=!m;E.mdp.required=m;$('mdpn').textContent=m?'Une dernière fois : à partir de la version 0.8.0, le scanner n’a plus de mot de passe. Il redémarrera.':'Le scanner redémarrera.';
- if(attendu&&!occ){const n=d.scans.find(x=>!attendu.has(x.id)&&x.nom.startsWith('scan_'));if(n){attendu=null;voir(n.id)}}}
+ if(attendu&&!occ){const n=d.scans.find(x=>!attendu.has(x.id)&&/^(scan|essai_envoi)_/.test(x.nom));if(n){attendu=null;voir(n.id,true)}}}
 const piloter=(action,o)=>poster('/api/scanner',{action,...o});
 async function adresse(){const v=await demander('Adresse du scanner','Elle s’affiche en haut de la page du scanner.','Enregistrer','Adresse, par exemple 192.168.1.35',D0?.scanner.ip||'');if(v)await piloter('adresse',{ip:v})}
 $('lan').onclick=async()=>{const b=$('lan');b.disabled=true;attendu=new Set(D0.scans.map(s=>s.id));if(!await piloter('start'))attendu=null;b.disabled=false};
-$('arr').onclick=()=>piloter('stop');$('urg').onclick=()=>piloter('estop');$('reg').onclick=()=>D0.scanner.lien==='ok'?open('http://'+D0.scanner.ip+'/','_blank','noopener'):D0.scanner.lien==='protege'?$('df').showModal():adresse();$('chg').onclick=()=>{$('df').close();adresse()};
+$('dir').onclick=()=>{quitte=0;suivre(D0.serie);panneau(D0)};$('arr').onclick=()=>piloter('stop');$('urg').onclick=()=>piloter('estop');$('reg').onclick=()=>D0.scanner.lien==='ok'?open('http://'+D0.scanner.ip+'/','_blank','noopener'):D0.scanner.lien==='protege'?$('df').showModal():adresse();$('chg').onclick=()=>{$('df').close();adresse()};
 for(const b of $('qual').children)b.onclick=()=>{for(const a of $('qual').children)a.setAttribute('aria-pressed',a===b);piloter('vitesse',{vitesse:+b.dataset.v})};
 
 const dos=i=>i.includes('/')?i.split('/')[0]:'',ic=(n,c)=>{const x=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+n);x.append(u);if(c)x.setAttribute('class',c);return x};
@@ -193,7 +194,7 @@ function dessiner(){const d=D0;if(!d)return;for(const i of sel)if(!trouve(i))sel
  $('ordre').textContent=!pts?'Seuls les nuages de points s’assemblent.':n<2?'Cochez un deuxième scan pour assembler.':'Cochez dans l’ordre du parcours : le numéro 1 sert de référence.';
  $('cv').disabled=occ;if(!d.corbeille.length&&$('dc').open)$('dc').close();
  $('lc').replaceChildren(...d.corbeille.map(o=>{const li=el('li'),v=el('div');v.append(el('b',court(o.nom)),el('small',nomc(o.cat)));li.append(v,bt('Restaurer',()=>poster('/api/scans',{action:'restaurer',id:o.id}),occ,'btn'));return li}));
- const s=trouve(vu);$('haut').hidden=!s;if(s){$('nom').firstChild.textContent=court(s.nom);$('mai').hidden=!pcd(s.nom);$('net').disabled=$('mai').disabled=$('ren').disabled=$('jet').disabled=occ;
+ const s=trouve(vu);$('haut').hidden=!s&&!vif;$('haut').classList.toggle('vif',!!vif&&!vif.fini);$('haut').classList.toggle('fini',!!vif?.fini);if(s){$('nom').firstChild.textContent=court(s.nom);$('mai').hidden=!pcd(s.nom);$('net').disabled=$('mai').disabled=$('ren').disabled=$('jet').disabled=occ;
   const F=pcd(s.nom)?[['ply','PLY','Blender, MeshLab'],['pcd','PCD','CloudCompare, Open3D'],['xyz','XYZ','fichier texte']]:[['glb','GLB','Blender, le plus simple'],['obj','OBJ','la plupart des logiciels 3D'],['stl','STL','CAO, impression 3D'],['ply','PLY','Blender, MeshLab']];
   $('fmt').replaceChildren(...F.map(([x,t,p])=>{const b=bt(t,()=>{const a=el('a');a.href='/export/'+x+'/'+url(s.id);a.download='';a.click()});b.append(el('small',p));return b}))}
  else if(vu){vu=null;vider()}
@@ -272,8 +273,31 @@ D.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX
  else if(e.buttons&2||e.shiftKey)glisser(dx,dy);else{az-=dx*.006;inc=Math.max(-1.5,Math.min(1.5,inc+dy*.006))}rendu()};
 D.oncontextmenu=e=>e.preventDefault();D.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(.2,Math.min(80,dist*Math.exp(e.deltaY*.001)));rendu()},{passive:false});
 function vider(){if(obj){sc.remove(obj,grille);obj.geometry.dispose();obj.material.dispose();obj=null}$('bas').hidden=true;$('centre').hidden=false;$('centre').textContent='Choisissez un scan dans la liste';rendu()}
+// --- Scan en cours : la page demande deux fois par seconde les points qui lui manquent.
+function suivre(serie){const v=vif={serie,n:0,cap:0,palier:2000};voir.fait=true;++tour;vu=null;touche=false;if(!attendu)attendu=new Set(D0.scans.map(s=>s.id));
+ vider();$('centre').textContent='Premiers points…';cle='';dessiner();$('nom').firstChild.textContent='Scan en cours';$('nom').lastChild.textContent='';
+ (async()=>{let muet=0;while(vif===v){let reste=false;
+  if(!document.hidden)try{const r=await fetch(`/direct?serie=${serie}&n=${v.n}`);if(!r.ok)throw 0;const b=await r.arrayBuffer(),[s,debut,total]=new Uint32Array(b,0,3);if(vif!==v)return;
+   if(s!==serie)return;
+   if(debut===v.n){const F=new Float32Array(b,12);if(F.length)ajouter(v,F);reste=v.n<total}
+   muet=!D0.points&&!reste?muet+1:0;if(muet>4){$('nom').firstChild.textContent='Scan terminé';v.fini=true;$('haut').classList.remove('vif');$('haut').classList.add('fini');return}}catch{}
+  if(!reste)await new Promise(r=>setTimeout(r,500))}})()}
+function teinter(v,a,b){const P=v.P,C=v.C,k=new THREE.Color();for(let i=a;i<b;i++){const h=Math.max(0,Math.min(.9999,(P[i*3+2]-v.z0)/(v.z1-v.z0||1)))*(RAMPE.length-1),j=Math.floor(h);k.copy(RAMPE[j]).lerp(RAMPE[j+1],h-j);C[i*3]=k.r;C[i*3+1]=k.g;C[i*3+2]=k.b}}
+// Étendue de la pièce sans les mesures aberrantes. Le LiDAR voit le sol et le plafond dès le premier tour.
+function etendue(v){const pas=Math.max(1,v.n>>13),X=[],Z=[];for(let i=0;i<v.n;i+=pas){X.push(Math.max(Math.abs(v.P[i*3]),Math.abs(v.P[i*3+1])));Z.push(v.P[i*3+2])}
+ const q=(L,f)=>L[Math.min(L.length-1,Math.floor(L.length*f))],cr=(a,b)=>a-b;X.sort(cr);Z.sort(cr);v.z0=q(Z,.02);v.z1=q(Z,.98);const r=Math.max(.5,q(X,.98));boite.min.set(-r,-r,q(Z,.005));boite.max.set(r,r,q(Z,.995))}
+function ajouter(v,F){const a=v.n,b=a+F.length/3;
+ if(b>v.cap){v.cap=Math.max(1<<19,v.cap*2,b);const P=new Float32Array(v.cap*3),C=new Float32Array(v.cap*3),g=new THREE.BufferGeometry();if(v.P){P.set(v.P);C.set(v.C)}v.P=P;v.C=C;
+  g.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(C,3).setUsage(THREE.DynamicDrawUsage));
+  if(obj){sc.remove(obj);obj.geometry.dispose();obj.geometry=g}else obj=new THREE.Points(g,new THREE.PointsMaterial({size:.014,vertexColors:true}));obj.frustumCulled=false;sc.add(obj)}
+ v.P.set(F,a*3);v.n=b;const g=obj.geometry,premier=!v.z1;let de=a;
+ if(premier||b>=v.palier){etendue(v);de=0;while(v.palier<=b)v.palier*=2;const r=boite.max.x,q=Math.ceil(r+1)*2;if(grille)sc.remove(grille);grille=new THREE.GridHelper(q,q,'#33383d','#262a2e');grille.rotation.x=Math.PI/2;grille.position.set(0,0,boite.min.z-.02);sc.add(grille);
+  if(premier){$('coupe').value=boite.max.z-boite.min.z>1.8?90:100;$('centre').hidden=true;$('bas').hidden=false}couper();if(!touche)cadrer(premier?.8:az,premier?.75:inc)}
+ teinter(v,de,b);for(const[n,d]of[['position',a],['color',de]]){const t=g.attributes[n];t.updateRange={offset:d*3,count:(b-d)*3};t.needsUpdate=true}
+ g.setDrawRange(0,b);$('nom').lastChild.textContent=nb(b)+' points';rendu()}
+for(const e of['pointerdown','wheel'])D.addEventListener(e,()=>{touche=true},{passive:true});
 let tour=0;
-async function voir(n){const moi=++tour;vu=n;localStorage.vu=n;if(dos(n)&&!ouverts.has(dos(n)))ouvrir(dos(n),true);dessiner();$('centre').hidden=false;$('centre').textContent=obj?'':'Chargement…';let b;
+async function voir(n,suite){const garder=suite&&vif&&obj;if(vif){if(!suite){quitte=vif.serie;attendu=null}vif=null;$('haut').classList.remove('vif','fini')}const moi=++tour;vu=n;localStorage.vu=n;if(dos(n)&&!ouverts.has(dos(n)))ouvrir(dos(n),true);dessiner();$('centre').hidden=false;$('centre').textContent=obj?'':'Chargement…';let b;
  try{const r=await fetch('/vue/'+url(n));if(!r.ok)throw 0;b=await r.arrayBuffer()}catch{if(moi===tour){vider();$('centre').textContent='Ce fichier n’a pas pu être lu'}return}if(moi!==tour)return;
  const[nv,nt]=new Uint32Array(b,0,2),P=new Float32Array(b,8,nv*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
  const z=[];for(let i=2;i<P.length;i+=3*Math.max(1,nv>>12))z.push(P[i]);z.sort((a,b)=>a-b);const z0=z[Math.floor(z.length*.02)],z1=z[Math.floor(z.length*.98)],C=new Float32Array(nv*3),k=new THREE.Color();
@@ -282,7 +306,7 @@ async function voir(n){const moi=++tour;vu=n;localStorage.vu=n;if(dos(n)&&!ouver
  if(nt){g.setIndex(new THREE.BufferAttribute(new Uint32Array(b,8+nv*12,nt*3),1));g.computeVertexNormals();obj=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}
  else obj=new THREE.Points(g,new THREE.PointsMaterial({size:.014,vertexColors:true}));
  sc.add(obj);g.computeBoundingBox();boite.copy(g.boundingBox);const t=boite.getSize(new THREE.Vector3()),q=Math.ceil(Math.max(t.x,t.y)/2+1)*2;grille=new THREE.GridHelper(q,q,'#33383d','#262a2e');grille.rotation.x=Math.PI/2;boite.getCenter(grille.position);grille.position.z=boite.min.z-.02;sc.add(grille);
- $('coupe').value=t.z>1.8?90:100;couper();cadrer(.8,.75);$('centre').hidden=true;$('bas').hidden=false;
+ $('coupe').value=t.z>1.8?90:100;couper();garder?rendu():cadrer(.8,.75);$('centre').hidden=true;$('bas').hidden=false;
  $('nom').lastChild.textContent=`${nb(nt||nv)} ${nt?'triangles':'points'} · ${[t.x,t.y,t.z].map(v=>v.toFixed(1).replace('.',',')).join(' × ')} m`}
 setInterval(maj,2000);maj();
 </script>

@@ -18,12 +18,23 @@ def test_virtual_room(tmp_path):
     exe = tmp_path / "scene"
     subprocess.run([*cxx.split(), "-std=c++17", "-O1", "-o", str(exe),
                     str(Path(__file__).with_name("scene_test.cpp"))], check=True)
-    raw = subprocess.run([str(exe)], check=True, capture_output=True).stdout
-    rho, theta, psi = np.frombuffer(raw, "<i4").reshape(-1, 3).T
-    p = polar_to_cartesian(rho / 1000, theta / 100, psi / 1000, Calibration())
-    assert len(p) == 90_000
-    assert np.allclose(p.min(0), (-2, -1.5, -1.2), atol=0.01)
-    assert np.allclose(p.max(0), (3, 2.5, 1.3), atol=0.01)
-    wall = np.min(np.abs(np.hstack([p - (-2, -1.5, -1.2), p - (3, 2.5, 1.3)])), axis=1) < 0.01
-    box = np.all((p > (1.19, 0.59, -1.21)) & (p < (1.81, 1.41, -0.39)), axis=1)
-    assert np.all(wall | box) and box.sum() > 500
+    views = []
+    for pos in "12":
+        raw = subprocess.run([str(exe), pos], check=True, capture_output=True).stdout
+        rho, theta, psi = np.frombuffer(raw, "<i4").reshape(-1, 3).T
+        assert len(rho) == 90_000
+        views.append(polar_to_cartesian(rho / 1000, theta / 100, psi / 1000, Calibration()))
+
+    # Ramenées dans le repère de la pièce, les deux vues décrivent la même pièce.
+    a = np.radians(35)
+    turn = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    room = [views[0] + (1.4, 1.9, 1.2), views[1] @ turn.T + (4.7, 2.4, 1.2)]
+    corner = ((3.99, 3.39, -0.01), (6.01, 5.01, 2.51))
+    for p in room:
+        assert np.allclose(p.min(0), (0, 0, 0), atol=0.01)
+        assert np.allclose(p.max(0), (6, 5, 2.5), atol=0.01)
+        table = (abs(p[:, 2] - 0.75) < 0.01) & (p[:, 0] > 1.9) & (p[:, 0] < 3.3) & (p[:, 1] > 2.9) & (p[:, 1] < 3.7)
+        assert table.sum() > 100
+        # Rien derrière le mur de l'angle du L.
+        inside = np.all((p > np.add(corner[0], 0.03)) & (p < np.subtract(corner[1], 0.03)), axis=1)
+        assert not inside.any()

@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 import numpy as np
 import open3d as o3d
 
-from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START, FLAG_TEST
+from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START, FLAG_TEST, FLAG_TEST_POS2
 from lidar_host.protocol import parse_packet
 from lidar_host.receiver import CloudAccumulator
 from lidar_host.reliable import Reassembler
@@ -48,8 +48,28 @@ class Recepteur:
         self.adresse = None
         self.message = ""
         self.recus = 0           # points bruts du scan en cours
-        self.essai = False       # test d'envoi du scanner : mesures fictives
+        self.essai = 0           # test d'envoi, mesures fictives : position 1 ou 2
+        # Vue en direct : (numéro du scan, points float32, nombre). Le triplet est
+        # remplacé d'un bloc, les lecteurs n'ont donc pas besoin de verrou.
+        self.direct = (int(time.time()) & 0x7FFFFFFF, np.empty((0, 3), np.float32), 0)
         self.bilans = []         # réponses au scanner, répétées car l'UDP peut en perdre
+
+    def montrer(self, pts, debut):
+        serie, buf, n = self.direct
+        if debut:
+            serie, buf, n = serie + 1, np.empty((1 << 17, 3), np.float32), 0
+        fin = n + len(pts)
+        if fin > len(buf):
+            buf = np.concatenate([buf[:n], np.empty((max(len(buf), len(pts)), 3), np.float32)])
+        buf[n:fin] = pts
+        self.direct = (serie, buf, fin)
+
+    def suite(self, serie, n):
+        """Points du scan en cours à partir du n-ième ; tout si le scan a changé."""
+        s, buf, total = self.direct
+        n = min(max(n, 0), total) if serie == s else 0
+        fin = min(total, n + 200_000)
+        return struct.pack("<III", s, n, total) + buf[n:fin].tobytes()
 
     def nouveau(self):
         self.acc = CloudAccumulator(Calibration.load(CALIB))
@@ -64,7 +84,7 @@ class Recepteur:
         with disque:
             dossier = SCANS if acc.essai else SCANS / reception()
             dossier.mkdir(exist_ok=True)
-            nom = libre(dossier, time.strftime(("essai_envoi" if acc.essai else "scan") + "_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
+            nom = libre(dossier, time.strftime((f"essai_envoi_position{acc.essai}" if acc.essai else "scan") + "_%Y-%m-%d_%Hh%M%S") + ("" if complet else "_incomplet"))
             pts = acc.snapshot()
             c = o3d.geometry.PointCloud()
             c.points = o3d.utility.Vector3dVector(pts)
@@ -74,7 +94,7 @@ class Recepteur:
                 print(self.message, flush=True)
                 return
             tmp.rename(dossier / f"{nom}.pcd")
-            notes = ["test d'envoi : pièce fictive"] if acc.essai else []
+            notes = [f"pièce fictive, position {acc.essai}"] if acc.essai else []
             if not complet: notes.append("transmission interrompue")
             if acc.shock: notes.append("choc détecté, scan suspect")
             if acc.calib.g_scan is None and not acc.essai: notes.append("inclinaison non mesurée")
@@ -130,9 +150,11 @@ class Recepteur:
         if p.scan_id != self.scan_id or p.flags & FLAG_SCAN_START:
             self.recus = 0
         self.scan_id = p.scan_id
-        self.essai = bool(p.flags & FLAG_TEST)
+        self.essai = (2 if p.flags & FLAG_TEST_POS2 else 1) if p.flags & FLAG_TEST else 0
         self.recus += len(p)
-        self.acc.add_datagram(d)
+        debut = not len(self.acc)
+        if self.acc.add_datagram(d):
+            self.montrer(self.acc._chunks[-1], debut)
         if p.flags & FLAG_SCAN_END:
             if self.essai:
                 self.bilans.append((struct.pack("<IHHII", 0x4252444C, p.scan_id, 0, self.recus,
@@ -685,9 +707,15 @@ class H(BaseHTTPRequestHandler):
         if u == "/firmware.bin" and firmware():
             return self.rep((FIRMWARE / "firmware.bin").read_bytes(), "application/octet-stream")
         if u == "/api/etat":
-            return self.rep({"points": len(rec.acc), "perdus": rec.acc.dropped, "dernier": rec.dernier,
+            return self.rep({"points": len(rec.acc), "serie": rec.direct[0], "perdus": rec.acc.dropped, "dernier": rec.dernier,
                              "maintenant": time.time(), "source": rec.source, "message": rec.message,
                              "tache": tache, "firmware": firmware(), "scanner": scanner.vue(), **rangement()})
+        if u == "/direct":
+            q = parse_qs(urlsplit(self.path).query)
+            try:
+                return self.rep(rec.suite(*(int(q.get(k, ["0"])[0]) for k in ("serie", "n"))), "application/octet-stream")
+            except ValueError:
+                return self.rep({"erreur": "demande incorrecte"}, code=400)
         if u == "/api/console":
             q = parse_qs(urlsplit(self.path).query)
             try:

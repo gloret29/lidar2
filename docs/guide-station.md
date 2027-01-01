@@ -29,8 +29,9 @@ git clone https://github.com/gloret29/lidar2.git
 
 Puis, sur la page du **scanner**, section **Station de réception** : entrer l'adresse de
 la station et enregistrer. La page de la station affiche « aucun paquet reçu » jusqu'au
-premier scan, c'est normal. **Tester l'envoi**, au même endroit, envoie une pièce fictive
-et confirme que la station la reçoit.
+premier scan, c'est normal. **Tester la position 1**, au même endroit, envoie une pièce
+fictive et confirme que la station la reçoit. Avec **Tester la position 2**, on obtient deux
+scans de la même pièce pour s'exercer à l'assemblage.
 
 ### Conteneur Proxmox
 
@@ -66,6 +67,8 @@ scan**, **Arrêter** et **Arrêt d'urgence**. Il demande un firmware 0.8.0 ou pl
 - La première fois, indiquer l'adresse du scanner. Un scanner qui a déjà envoyé des
   points est reconnu tout seul.
 - Au lancement, la station se déclare elle-même comme destinataire des points.
+- La pièce se dessine en 3D pendant le scan. Ouvrir un autre scan arrête ce suivi, sans
+  toucher au scan ; **Voir en direct** y revient.
 - Le scan terminé s'ouvre dans la vue 3D.
 - « Sens du moteur à vérifier » : un [contrôle à faire une fois](web.md#vérifier-le-sens-du-moteur),
   près du scanner.

@@ -61,6 +61,7 @@ struct TestStatus {
     uint32_t total = 0;     // points prévus
     uint32_t sent = 0;
     uint32_t received = 0;  // selon la station
+    uint8_t position = 1;   // 1 ou 2
 };
 void statusSetTest(const TestStatus& t);
 TestStatus statusTest();

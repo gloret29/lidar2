@@ -45,6 +45,7 @@ static_assert(sizeof(RawPoint) == 8, "point de 8 octets attendu");
 #define PKT_FLAG_LEVEL_VALID 0x0004
 #define PKT_FLAG_SHOCK_DETECTED 0x0008
 #define PKT_FLAG_TEST 0x0010  // test d'envoi : mesures fictives
+#define PKT_FLAG_TEST_POS2 0x0020  // vues de la seconde position
 
 // Octet de poids fort des drapeaux : numéro du scan, de 1 à 255 (0 avant la
 // version 0.7.0). La séquence repart de 0 à chaque scan. Le paquet de fin est

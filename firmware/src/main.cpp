@@ -57,7 +57,7 @@ ReplayQueue replay;
 // Levé par la tâche moteur : la séquence repart de 0 sous un nouveau numéro.
 std::atomic<bool> new_scan{false};
 std::atomic<uint32_t> points_lost{0};
-std::atomic<bool> test_scan{false};  // mesures fictives : marqué dans chaque paquet
+std::atomic<uint8_t> test_scan{0};  // test : position 1 ou 2, marquée dans chaque paquet
 std::atomic<bool> test_reported{false};
 std::atomic<uint32_t> test_received{0};
 volatile bool level_to_send = false;
@@ -158,7 +158,7 @@ void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_s
     PacketHeader h{};
     h.magic = PACKET_MAGIC;
     h.version = PROTOCOL_VERSION;
-    h.flags = flags | (test_scan ? PKT_FLAG_TEST : 0) | (scan_id << PKT_SCAN_ID_SHIFT);
+    h.flags = flags | (test_scan ? PKT_FLAG_TEST : 0) | (test_scan == 2 ? PKT_FLAG_TEST_POS2 : 0) | (scan_id << PKT_SCAN_ID_SHIFT);
     h.sequence = packet_sequence++;
     h.point_count = count;
     h.lidar_speed_dhz = lidar_speed_dhz;
@@ -281,7 +281,7 @@ bool lidarSpeedOk() {
 }
 
 // Laisse partir la fin du scan précédent avant de remettre la séquence à 0.
-void beginTransmission(bool test) {
+void beginTransmission(uint8_t test) {
     for (int i = 0; i < 20 && (pending_flags & PKT_FLAG_SCAN_END); i++) vTaskDelay(pdMS_TO_TICKS(50));
     points_lost = 0;
     statusSetPointsLost(0);
@@ -293,14 +293,15 @@ void beginTransmission(bool test) {
 }
 
 // Test d'envoi : mesures fictives, même chemin et même débit qu'un vrai scan.
-void runSendTest() {
+void runSendTest(uint8_t position) {
     const ScanState before = scannerState();
     scannerSetState(ScanState::Testing);
     TestStatus t;
     t.result = TestResult::Running;
     t.total = TEST_POINTS;
+    t.position = position;
     statusSetTest(t);
-    beginTransmission(true);
+    beginTransmission(position);
     // Le numéro de scan change dans la tâche réseau : aucun point avant.
     for (int i = 0; i < 40 && new_scan; i++) vTaskDelay(pdMS_TO_TICKS(50));
     test_reported = false;
@@ -311,7 +312,7 @@ void runSendTest() {
         const int64_t now = esp_timer_get_time();
         const uint32_t due = min<int64_t>((now - t0) * TEST_POINTS_PER_S / 1000000, TEST_POINTS);
         for (; n < due; n++) {
-            const TestPoint p = testPoint(n);
+            const TestPoint p = testPoint(n, position - 1);
             QueuedPoint q{};
             q.pt.rho_mm = p.rho_mm;
             q.pt.theta_cdeg = p.theta_cdeg;
@@ -360,7 +361,7 @@ bool runScanSequence() {
         return false;
     }
 
-    beginTransmission(false);
+    beginTransmission(0);
 
     float g_ref[3] = {0.0f, 0.0f, -1.0f};
     if (imuReady()) {
@@ -521,7 +522,10 @@ void motionTask(void*) {
                 runScanSequence();
                 break;
             case ScanCommand::Test:
-                runSendTest();
+                runSendTest(1);
+                break;
+            case ScanCommand::Test2:
+                runSendTest(2);
                 break;
             case ScanCommand::Rehome:
                 scannerClearFault();
