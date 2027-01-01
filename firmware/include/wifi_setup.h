@@ -21,5 +21,11 @@ struct NetworkSettings {
  */
 bool wifiSetup(NetworkSettings& out);
 
+/** Adresse IPv4 d'une station : ni vide, ni diffusion, ni multicast. */
+bool networkParseHost(const String& text, IPAddress& out);
+
+/** Enregistre en NVS l'adresse de la station, relue au prochain démarrage. */
+bool networkSaveHost(const IPAddress& host);
+
 /** Efface les identifiants Wi-Fi si BOOT est maintenu au démarrage. */
 void wifiCheckResetButton();

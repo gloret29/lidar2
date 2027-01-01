@@ -20,6 +20,9 @@ Le firmware utilise [WiFiManager](https://github.com/tzapu/WiFiManager) : pas de
 
 Connexion automatique avec les paramètres sauvegardés. L'IP UDP hôte est également persistée.
 
+Pour **changer seulement l'adresse de la station**, inutile de réinitialiser le Wi-Fi :
+ouvrir la page du scanner, section **Station de réception**.
+
 ## Réinitialiser le WiFi
 
 Appuyer sur **RST**, le relâcher, puis **aussitôt** maintenir **BOOT** (GPIO 0)
@@ -43,7 +46,7 @@ programmation et rien n'est effacé :
 | Symptôme | Action |
 |----------|--------|
 | Portail ne s'ouvre pas | Reset WiFi (RST puis BOOT), vérifier serial monitor |
-| Connexion OK mais pas de points | Vérifier `IP station hôte` = IP du PC sur le même réseau |
+| Connexion OK mais pas de points | Page du scanner, section **Station de réception** : y mettre l'adresse de la machine qui reçoit |
 | PC derrière firewall | Autoriser UDP entrant port 9000 |
 | Changement de box / SSID | Reset WiFi et reconfigurer |
 

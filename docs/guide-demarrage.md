@@ -78,7 +78,10 @@ L'ESP32 ne voit que les réseaux **2,4 GHz**.
 Si l'adresse ne répond pas, utiliser l'adresse IP affichée par le moniteur ou par la
 box.
 
-**Pour tout recommencer** (autre box, autre PC) : appuyer sur **RST**, le relâcher,
+**Pour changer seulement l'adresse du PC**, utiliser la section **Station de
+réception** de la page du scanner.
+
+**Pour tout recommencer** (autre box, mot de passe oublié) : appuyer sur **RST**, le relâcher,
 puis **aussitôt** maintenir **BOOT** environ 3 secondes. Ne pas tenir BOOT pendant
 l'appui sur RST : l'ESP32 passerait en mode programmation.
 
@@ -86,9 +89,13 @@ l'appui sur RST : l'ESP32 passerait en mode programmation.
 
 ```powershell
 cd C:\lidar2\host
-py -m venv .venv
+py -3.14 -m venv .venv
 .venv\Scripts\python -m pip install -e .
 ```
+
+`open3d` n'existe pas encore pour Python 3.15 : avec cette version, installer aussi la
+3.14 (`winget install -e --id Python.Python.3.14`), ou mettre dans la première ligne le
+numéro de celle qu'on a, de 3.10 à 3.14.
 
 Prévoir environ 1,5 Go de disque. Essayer ensuite sans scanner, avec une pièce
 simulée :
@@ -184,7 +191,7 @@ firmware**. Le « filesystem » n'est pas nécessaire. Détails : [ota.md](ota.m
 |---|---|
 | `LiDAR-Scanner-Setup` n'apparaît pas | appuyer sur RST, attendre 30 s ; sinon recommencer la partie 3 |
 | La page ne s'ouvre pas | utiliser l'adresse IP ; vérifier que le PC est sur le même réseau |
-| 0 point reçu | IP du PC dans le portail, pare-feu, réseau Windows en « privé » |
+| 0 point reçu | adresse dans **Station de réception**, pare-feu, réseau Windows en « privé » |
 | Beaucoup de paquets perdus | se rapprocher de la box |
 | LiDAR « Ko » | câble, 5 V sur la borne, fil blanc sur TX |
 | « TMC2209 absent » | 12 V branché ? module bien enfoncé ? |

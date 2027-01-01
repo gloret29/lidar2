@@ -13,6 +13,7 @@
 #include "scanner.h"
 #include "settings.h"
 #include "status.h"
+#include "wifi_setup.h"
 
 namespace {
 
@@ -122,6 +123,15 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
     <dt>Charge moteur</dt><dd id="sg">…</dd>
     <dt>Wi‑Fi / heap</dt><dd id="net">…</dd>
   </dl>
+</section>
+<section>
+  <h2>Station de réception</h2>
+  <p class="hint">Machine qui reçoit les points (UDP, port <span id="hostport">…</span>). Prise en compte tout de suite, sans redémarrage.</p>
+  <form id="hostform">
+    <label class="field"><span>Adresse IPv4</span><input name="udp_host" style="width:150px" required inputmode="decimal" autocomplete="off" maxlength="15" placeholder="192.168.1.100"></label>
+    <div class="row"><button type="submit">Enregistrer</button></div>
+  </form>
+  <div class="msg" id="hostmsg"></div>
 </section>
 <section>
   <h2>Réglages</h2>
@@ -247,7 +257,7 @@ async function refresh(){
     const pct=tot? (100*d.frames_ok/tot).toFixed(1):'—';
     $('crc').textContent=d.frames_ok+' ok / '+d.frames_bad+' mauvais ('+pct+' %)';
     $('queue').textContent=d.queue_depth+' · '+d.packets_sent+' paquets';
-    $('sg').textContent=d.sg_result<0?'n/d':String(d.sg_result)';
+    $('sg').textContent=d.sg_result<0?'n/d':String(d.sg_result);
     $('net').textContent=d.rssi+' dBm · '+(d.heap_free/1024).toFixed(0)+' ko';
     const busy=d.scan_busy||d.ota_busy;
     $('start').disabled=busy;
@@ -306,6 +316,18 @@ $('defaults').onclick=async()=>{
   }catch(e){setMsg('setmsg',e.message,'err')}
 };
 
+const hostform=$('hostform');
+function showHost(h){hostform.udp_host.value=h.udp_host;$('hostport').textContent=h.udp_port}
+hostform.onsubmit=async ev=>{
+  ev.preventDefault();
+  try{
+    const h=await api('/api/host',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({udp_host:hostform.udp_host.value.trim()})});
+    showHost(h);
+    setMsg('hostmsg','Enregistré : les points partiront vers '+h.udp_host+'.','ok');
+  }catch(e){setMsg('hostmsg',e.message,'err')}
+};
+
 function bindDrop(dropId,fileId,nameId,btnId){
   const drop=$(dropId);
   ['dragover','dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{
@@ -342,6 +364,7 @@ bindFlash('file','flash','bar','fill','otamsg','/update');
 bindFlash('filefs','flashfs','barfs','fillfs','otamsgfs','/updatefs');
 
 loadSettings().catch(()=>{});
+api('/api/host').then(showHost).catch(()=>{});
 refresh(); setInterval(refresh,1000);
 </script>
 </body>
@@ -486,6 +509,35 @@ void handleSettingsPost() {
     sendJson(200, settingsJson());
 }
 
+void sendHost() {
+    const IPAddress h = hooks.host ? hooks.host() : IPAddress();
+    const bool known = static_cast<uint32_t>(h) != 0;
+    char body[64];
+    snprintf(body, sizeof(body), "{\"udp_host\":\"%s\",\"udp_port\":%d}",
+             known ? h.toString().c_str() : "", UDP_PORT);
+    sendJson(200, body);
+}
+
+void handleHostGet() {
+    if (!authenticate()) return server.requestAuthentication();
+    sendHost();
+}
+
+void handleHostPost() {
+    if (!authenticate()) return server.requestAuthentication();
+    if (in_progress) return sendJson(503, "{\"error\":\"ota en cours\"}");
+    if (busy()) return sendJson(409, "{\"error\":\"balayage en cours\"}");
+
+    String text = server.arg("udp_host");
+    text.trim();
+    IPAddress host;
+    if (!networkParseHost(text, host) || host == WiFi.localIP())
+        return sendJson(400, "{\"error\":\"adresse IPv4 invalide\"}");
+    if (!hooks.set_host || !hooks.set_host(host))
+        return sendJson(500, "{\"error\":\"enregistrement impossible\"}");
+    sendHost();
+}
+
 void handleUpload() {
     HTTPUpload& up = server.upload();
 
@@ -627,6 +679,8 @@ bool otaInit(const String& hostname, const String& password, const OtaHooks& h) 
     server.on("/api/reboot", HTTP_POST, handleReboot);
     server.on("/api/settings", HTTP_GET, handleSettingsGet);
     server.on("/api/settings", HTTP_POST, handleSettingsPost);
+    server.on("/api/host", HTTP_GET, handleHostGet);
+    server.on("/api/host", HTTP_POST, handleHostPost);
     server.on("/info", HTTP_GET, handleInfo);
     server.on(
         "/update", HTTP_POST, handleUpdateResult, []() {

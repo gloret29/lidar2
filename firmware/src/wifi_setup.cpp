@@ -47,6 +47,23 @@ void wifiCheckResetButton() {
     ESP.restart();
 }
 
+bool networkParseHost(const String& text, IPAddress& out) {
+    IPAddress ip;
+    if (!ip.fromString(text)) return false;
+    if (ip[0] == 0 || ip[0] == 127 || ip[0] >= 224 || ip[3] == 0 || ip[3] == 255)
+        return false;
+    out = ip;
+    return true;
+}
+
+bool networkSaveHost(const IPAddress& host) {
+    Preferences p;
+    if (!p.begin(kNvsNamespace, false)) return false;
+    const bool ok = p.putString(kKeyUdpHost, host.toString()) > 0;
+    p.end();
+    return ok;
+}
+
 bool wifiSetup(NetworkSettings& out) {
     prefs.begin(kNvsNamespace, false);
     out.udp_host = loadOr(kKeyUdpHost, UDP_HOST_DEFAULT);

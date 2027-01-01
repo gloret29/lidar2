@@ -11,7 +11,7 @@ Ou l'adresse IP affichée au démarrage série.
 
 ## Ce que fait la page
 
-Six sections, un seul écran :
+Sept sections, un seul écran :
 
 | Section | Rôle |
 |---|---|
@@ -19,7 +19,8 @@ Six sections, un seul écran :
 | **Matériel** | État opérationnel Wi‑Fi, LiDAR, entraînement (TMC2209 + moteur), MPU6050 |
 | **MPU6050** | Vecteur gravité live, \|g\|, tangage/roulis, réf. scan, dérive, choc |
 | **Diagnostics** | État, ψ, fréquence LiDAR, CRC, file, RSSI |
-| **Réglages** | Les 6 paramètres de mise au point, persistés en NVS |
+| **Station de réception** | Adresse IPv4 de la machine qui reçoit les points |
+| **Réglages** | Les 5 paramètres de mise au point, persistés en NVS |
 | **OTA** | Téléversement d'un `firmware.bin` ou d'un `littlefs.bin` |
 
 Le balayage **ne démarre plus tout seul** au boot. Après connexion Wi‑Fi, le
@@ -39,6 +40,8 @@ Toutes les routes exigent l'authentification HTTP basic.
 | `/api/settings` | GET | — | Réglages courants |
 | `/api/settings` | POST | formulaire urlencoded | Enregistre + applique |
 | `/api/settings?defaults=1` | POST | — | Restaure les valeurs d'usine |
+| `/api/host` | GET | — | Adresse et port de la station de réception |
+| `/api/host` | POST | `udp_host=192.168.1.100` | Change l'adresse, sans redémarrage (refusé pendant un balayage) |
 | `/update` | POST | multipart `.bin` | OTA firmware |
 | `/updatefs` | POST | multipart `.bin` | OTA LittleFS |
 | `/info` | GET | — | Alias de `/api/status` (compat OTA) |
@@ -72,7 +75,7 @@ curl -u admin:lidar-ota http://lidar-scanner.local/api/status
 |---|---|---|
 | `lidar_hz` | 5…13 | Consigne PWM du LiDAR (STL-19P / LD19) |
 | `speed` | 0,5…10 °/s | Vitesse d'azimut pendant le balayage |
-| `end_deg` | 10…360 ° | Amplitude (180 ° couvre la sphère une fois) |
+| `end_deg` | 10…180 ° | Amplitude (180 ° couvre la sphère une fois) |
 | `i_scan` | 200…1200 mA | Courant RMS en balayage |
 | `i_home` | 100…800 mA | Courant RMS en homing |
 

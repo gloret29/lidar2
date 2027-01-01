@@ -37,6 +37,8 @@ namespace {
 
 WiFiUDP udp;
 NetworkSettings net_settings;
+// Lue par la tâche réseau, modifiée par la page web : un mot de 32 bits atomique.
+std::atomic<uint32_t> udp_host{0};
 
 QueueHandle_t point_queue = nullptr;
 TaskHandle_t lidar_task_handle = nullptr;
@@ -140,7 +142,9 @@ void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_s
     memcpy(buffer, &h, sizeof(h));
     if (extra_len) memcpy(buffer + sizeof(h), extra, extra_len);
 
-    udp.beginPacket(net_settings.udp_host.c_str(), UDP_PORT);
+    const uint32_t host = udp_host.load();
+    if (host == 0) return;
+    udp.beginPacket(IPAddress(host), UDP_PORT);
     udp.write(buffer, sizeof(h) + count * sizeof(RawPoint) + extra_len);
     udp.endPacket();
     statusSetPackets(packet_sequence);
@@ -355,6 +359,15 @@ bool otaIsBusy() {
     }
 }
 
+IPAddress hostGet() { return IPAddress(udp_host.load()); }
+
+bool hostSet(const IPAddress& host) {
+    if (!networkSaveHost(host)) return false;
+    udp_host = static_cast<uint32_t>(host);
+    Serial.printf("[main] points envoyés à %s:%d\n", host.toString().c_str(), UDP_PORT);
+    return true;
+}
+
 void otaOnBegin() {
     ota_lock = true;
     controlSend(ScanCommand::EStop);
@@ -394,9 +407,19 @@ void setup() {
     }
     udp.begin(UDP_PORT);
 
+    // Le portail accepte aussi un nom : il est résolu une fois, ici.
+    IPAddress host;
+    if (networkParseHost(net_settings.udp_host, host) ||
+        (WiFi.hostByName(net_settings.udp_host.c_str(), host) == 1)) {
+        udp_host = static_cast<uint32_t>(host);
+        Serial.printf("[main] points envoyés à %s:%d\n", host.toString().c_str(), UDP_PORT);
+    } else {
+        Serial.println("[main] station introuvable : indiquer son adresse dans la page web");
+    }
+
     controlInit();
     otaInit(OTA_HOSTNAME, net_settings.ota_password,
-            OtaHooks{otaIsBusy, otaOnBegin, otaOnAbort});
+            OtaHooks{otaIsBusy, otaOnBegin, otaOnAbort, hostGet, hostSet});
 
     point_queue = xQueueCreate(2048, sizeof(QueuedPoint));
     if (!point_queue) {

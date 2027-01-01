@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <IPAddress.h>
 
 // ============================================================
 //  Interface web + mise à jour OTA
@@ -20,6 +21,8 @@ struct OtaHooks {
     bool (*is_busy)();
     void (*on_begin)();
     void (*on_abort)();
+    IPAddress (*host)();                  // station qui reçoit les points
+    bool (*set_host)(const IPAddress&);   // l'applique et l'enregistre
 };
 
 bool otaInit(const String& hostname, const String& password, const OtaHooks& hooks);
