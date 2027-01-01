@@ -20,6 +20,13 @@ nuage de points 3D.
 Un nuage de 225 000 à 900 000 points par
 scan (selon durée), à ±5 cm, en 45 à 180 secondes.
 
+## Par où commencer
+
+1. **[Guide de montage](docs/guide-montage.md)** : contrôle de la carte, soudures,
+   câbles, assemblage et essais, étape par étape.
+2. **[Guide d'installation et de démarrage](docs/guide-demarrage.md)** : programmer
+   l'ESP32, installer le logiciel du PC, premier scan.
+
 ## Documentation
 
 ### Comprendre
@@ -115,8 +122,8 @@ lidar2/
 ## Démarrage rapide
 
 Dans l'ordre : [commander la carte](fabrication/README.md),
-[imprimer](docs/printing.md), [souder et brancher](docs/wiring.md),
-[monter](docs/assembly.md), puis [calibrer](docs/calibration.md).
+[imprimer](docs/printing.md), [monter](docs/guide-montage.md),
+[démarrer](docs/guide-demarrage.md), puis [calibrer](docs/calibration.md).
 
 ### 1. Pièces mécaniques
 

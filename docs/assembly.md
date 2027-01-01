@@ -1,5 +1,8 @@
 # Montage
 
+Pour monter le scanner pas à pas, suivre le [guide de montage](guide-montage.md).
+Cette page détaille les pièces mécaniques.
+
 ![Vue éclatée](../mechanical/renders/eclate.png)
 
 De bas en haut : boîtier et carte, tour moteur, butée, berceau, LiDAR.

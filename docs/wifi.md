@@ -22,7 +22,9 @@ Connexion automatique avec les paramètres sauvegardés. L'IP UDP hôte est éga
 
 ## Réinitialiser le WiFi
 
-Maintenir le bouton **BOOT** (GPIO 0) enfoncé **pendant la mise sous tension** :
+Appuyer sur **RST**, le relâcher, puis **aussitôt** maintenir **BOOT** (GPIO 0)
+environ 3 s. Si BOOT est déjà enfoncé au démarrage, l'ESP32 passe en mode
+programmation et rien n'est effacé :
 
 - Les credentials WiFi et l'IP UDP sont effacés.
 - Au prochain boot, le portail de configuration réapparaît.
@@ -40,7 +42,7 @@ Maintenir le bouton **BOOT** (GPIO 0) enfoncé **pendant la mise sous tension** 
 
 | Symptôme | Action |
 |----------|--------|
-| Portail ne s'ouvre pas | Reset WiFi (BOOT au boot), vérifier serial monitor |
+| Portail ne s'ouvre pas | Reset WiFi (RST puis BOOT), vérifier serial monitor |
 | Connexion OK mais pas de points | Vérifier `IP station hôte` = IP du PC sur le même réseau |
 | PC derrière firewall | Autoriser UDP entrant port 9000 |
 | Changement de box / SSID | Reset WiFi et reconfigurer |

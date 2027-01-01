@@ -1,5 +1,8 @@
 # Carte v2.3 : soudure, branchements, mise sous tension
 
+Référence électrique. Pour monter le scanner pas à pas, suivre le
+[guide de montage](guide-montage.md).
+
 ![Carte](../mechanical/renders/carte.png)
 
 Schéma : [`carte/schema.pdf`](../carte/schema.pdf).

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Arial,Helvetica,sans-serif" font-size="16">
+<rect width="960" height="420" fill="#fafafa"/>
+<rect x="45" y="20" width="276" height="62" rx="8" fill="#e6ebf5" stroke="#4a5a7a"/>
+<text x="183.0" y="46" text-anchor="middle" font-weight="bold" fill="#222" font-size="15">LiDAR STL-19P</text>
+<text x="183.0" y="69" text-anchor="middle" font-weight="normal" fill="#222" font-size="14">câble à 4 fils</text>
+<rect x="337" y="20" width="130" height="62" rx="8" fill="#e6ebf5" stroke="#4a5a7a"/>
+<text x="402.0" y="46" text-anchor="middle" font-weight="bold" fill="#222" font-size="14">Microrupteur</text>
+<text x="402.0" y="69" text-anchor="middle" font-weight="normal" fill="#222" font-size="14">contact NC</text>
+<rect x="483" y="20" width="276" height="62" rx="8" fill="#e6ebf5" stroke="#4a5a7a"/>
+<text x="621.0" y="46" text-anchor="middle" font-weight="bold" fill="#222" font-size="15">Moteur 17HE15-1504S</text>
+<text x="621.0" y="69" text-anchor="middle" font-weight="normal" fill="#222" font-size="14">4 fils</text>
+<rect x="20" y="248" width="920" height="152" rx="8" fill="#1f6b43"/>
+<path d="M75 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M75 82V262" stroke="#2fa552" stroke-width="7" fill="none"/>
+<rect x="46" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="75" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">vert</text>
+<rect x="42" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="75" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M66 288H84" stroke="#555" stroke-width="3"/>
+<text x="75" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">5V</text>
+<path d="M145 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M145 82V262" stroke="#e0b400" stroke-width="7" fill="none"/>
+<rect x="116" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="145" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">jaune</text>
+<rect x="112" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="145" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M136 288H154" stroke="#555" stroke-width="3"/>
+<text x="145" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">GND</text>
+<path d="M221 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M221 82V262" stroke="#222" stroke-width="7" fill="none"/>
+<rect x="192" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="221" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">noir</text>
+<rect x="188" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="221" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M212 288H230" stroke="#555" stroke-width="3"/>
+<text x="221" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">PWM</text>
+<path d="M291 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M291 82V262" stroke="#fff" stroke-width="7" fill="none"/>
+<rect x="262" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="291" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">blanc</text>
+<rect x="258" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="291" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M282 288H300" stroke="#555" stroke-width="3"/>
+<text x="291" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">TX</text>
+<path d="M367 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M367 82V262" stroke="#e8833a" stroke-width="7" fill="none"/>
+<rect x="338" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="367" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">COM</text>
+<rect x="334" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="367" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M358 288H376" stroke="#555" stroke-width="3"/>
+<text x="367" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">S</text>
+<path d="M437 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M437 82V262" stroke="#888" stroke-width="7" fill="none"/>
+<rect x="408" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="437" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">NC</text>
+<rect x="404" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="437" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M428 288H446" stroke="#555" stroke-width="3"/>
+<text x="437" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">G</text>
+<path d="M513 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M513 82V262" stroke="#2f6fe0" stroke-width="7" fill="none"/>
+<rect x="484" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="513" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">bleu</text>
+<rect x="480" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="513" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M504 288H522" stroke="#555" stroke-width="3"/>
+<text x="513" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">A−</text>
+<path d="M583 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M583 82V262" stroke="#222" stroke-width="7" fill="none"/>
+<rect x="554" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="583" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">noir</text>
+<rect x="550" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="583" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M574 288H592" stroke="#555" stroke-width="3"/>
+<text x="583" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">A+</text>
+<path d="M659 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M659 82V262" stroke="#2fa552" stroke-width="7" fill="none"/>
+<rect x="630" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="659" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">vert</text>
+<rect x="626" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="659" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M650 288H668" stroke="#555" stroke-width="3"/>
+<text x="659" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">B+</text>
+<path d="M729 82V262" stroke="#555" stroke-width="9" fill="none"/><path d="M729 82V262" stroke="#d93a2b" stroke-width="7" fill="none"/>
+<rect x="700" y="150" width="58" height="26" rx="4" fill="#fff" stroke="#999"/>
+<text x="729" y="168" text-anchor="middle" font-weight="normal" fill="#222" font-size="15">rouge</text>
+<rect x="696" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="729" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M720 288H738" stroke="#555" stroke-width="3"/>
+<text x="729" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">B−</text>
+<rect x="772" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="805" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M796 288H814" stroke="#555" stroke-width="3"/>
+<text x="805" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">+12V</text>
+<rect x="842" y="262" width="66" height="52" fill="#3b9a68" stroke="#0d3b24"/><circle cx="875" cy="288" r="13" fill="#cfd4da" stroke="#555"/><path d="M866 288H884" stroke="#555" stroke-width="3"/>
+<text x="875" y="338" text-anchor="middle" font-weight="bold" fill="#fff" font-size="16">GND</text>
+<text x="183.0" y="364" text-anchor="middle" font-weight="normal" fill="#dff3e6" font-size="15">LIDAR</text>
+<text x="402.0" y="364" text-anchor="middle" font-weight="normal" fill="#dff3e6" font-size="15">BUTEE</text>
+<text x="621.0" y="364" text-anchor="middle" font-weight="normal" fill="#dff3e6" font-size="15">MOTEUR</text>
+<text x="840.0" y="364" text-anchor="middle" font-weight="normal" fill="#dff3e6" font-size="14">laisser vide</text>
+<text x="480" y="389" text-anchor="middle" font-weight="normal" fill="#dff3e6" font-size="14">Carte vue de dessus, borniers en haut. Les fils entrent par le bord de la carte.</text>
+</svg>

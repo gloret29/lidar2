@@ -9,7 +9,7 @@ retourner. Aucun support n'est prévu.
 | 1 | `test_ajustements` | 62 × 26 × 8 | 2 | 10 % | non | 12 cm³ |
 | 1 | `test_lidar_fit` | 62 × 52,8 × 7,5 | 2 | 10 % | non | 16 cm³ |
 | 1 | `test_collier` | 18,5 × 27,2 × 21 | 4 | 40 % | non | 6 cm³ |
-| 2 | `butee` | 24 × 9 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
+| 2 | `butee` | 24 × 9,7 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
 | 2 | `tour` | 90,8 × 89,9 × 62,5 | 3 | 20 % | non | 53 cm³ |
 | 3 | `berceau` | 43 × 59 × 110,1 | 4 | 40 % | **10 mm** | 42 cm³ |
 | 4 | `boitier` | 90,8 × 89,9 × 45,6 | 3 | 15 % | non | 69 cm³ |
