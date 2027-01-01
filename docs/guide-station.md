@@ -46,8 +46,8 @@ pct enter 119
 
 ## Mesurer une pièce
 
-1. **Nouvelle** catégorie, par exemple « Salon », puis activer **Ranger ici les
-   prochains scans**.
+1. Bouton **Nouvelle catégorie** en haut de l'explorateur, par exemple « Salon ». Clic droit sur
+   elle, puis **Ranger ici les prochains scans**.
 2. Faire un scan par position ([conseils de placement](operation.md)).
 3. Cocher les scans **dans l'ordre du parcours**, puis **Assembler**. Le premier sert de
    référence ; la place des autres est calculée.
@@ -64,6 +64,20 @@ pct enter 119
 
 Un groupe compact de points parasites (reflet, personne qui passe) n'est pas reconnu :
 le retirer à la main dans CloudCompare ou Blender.
+
+### L'explorateur
+
+Les catégories sont des dossiers, les scans leurs fichiers.
+
+| Action | Geste |
+|---|---|
+| Ouvrir un scan, déplier une catégorie | Clic |
+| Renommer, déplacer, nettoyer, mailler, supprimer | Clic droit, ou bouton **⋯** |
+| Déplacer | Glisser sur une catégorie, ou dans le vide pour la quitter |
+| Cocher plusieurs scans d'une catégorie | Case à gauche, Ctrl + clic, Maj + clic pour une série |
+| Au clavier | Flèches, Entrée, Espace pour cocher, F2 pour renommer, Suppr |
+
+Le triangle signale une remarque sur le scan : la lire en laissant la souris dessus.
 
 Un scan supprimé reste 30 jours dans la corbeille. Supprimer une catégorie ne supprime
 pas ses scans.
@@ -98,6 +112,9 @@ avec le nœud **Mesh to Points**, rayon d'environ 0,01 m.
 Bouton de réglages, en haut de la liste : **Récupérer et compiler**, puis entrer l'adresse du
 scanner et le mot de passe de sa page, et **Envoyer au scanner**. Le mot de passe n'est
 pas enregistré. La première compilation prend quelques minutes.
+
+Une **console** s'ouvre et montre la compilation, puis l'envoi, en direct. La fermer
+n'arrête rien ; **Voir la console** la rouvre, tant que la station n'a pas redémarré.
 
 ## Entretien
 

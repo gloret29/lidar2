@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Station lidar2 : reçoit les scans en UDP, les enregistre et les montre sur une page web."""
-import base64, ipaddress, json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time
+import base64, ipaddress, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 import urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import numpy as np
 import open3d as o3d
@@ -180,24 +180,101 @@ def en_tache(nom, fonction, *args):
     return True
 
 
-def commande(args, delai):
-    env = dict(os.environ, HOME=str(BASE), PLATFORMIO_CORE_DIR=str(BASE / "platformio"),
+class Console:
+    """Sortie en direct de la dernière compilation ou du dernier envoi."""
+    MAX = 4000                       # lignes gardées
+    ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+    def __init__(self):
+        self.verrou, self.passage, self.debut, self.lignes = threading.Lock(), 0, 0, []
+        self.titre = ""
+
+    def ouvrir(self, titre):
+        with self.verrou:
+            self.passage, self.debut, self.lignes, self.titre = time.time_ns() // 10**6, 0, [], titre
+
+    def ecrire(self, ligne):
+        with self.verrou:
+            self.lignes.append(self.ANSI.sub("", ligne).rstrip()[:500])
+            trop = len(self.lignes) - self.MAX
+            if trop > 0:
+                del self.lignes[:trop]
+                self.debut += trop
+
+    def depuis(self, passage, n):
+        """Lignes à partir de la n-ième ; tout depuis le début si le passage a changé."""
+        with self.verrou:
+            if passage != self.passage:
+                n = 0
+            return {"passage": self.passage, "titre": self.titre, "suivant": self.debut + len(self.lignes),
+                    "lignes": self.lignes[max(0, n - self.debut):]}
+
+
+console = Console()
+
+
+def commande(args, delai, montrer=True):
+    """Lance une commande et renvoie sa sortie, recopiée ligne à ligne dans la console."""
+    env = dict(os.environ, HOME=str(BASE), PLATFORMIO_CORE_DIR=str(BASE / "platformio"), PYTHONUNBUFFERED="1",
                PLATFORMIO_SETTING_ENABLE_TELEMETRY="no", GIT_TERMINAL_PROMPT="0")
-    r = subprocess.run(args, capture_output=True, text=True, timeout=delai, env=env, stdin=subprocess.DEVNULL)
+    if montrer:
+        console.ecrire("$ " + " ".join([Path(args[0]).name, *args[1:]]))
+    r = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                         text=True, errors="replace", env=env, start_new_session=True)
+    expire = threading.Event()
+
+    def couper():
+        expire.set()
+        try:
+            os.killpg(r.pid, signal.SIGKILL)   # avec les compilateurs lancés par la commande
+        except ProcessLookupError:
+            pass
+
+    garde = threading.Timer(delai, couper)
+    garde.start()
+    lignes = []
+    try:
+        for ligne in r.stdout:
+            lignes.append(ligne)
+            if montrer:
+                console.ecrire(ligne)
+        r.wait()
+    finally:
+        garde.cancel()
+    if expire.is_set():
+        raise subprocess.TimeoutExpired(args, delai)
+    txt = "".join(lignes)
     if r.returncode:
-        txt = r.stdout + r.stderr
         print(txt[-4000:], flush=True)
-        err = [l.strip() for l in txt.splitlines() if re.search(r"error|fatal", l, re.I)]
+        err = [l.strip() for l in lignes if re.search(r"error|fatal", l, re.I)]
         raise RuntimeError((err or txt.strip().splitlines() or ["commande en échec"])[0][:250])
-    return r.stdout
+    return txt
+
+
+def avec_console(titre, fonction):
+    """Ouvre une console neuve pour `fonction` et y écrit le résultat."""
+    def run(*args):
+        console.ouvrir(titre)
+        t = time.time()
+        try:
+            bilan = fonction(*args)
+        except subprocess.TimeoutExpired:
+            console.ecrire("ÉCHEC : trop long, commande arrêtée")
+            raise
+        except Exception as e:
+            console.ecrire(f"ÉCHEC : {e}")
+            raise
+        console.ecrire(f"TERMINÉ en {time.time() - t:.0f} s : {bilan}")
+        return bilan
+    return run
 
 
 def compiler():
     # --ff-only : une modification faite à la main dans le dépôt n'est jamais écrasée.
-    commande(["git", "-C", str(DEPOT), "pull", "-q", "--ff-only"], 120)
+    commande(["git", "-C", str(DEPOT), "pull", "--ff-only"], 120)
     commande([PIO, "run", "-d", str(DEPOT / "firmware"), "-e", "usb"], 1800)
     version = re.search(r'FIRMWARE_VERSION "([^"]+)"', (DEPOT / "firmware/include/config.h").read_text())[1]
-    commit = commande(["git", "-C", str(DEPOT), "log", "-1", "--format=%h"], 20).strip()
+    commit = commande(["git", "-C", str(DEPOT), "log", "-1", "--format=%h"], 20, False).strip()
     tmp = FIRMWARE / ".firmware.bin"
     shutil.copyfile(DEPOT / "firmware/.pio/build/usb/firmware.bin", tmp)
     tmp.rename(FIRMWARE / "firmware.bin")
@@ -227,14 +304,18 @@ def demander(ip, chemin, mdp, corps=None, typ=None, delai=10):
 
 
 def envoyer(ip, mdp):
+    console.ecrire(f"Connexion au scanner {ip}")
     avant = json.loads(demander(ip, "/api/status", mdp))
+    console.ecrire(f"Version actuelle : {avant['version']}")
     if avant["scan_busy"] or avant["ota_busy"]:
         raise RuntimeError("le scanner est occupé")
     binaire, info = (FIRMWARE / "firmware.bin").read_bytes(), firmware()
     b = "lidar2-" + os.urandom(12).hex()
     corps = (f'--{b}\r\nContent-Disposition: form-data; name="image"; filename="firmware.bin"\r\n'
              "Content-Type: application/octet-stream\r\n\r\n").encode() + binaire + f"\r\n--{b}--\r\n".encode()
+    console.ecrire(f"Envoi de la version {info['version']} ({len(binaire) // 1024} Ko)")
     demander(ip, "/update", mdp, corps, f"multipart/form-data; boundary={b}", 120)
+    console.ecrire("Firmware reçu, attente du redémarrage")
     fin = time.time() + 60
     while time.time() < fin:
         time.sleep(3)
@@ -479,6 +560,13 @@ class H(BaseHTTPRequestHandler):
             return self.rep({"points": len(rec.acc), "perdus": rec.acc.dropped, "dernier": rec.dernier,
                              "maintenant": time.time(), "source": rec.source, "message": rec.message,
                              "tache": tache, "firmware": firmware(), "scanner": SCANNER, **rangement()})
+        if u == "/api/console":
+            q = parse_qs(urlsplit(self.path).query)
+            try:
+                n = [int(q.get(k, ["0"])[0]) for k in ("passage", "n")]
+            except ValueError:
+                return self.rep({"erreur": "demande incorrecte"}, code=400)
+            return self.rep({**console.depuis(*n), "actif": tache["etat"] == "en cours" and tache["nom"] in ("Compilation", "Envoi")})
         m = re.match(r"^/export/(\w+)/(.+)$", u)
         if m:
             p = fichier(m[2])
@@ -506,12 +594,12 @@ class H(BaseHTTPRequestHandler):
         try:
             d = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 20000)))
             if self.path == "/api/firmware/compiler":
-                return self.fin(en_tache("Compilation", compiler))
+                return self.fin(en_tache("Compilation", avec_console("Compilation du firmware", compiler)))
             if self.path == "/api/firmware/envoyer":
                 ip = ipaddress.IPv4Address(d["ip"])
                 if not ip.is_private or ip.is_loopback or not firmware() or not isinstance(d["mdp"], str):
                     raise ValueError
-                return self.fin(en_tache("Envoi", envoyer, str(ip), d["mdp"]))
+                return self.fin(en_tache("Envoi", avec_console("Envoi au scanner", envoyer), str(ip), d["mdp"]))
             if self.path in ("/api/scans", "/api/categories"):
                 if not verrou.acquire(blocking=False):   # un calcul lit peut-être ces fichiers
                     return self.fin(False)
