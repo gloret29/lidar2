@@ -14,7 +14,7 @@ OPENSCAD ?= openscad
 STL_DIR  := ../stl
 PNG_DIR  := ../renders
 
-PARTS := test_ajustements test_lidar_fit test_collier boitier tour butee berceau
+PARTS := test_ajustements test_lidar_fit test_collier test_insert boitier tour butee berceau
 
 STLS := $(addprefix $(STL_DIR)/,$(addsuffix .stl,$(PARTS)))
 PNGS := $(addprefix $(PNG_DIR)/,$(addsuffix .png,$(PARTS)))

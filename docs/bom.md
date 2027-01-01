@@ -9,7 +9,7 @@
 | Carte ESP32-S3 DevKitC-1 N16R8 | écart des broches à mesurer, voir plus bas |
 | Module TMC2209 v2.0 | format StepStick, avec son radiateur |
 | Module MPU6050 GY-521 | |
-| Insert laiton 1/4"-20 | Ø8 × 10 mm |
+| Insert laiton 1/4"-20 à poser à chaud | 10 mm de long, 8 mm de diamètre extérieur (« 1/4-20 × 10 × 8 ») |
 
 ## À acheter
 

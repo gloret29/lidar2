@@ -70,7 +70,7 @@ int_y = 39;
 fond = 3;
 entretoise = 15;              // laisse passer l'insert de trépied sous la carte
 haut_composants = 26;
-insert_qtr_d = 8.4;           // insert laiton 1/4"-20
+insert_qtr_d = 7.5;           // insert laiton 1/4"-20 de 8 mm de diamètre extérieur et 10 de long
 insert_qtr_l = 13;
 
 // ---- Tour moteur

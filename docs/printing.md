@@ -9,6 +9,7 @@ retourner. Aucun support n'est prévu.
 | 1 | `test_ajustements` | 62 × 26 × 8 | 2 | 10 % | non | 12 cm³ |
 | 1 | `test_lidar_fit` | 62 × 52,8 × 7,5 | 2 | 10 % | non | 16 cm³ |
 | 1 | `test_collier` | 18,5 × 27,2 × 21 | 4 | 40 % | non | 6 cm³ |
+| 1 | `test_insert` | 52 × 18 × 13 | 4 | 15 % | non | 11 cm³ |
 | 2 | `butee` | 24 × 9,7 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
 | 2 | `tour` | 90,8 × 89,9 × 62,5 | 3 | 20 % | non | 53 cm³ |
 | 3 | `berceau` | 43 × 59 × 110,1 | 4 | 40 % | **10 mm** | 42 cm³ |
@@ -52,6 +53,11 @@ Imprimer `test_ajustements` et essayer les pièces réelles. Les encoches, de 1 
 Le coupon a des trous verticaux. Les trous **horizontaux** (vis latérale de la
 butée, trois vis du LiDAR sur le berceau) sortent souvent plus serrés : les
 repasser au foret de 2,8 mm si besoin.
+
+`test_insert` sert à l'insert de trépied du `boitier` : trous de 7,3, 7,5 et 7,7 mm,
+repérés par 1, 2 et 3 encoches. Poser un insert à chaud dans le trou 2, laisser
+refroidir, visser une vis de trépied et tirer. S'il bouge, essayer le trou 1 ; s'il
+repousse beaucoup de plastique, le trou 3. Reporter dans `insert_qtr_d`.
 
 `test_lidar_fit` vérifie l'empreinte du LiDAR : trois vis en face, câble dans la
 fente, sans forcer.
