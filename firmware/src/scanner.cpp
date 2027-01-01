@@ -1,5 +1,6 @@
 #include "scanner.h"
 
+#include <Preferences.h>
 #include <TMCStepper.h>
 #include <esp_timer.h>
 #include <freertos/semphr.h>
@@ -27,6 +28,14 @@ uint16_t i_scan_ma = CURRENT_SCAN_MA;
 uint16_t i_home_ma = CURRENT_HOMING_MA;
 volatile uint8_t tmc_version = 0;
 volatile bool homed_ok = false;
+
+volatile bool dir_known = false;
+volatile bool dir_invert = false;
+volatile bool dir_ask = false;
+constexpr char kNsMotor[] = "motor";
+
+// away : s'éloigne de la butée (sens du balayage), sinon revient vers elle.
+void setDirection(bool away) { digitalWrite(DIR_PIN, away != dir_invert ? HIGH : LOW); }
 
 // Le panneau web et la tâche moteur partagent l'UART du TMC2209.
 SemaphoreHandle_t uart_mutex = nullptr;
@@ -114,6 +123,12 @@ void scannerInit() {
     pinMode(ENDSTOP_PIN, INPUT);  // rappel R7 sur la carte
     uart_mutex = xSemaphoreCreateMutex();
 
+    Preferences prefs;
+    prefs.begin(kNsMotor, true);
+    dir_known = prefs.getBool("dir_ok", false);
+    dir_invert = prefs.getBool("dir_inv", false);
+    prefs.end();
+
     tmc_serial.begin(115200, SERIAL_8N1, TMC_RX_PIN, TMC_TX_PIN);
     configureDriver(i_scan_ma);
 
@@ -166,7 +181,7 @@ void scannerReturn(bool (*abort_fn)()) {
     stop_requested = false;
     state = ScanState::Returning;
     Serial.println("[scanner] retour au départ");
-    digitalWrite(DIR_PIN, LOW);
+    setDirection(false);
     delay(50);
     const uint32_t interval = intervalFor(RETURN_SPEED_DEG_S);
     // La butée arrête aussi le retour, au cas où des pas auraient été perdus.
@@ -215,6 +230,7 @@ bool scannerHome(bool (*abort_fn)()) {
         return false;
     };
 
+    if (!dir_known) return fault("sens du moteur à vérifier d'abord");
     if (scannerVinVolts() < VIN_MIN_V) return fault("tension moteur insuffisante (bloc 12 V branché ?)");
     if (!scannerTmcOk()) return fault("TMC2209 absent (UART)");
     configureDriver(i_home_ma);
@@ -232,7 +248,7 @@ bool scannerHome(bool (*abort_fn)()) {
 
     // 1. Déjà sur la butée : s'en écarter.
     if (endstopActive()) {
-        digitalWrite(DIR_PIN, HIGH);
+        setDirection(true);
         for (int32_t i = 0; endstopActive(); i++) {
             if (i > static_cast<int32_t>(STEPS_PER_DEGREE * 15))
                 return fault("fin de course toujours ouvert (absent ou fil coupé)");
@@ -241,7 +257,7 @@ bool scannerHome(bool (*abort_fn)()) {
     }
 
     // 2. Revenir vers la butée, sans dépasser la course du câble.
-    digitalWrite(DIR_PIN, LOW);
+    setDirection(false);
     for (int32_t i = 0; !endstopActive(); i++) {
         if (i > static_cast<int32_t>(STEPS_PER_DEGREE * HOMING_MAX_DEG))
             return fault("fin de course jamais atteint");
@@ -250,7 +266,7 @@ bool scannerHome(bool (*abort_fn)()) {
 
     // 3. Dégager : ce point devient le zéro.
     delay(50);
-    digitalWrite(DIR_PIN, HIGH);
+    setDirection(true);
     for (int32_t i = 0; i < static_cast<int32_t>(STEPS_PER_DEGREE * HOMING_BACKOFF_DEG); i++)
         if (!step()) return abandon();
 
@@ -261,6 +277,62 @@ bool scannerHome(bool (*abort_fn)()) {
     Serial.println("[scanner] référence trouvée");
     return true;
 }
+
+bool scannerTestDirection(bool (*abort_fn)()) {
+    stop_requested = false;
+    dir_ask = false;
+    state = ScanState::DirTest;
+    auto fault = [](const char* why) {
+        scannerRelease();
+        setCurrent(i_scan_ma);
+        state = ScanState::Fault;
+        scannerSetError("essai du sens impossible : %s", why);
+        return false;
+    };
+    if (scannerVinVolts() < VIN_MIN_V) return fault("tension moteur insuffisante (bloc 12 V branché ?)");
+    if (!scannerTmcOk()) return fault("TMC2209 absent (UART)");
+    if (endstopActive())
+        return fault("fin de course appuyé (écarter la tête à la main) ou fil coupé");
+    configureDriver(i_home_ma);
+    if (!driverConfigured()) return fault("réglage du TMC2209 refusé (micropas)");
+
+    setDirection(false);
+    digitalWrite(EN_PIN, LOW);
+    delay(50);
+    const uint32_t interval = intervalFor(HOMING_SPEED_DEG_S);
+    bool complete = true;
+    for (int32_t i = 0; i < static_cast<int32_t>(STEPS_PER_DEGREE * DIR_TEST_DEG) && complete; i++) {
+        if (endstopActive()) break;
+        complete = timedStep(interval, abort_fn);
+    }
+    scannerRelease();
+    setCurrent(i_scan_ma);
+    if (state == ScanState::DirTest) state = ScanState::Idle;
+    dir_ask = complete;
+    Serial.println(complete ? "[scanner] essai du sens : réponse attendue" : "[scanner] essai du sens interrompu");
+    return complete;
+}
+
+bool scannerAnswerDirection(DirAnswer answer) {
+    if (!dir_ask) return false;
+    dir_ask = false;
+    if (answer == DirAnswer::NoMove) return true;
+    if (answer == DirAnswer::CounterClockwise) dir_invert = !dir_invert;
+    dir_known = true;
+    Preferences prefs;
+    prefs.begin(kNsMotor, false);
+    prefs.putBool("dir_inv", dir_invert);
+    prefs.putBool("dir_ok", true);
+    prefs.end();
+    Serial.printf("[scanner] sens du moteur enregistré%s\n", dir_invert ? " (inversé)" : "");
+    return true;
+}
+
+DirState scannerDirState() {
+    return dir_ask ? DirState::Ask : dir_known ? DirState::Known : DirState::Unknown;
+}
+
+bool scannerDirectionKnown() { return dir_known; }
 
 bool scannerStartSweep() {
     if (scannerVinVolts() < VIN_MIN_V || !driverConfigured()) {
@@ -275,7 +347,7 @@ bool scannerStartSweep() {
     step_interval_us = intervalFor(s.scan_speed_deg_s);
     next_step_us = esp_timer_get_time();
     digitalWrite(EN_PIN, LOW);
-    digitalWrite(DIR_PIN, HIGH);
+    setDirection(true);
     setCurrent(i_scan_ma);
     state = ScanState::Scanning;
     Serial.printf("[scanner] balayage : %d pas, %.1f deg/s jusqu'à %.0f deg\n",
@@ -322,7 +394,8 @@ void scannerEmergencyStop() {
     digitalWrite(EN_PIN, HIGH);
     homed_ok = false;
     if (state == ScanState::Scanning || state == ScanState::Homing ||
-        state == ScanState::Spinup || state == ScanState::Returning)
+        state == ScanState::Spinup || state == ScanState::Returning ||
+        state == ScanState::DirTest)
         state = ScanState::Fault;
     Serial.println("[scanner] arrêt d'urgence : moteur désactivé");
 }

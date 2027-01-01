@@ -216,7 +216,7 @@ des dizaines de millions de points — pour 15 000 à 50 000 €.
 | Le scan s'arrête en cours | Coupure du 12 V | Vérifier le bloc secteur (2 A) et la prise |
 | Balayage bruyant | StealthChop non actif | Vérifier la liaison UART du TMC2209 |
 | Pastille Entraînement Ko | TMC2209 absent ou EN relâché | Câblage UART GPIO 7/15 ; rehomer après estop |
-| Pastille Entraînement Alerte | TMC OK, homing jamais fait | **Rehomer** depuis le panneau |
+| Pastille Entraînement Alerte | TMC OK, homing jamais fait | **Refaire la référence** (Maintenance) |
 | MPU6050 Ko | I2C absent (GPIO 8/9) | Vérifier alim 3,3 V et adresse 0x68 |
 
 ## 7. Entretien

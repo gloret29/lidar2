@@ -179,18 +179,24 @@ paires.
 
 ### Essai du moteur, sans le LiDAR
 
-1. Placer la tête à un quart de tour de la butée, à la main.
+Selon le branchement des bobines, le moteur peut tourner à l'envers. Le firmware 0.9.0
+ou plus récent refuse tout mouvement ample tant que ce sens n'a pas été vérifié.
+
+1. Placer la tête à la main à environ 30° de la butée, du côté du balayage.
 2. Brancher le 12 V et ouvrir la page du scanner. Garder la main près de la prise.
-3. Cliquer sur **Rehomer**.
+3. Cliquer sur **Tester le sens** en regardant la tête **de dessus** : elle tourne de 10°.
+4. Indiquer le sens vu. S'il est mauvais, le scanner le corrige et le garde en mémoire :
+   ne pas toucher aux fils.
+5. Dans **Maintenance et mise à jour**, cliquer sur **Refaire la référence**.
 
 | Ce qu'on voit | Que faire |
 |---|---|
 | La tête va jusqu'au clic, puis recule un peu | C'est bon |
-| Elle s'éloigne du microrupteur | Couper le 12 V, inverser les fils **A+** et **A−** |
+| Elle s'éloigne du microrupteur | **Arrêt d'urgence**, puis **Vérifier le sens du moteur** dans Maintenance |
 | Elle vibre sans tourner | Couper, revérifier les paires du moteur |
 | « fin de course toujours ouvert » dans le journal | Couper, revérifier COM et NC |
 
-**Contrôle :** la ligne Entraînement affiche **OK**. Recommencer trois fois, puis
+**Contrôle :** la ligne Moteur affiche « référence prise ». Recommencer la référence trois fois, puis
 couper le 12 V.
 
 ## 8. Monter et brancher le LiDAR
@@ -231,7 +237,7 @@ sa ligne affiche **OK**, avec environ 5 Hz. Mesurer la borne 5V : au moins 4,8 V
 1. Couper le 12 V. Ranger les fils le long des parois, loin du radiateur du TMC2209.
 2. Poser la tour sur le boîtier sans pincer de fil : la lèvre doit entrer partout.
 3. Serrer quatre **M3 × 16** par le dessus.
-4. Refaire un demi-tour à la main, puis un **Rehomer**.
+4. Refaire un demi-tour à la main, puis **Refaire la référence**.
 
 **Contrôle :** sur la page, les quatre lignes de la section Matériel sont **OK**.
 

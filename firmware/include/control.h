@@ -16,6 +16,7 @@ enum class ScanCommand : uint8_t {
     Rehome = 3,
     EStop = 4,
     Test = 5,
+    DirTest = 6,
 };
 
 void controlInit();

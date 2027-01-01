@@ -67,6 +67,8 @@ scan**, **Arrêter** et **Arrêt d'urgence**. Il demande un firmware 0.8.0 ou pl
   points est reconnu tout seul.
 - Au lancement, la station se déclare elle-même comme destinataire des points.
 - Le scan terminé s'ouvre dans la vue 3D.
+- « Sens du moteur à vérifier » : un [contrôle à faire une fois](web.md#vérifier-le-sens-du-moteur),
+  près du scanner.
 
 La tête tourne dès le clic : vérifier que rien ne la gêne.
 

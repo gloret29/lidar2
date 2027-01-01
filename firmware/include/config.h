@@ -5,7 +5,7 @@
 //  Voir docs/wiring.md pour la justification du brochage.
 // ============================================================
 
-#define FIRMWARE_VERSION "0.8.0"
+#define FIRMWARE_VERSION "0.9.0"
 
 // ---- WiFiManager : portail captif, aucun identifiant en dur ----
 #define WIFIMANAGER_AP_NAME "LiDAR-Scanner-Setup"
@@ -95,6 +95,7 @@
 #define HOMING_SPEED_DEG_S 10.0f
 #define HOMING_MAX_DEG 200.0f    // course maximale avant de déclarer un défaut
 #define HOMING_BACKOFF_DEG 2.0f
+#define DIR_TEST_DEG 10.0f        // essai du sens du moteur
 #define RETURN_SPEED_DEG_S 10.0f  // retour au départ après un scan
 #define MOTOR_IDLE_OFF_S 30       // moteur coupé après ce temps au repos
 

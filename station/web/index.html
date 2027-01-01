@@ -133,7 +133,7 @@ async function maj(){let d;try{d=await(await fetch('/api/etat')).json()}catch{et
  dessiner();
  if(etaitOcc&&!occ){const m=d.tache.etat.match(/^terminé : (\S+\.(?:pcd|ply))/),s=m&&lance!==null&&d.scans.find(s=>s.nom===m[1]&&s.cat===lance);avis(d.tache.nom+' '+d.tache.etat);if(s){sel.clear();cle='';voir(s.id)}lance=null}
  etaitOcc=occ;if(!vu&&!voir.fait){voir.fait=true;const s=trouve(localStorage.vu)||d.scans[0];if(s)voir(s.id)}}
-const PH={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé'],testing:['Test d’envoi','Mesures fictives']};
+const PH={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé'],testing:['Test d’envoi','Mesures fictives'],dirtest:['Essai du sens du moteur','Regardez la tête de dessus']};
 const duree=s=>{s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):'')};
 let attendu=null;   // scans présents au lancement : le suivant s'ouvrira tout seul
 function etat(c,a,pied){const e=$('etat');e.className=c;const [b,m]=e.children[1].children;if(b.textContent!==a)b.textContent=a;if(m.textContent!==(pied||''))m.textContent=pied||''}
@@ -146,10 +146,11 @@ function panneau(d){const s=d.scanner,maj=d.tache.nom==='Envoi'&&occupe(),ok=s.l
  else if(s.lien==='absent'){t='Scanner injoignable';x=s.ip+' ne répond pas';c='ko';r='Changer l’adresse'}
  else if(s.lien==='protege'){t='Scanner à mettre à jour';x='La version 0.8.0 permet de le piloter d’ici';c='ko';r='Mettre à jour'}
  else if(s.ota_busy){t='Mise à jour du scanner';c='vif'}
+ else if(s.vin_v>=10.5&&(s.dir==='unknown'||s.dir==='ask')){t='Sens du moteur à vérifier';x='À faire une fois, près du scanner';c='ko';r='Ouvrir la page du scanner'}
  else if(s.state==='fault'){t='Scan impossible';x=s.error?s.error[0].toUpperCase()+s.error.slice(1):'Arrêt d’urgence ou défaut du moteur';c='ko'}
  else{const m=s.vin_v<10.5?'Bloc 12 V débranché':!s.hw_lidar_ok&&!s.hw_lidar_warn?'Le LiDAR n’envoie rien':'';t=m?'Pas encore prêt':'Prêt à scanner';c=m?'ko':'ok';x=m||d.message||(d.reception?`Le scan ira dans « ${d.reception} »`:'')}
  etat(c,t,x);const q=p&&s.progress_pct>=0;$('pct').textContent=q?Math.floor(s.progress_pct)+' %':'';$('prog').hidden=!q;$('prog').firstChild.style.width=Math.max(0,s.progress_pct||0)+'%';
- const libre=ok&&!occ&&!s.ota_busy;$('qual').hidden=$('lan').hidden=!libre;$('lan').textContent=s.state==='fault'?'Réessayer':'Lancer le scan';$('arr').hidden=$('urg').hidden=!occ;$('reg').hidden=!r;$('reg').textContent=r;
+ const libre=ok&&!occ&&!s.ota_busy&&s.dir!=='unknown'&&s.dir!=='ask';$('qual').hidden=$('lan').hidden=!libre;$('lan').textContent=s.state==='fault'?'Réessayer':'Lancer le scan';$('arr').hidden=$('urg').hidden=!occ;$('reg').hidden=!r;$('reg').textContent=r;
  if(libre)for(const b of $('qual').children){b.setAttribute('aria-pressed',Math.abs(b.dataset.v-s.vitesse)<.01);b.lastChild.textContent=duree(s.angle/b.dataset.v)}
  $('cmd').hidden=![...$('cmd').children].some(b=>!b.hidden);
  $('adr').textContent=s.ip||'adresse à indiquer';const m=s.lien==='protege';$('mdpl').hidden=!m;E.mdp.required=m;$('mdpn').textContent=m?'Une dernière fois : à partir de la version 0.8.0, le scanner n’a plus de mot de passe. Il redémarrera.':'Le scanner redémarrera.';
@@ -157,7 +158,7 @@ function panneau(d){const s=d.scanner,maj=d.tache.nom==='Envoi'&&occupe(),ok=s.l
 const piloter=(action,o)=>poster('/api/scanner',{action,...o});
 async function adresse(){const v=await demander('Adresse du scanner','Elle s’affiche en haut de la page du scanner.','Enregistrer','Adresse, par exemple 192.168.1.35',D0?.scanner.ip||'');if(v)await piloter('adresse',{ip:v})}
 $('lan').onclick=async()=>{const b=$('lan');b.disabled=true;attendu=new Set(D0.scans.map(s=>s.id));if(!await piloter('start'))attendu=null;b.disabled=false};
-$('arr').onclick=()=>piloter('stop');$('urg').onclick=()=>piloter('estop');$('reg').onclick=()=>D0.scanner.lien==='protege'?$('df').showModal():adresse();$('chg').onclick=()=>{$('df').close();adresse()};
+$('arr').onclick=()=>piloter('stop');$('urg').onclick=()=>piloter('estop');$('reg').onclick=()=>D0.scanner.lien==='ok'?open('http://'+D0.scanner.ip+'/','_blank','noopener'):D0.scanner.lien==='protege'?$('df').showModal():adresse();$('chg').onclick=()=>{$('df').close();adresse()};
 for(const b of $('qual').children)b.onclick=()=>{for(const a of $('qual').children)a.setAttribute('aria-pressed',a===b);piloter('vitesse',{vitesse:+b.dataset.v})};
 
 const dos=i=>i.includes('/')?i.split('/')[0]:'',ic=(n,c)=>{const x=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-'+n);x.append(u);if(c)x.setAttribute('class',c);return x};

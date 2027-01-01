@@ -16,6 +16,7 @@ enum class ScanState : uint8_t {
     Scanning,
     Returning,
     Testing,  // test d'envoi, moteur au repos
+    DirTest,  // essai du sens du moteur
     Done,
     Fault,
 };
@@ -34,6 +35,22 @@ void scannerIdleWatch();
 
 /// Prise de référence sur le fin de course. abort_fn() true => abandon.
 bool scannerHome(bool (*abort_fn)() = nullptr);
+
+// Le sens dépend du branchement des bobines : le firmware ne peut pas le
+// deviner. Il est vérifié une fois, puis gardé en NVS. D'ici là, ni référence
+// ni scan : à l'envers, la tête tirerait sur les câbles pendant 200°.
+enum class DirState : uint8_t { Unknown, Ask, Known };
+enum class DirAnswer : uint8_t { Clockwise, CounterClockwise, NoMove };
+
+/// Tourne de DIR_TEST_DEG vers la butée, donc dans le sens horaire vu de dessus
+/// si le sens est bon, puis attend scannerAnswerDirection().
+bool scannerTestDirection(bool (*abort_fn)() = nullptr);
+
+/// Sens observé. Antihoraire : le sens est inversé. false si rien n'est attendu.
+bool scannerAnswerDirection(DirAnswer answer);
+
+DirState scannerDirState();
+bool scannerDirectionKnown();
 
 /// Ramène la tête au départ puis coupe le moteur. Abandon : moteur coupé sur place.
 void scannerReturn(bool (*abort_fn)() = nullptr);

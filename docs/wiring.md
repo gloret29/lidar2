@@ -79,10 +79,10 @@ GPIO 26 à 37 : réservés à la mémoire de l'ESP32, à ne pas utiliser.
 | 3 | ESP32 et TMC2209, sans moteur ni LiDAR | le portail Wi-Fi apparaît, TMC2209 reconnu |
 | 4 | LiDAR | trames reçues, environ 5 tours/s |
 | 5 | fin de course | l'état change quand on appuie dessus |
-| 6 | moteur, tête **sans** câble LiDAR | **Rehomer** trouve la butée |
+| 6 | moteur, tête **sans** câble LiDAR | **Tester le sens**, puis **Refaire la référence** trouve la butée |
 
-Couper le 12 V entre deux étapes. À l'étape 6, si la tête s'éloigne du
-microrupteur, couper le 12 V et inverser les deux fils **A+** et **A−**.
+Couper le 12 V entre deux étapes. À l'étape 6, le test de sens corrige de lui-même un
+moteur branché à l'envers. Le refaire si les fils du moteur sont changés de place.
 
 L'USB et le 12 V peuvent être branchés ensemble. Par l'USB seul, l'ESP32
 fonctionne, mais le LiDAR et le moteur ne sont pas alimentés.

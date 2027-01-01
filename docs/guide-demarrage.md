@@ -139,9 +139,10 @@ Couvrir les miroirs et sortir de la pièce.
 | Wi-Fi | OK |
 | LiDAR | OK, environ 5 Hz |
 | Inclinaison | OK |
-| Entraînement | « rehome requis » ou « moteur coupé » au départ, puis OK |
+| Moteur | « au repos » |
 
-3. Cliquer sur **Rehomer** : la tête va jusqu'au clic, puis recule. Garder la main
+3. Si la page le demande, [vérifier le sens du moteur](guide-montage.md#essai-du-moteur-sans-le-lidar).
+   Puis, dans Maintenance, cliquer sur **Refaire la référence** : la tête va jusqu'au clic, puis recule. Garder la main
    près de la prise 12 V les premières fois.
 4. Sur le PC, lancer la réception **avant** le scan :
 

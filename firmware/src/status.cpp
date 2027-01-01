@@ -143,6 +143,8 @@ const char* scanStateName(ScanState s) {
             return "returning";
         case ScanState::Testing:
             return "testing";
+        case ScanState::DirTest:
+            return "dirtest";
         case ScanState::Done:
             return "done";
         case ScanState::Fault:
@@ -167,7 +169,8 @@ DeviceStatus statusSnapshot() {
     d.ota_busy = otaInProgress();
     d.scan_busy = (d.state == ScanState::Levelling || d.state == ScanState::Homing ||
                    d.state == ScanState::Spinup || d.state == ScanState::Scanning ||
-                   d.state == ScanState::Returning || d.state == ScanState::Testing);
+                   d.state == ScanState::Returning || d.state == ScanState::Testing ||
+                   d.state == ScanState::DirTest);
     d.packets_resent = g_resent;
     d.points_lost = g_points_lost;
     d.progress_pct = -1.0f;

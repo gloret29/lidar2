@@ -37,6 +37,14 @@ relance, on ne coupe pas l'alimentation entre deux prises de vue.
 
 Le choix est enregistré : il remplace la vitesse de la section Réglages.
 
+### Vérifier le sens du moteur
+
+Tant que le sens n'est pas vérifié, `start` et `rehome` sont refusés (HTTP 409). L'essai
+tourne la tête de 10° vers la butée, moteur à courant réduit, puis la page demande le sens
+vu **de dessus** : « Comme une montre » est le bon. La réponse est gardée en mémoire, y
+compris après une mise à jour ou un retour aux réglages d'usine. À refaire, depuis
+Maintenance, si les fils du moteur sont changés de place.
+
 ### Tester l'envoi
 
 **Station de réception > Tester l'envoi** envoie pendant 20 s 90 000 mesures fictives,
@@ -65,7 +73,8 @@ Les requêtes POST exigent l'en-tête `X-Lidar: 1`, sinon elles sont refusées (
 | Route | Méthode | Corps / query | Effet |
 |---|---|---|---|
 | `/api/status` | GET | — | Instantané JSON (télémétrie + version) |
-| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` \| `test` | File de commandes FreeRTOS |
+| `/api/command?cmd=` | POST | `start` \| `stop` \| `rehome` \| `estop` \| `test` \| `dirtest` | File de commandes FreeRTOS |
+| `/api/direction?seen=` | POST | `cw` \| `ccw` \| `none` | Sens vu de dessus après `dirtest` ; `ccw` inverse le moteur, `cw` le confirme |
 | `/api/reboot` | POST | — | Redémarrage (refusé pendant balayage ou OTA) |
 | `/api/settings` | GET | — | Réglages courants |
 | `/api/settings` | POST | formulaire urlencoded | Enregistre + applique |

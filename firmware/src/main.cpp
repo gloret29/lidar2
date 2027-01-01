@@ -348,6 +348,11 @@ bool runScanSequence() {
     }
 
     scannerClearFault();
+    if (!scannerDirectionKnown()) {
+        scannerSetError("sens du moteur à vérifier d'abord");
+        scannerSetState(ScanState::Fault);
+        return false;
+    }
     // Inutile de niveler et de tourner si le capteur ne parle pas.
     if (lidarSilent()) {
         scannerSetError("LiDAR muet : vérifier son câble et son alimentation");
@@ -522,6 +527,10 @@ void motionTask(void*) {
                 scannerClearFault();
                 if (scannerHome(imuAbortRequested)) scannerSetState(ScanState::Idle);
                 break;
+            case ScanCommand::DirTest:
+                scannerClearFault();
+                scannerTestDirection(imuAbortRequested);
+                break;
             case ScanCommand::Stop:
                 scannerRequestStop();
                 break;
@@ -540,6 +549,7 @@ bool otaIsBusy() {
         case ScanState::Scanning:
         case ScanState::Returning:
         case ScanState::Testing:
+        case ScanState::DirTest:
             return true;
         default:
             return false;

@@ -359,7 +359,7 @@ class Scanner:
     """Le scanner vu de la station : adresse, état suivi en direct, commandes."""
     FICHE = BASE / "scanner.json"
     CHAMPS = ("version", "state", "progress_pct", "remaining_s", "error", "scan_busy", "ota_busy",
-              "vin_v", "hw_lidar_ok", "hw_lidar_warn", "imu_shock")
+              "vin_v", "hw_lidar_ok", "hw_lidar_warn", "imu_shock", "dir")
     COMMANDES = ("start", "stop", "estop")
 
     def __init__(self):

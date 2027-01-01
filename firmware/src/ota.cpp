@@ -66,6 +66,7 @@ fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}legend{padding:0;margin-
 .choix [aria-pressed=true]{background:var(--carte);box-shadow:0 1px 4px #0003;color:var(--accent)}
 #act{margin-top:18px;display:grid;gap:10px}#act .p{min-height:54px;font-size:18px}#act div{display:grid;grid-template-columns:1fr auto;gap:10px}#act div button{white-space:nowrap;min-height:50px}#act div:has([hidden]){grid-template-columns:1fr}
 
+#sens{margin-top:14px}#sens p{margin:0 0 10px}#sens ol{margin:0 0 16px;padding-left:22px}#sens li{margin:4px 0}#sens .p{width:100%;min-height:54px;font-size:18px}.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.deux i{display:block;font-size:34px;line-height:1.1;font-style:normal}
 #sante{list-style:none;margin:10px 0 0;padding:0}#sante li{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--trait)}#sante li:first-child{border:0}
 #sante i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--doux)}#sante .ok i{background:var(--bon)}#sante .warn i{background:var(--alerte);border-radius:2px}#sante .err i{background:var(--mal);border-radius:2px;rotate:45deg}
 #sante b{font-weight:600;color:var(--texte)}#sante span{margin-left:auto;text-align:right;color:var(--doux);font-size:15px;font-variant-numeric:tabular-nums}#sante .err span{color:var(--mal)}#sante .warn span{color:var(--alerte)}
@@ -92,6 +93,13 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0;font-size:1
   <fieldset id="qualite"><legend>Qualité du scan</legend>
     <div class="choix" id="presets"><button type="button" data-v="4">Rapide<small></small></button><button type="button" data-v="2">Normal<small></small></button><button type="button" data-v="1">Fin<small></small></button></div>
   </fieldset>
+  <div id="sens" hidden>
+    <div id="sens1"><p>Le moteur peut tourner à l'envers selon le branchement de ses fils. Ce contrôle se fait une seule fois.</p>
+      <ol><li>Écartez la tête du fin de course, à la main, d'au moins trois doigts.</li><li>Regardez-la <b>de dessus</b>. Elle va tourner très peu (10°).</li></ol>
+      <button class="p" id="senst">Tester le sens</button></div>
+    <div id="sens2"><p><b>Vue de dessus, dans quel sens la tête a-t-elle tourné ?</b></p>
+      <div class="deux"><button data-s="cw"><i>↻</i>Comme une montre</button><button data-s="ccw"><i>↺</i>Sens inverse</button></div>
+      <div class="deux"><button data-s="none">Elle n'a pas tourné</button><button id="sensr">Refaire l'essai</button></div></div></div>
   <div id="act"><button class="p" id="start">Lancer le scan</button>
     <div><button id="stop" hidden>Arrêter</button><button class="urg" id="estop">Arrêt d'urgence</button></div></div>
   <p class="msg" id="essaimsg" role="status"></p>
@@ -134,7 +142,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0;font-size:1
 </div></div></details>
 
 <details class="bloc large"><summary><h2>Maintenance et mise à jour</h2><span id="r_ver"></span></summary><div>
-  <div class="rang"><button id="rehome">Refaire la référence</button><button id="reboot">Redémarrer le scanner</button></div>
+  <div class="rang"><button id="rehome">Refaire la référence</button><button id="sensb">Vérifier le sens du moteur</button><button id="reboot">Redémarrer le scanner</button></div>
   <p class="aide" style="margin:8px 0 22px">La prise de référence fait tourner la tête jusqu'au fin de course. Chaque scan la refait.</p>
   <label class="depot" id="drop"><input type="file" id="file" accept=".bin"><b id="fname">Choisir un firmware</b><small>ou déposer firmware.bin ici</small></label>
   <button id="flash" disabled>Installer le firmware</button>
@@ -161,7 +169,7 @@ async function api(path,opts){
 const poster=(path,o)=>api(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(o)});
 
 const PHASES={levelling:['Mise à niveau','Ne touchez pas au trépied'],homing:['Prise de référence','La tête cherche son point de départ'],
-  spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé et envoyé'],testing:['Test d’envoi','Mesures fictives, le moteur ne tourne pas']};
+  spinup:['Contrôle du LiDAR','Vitesse et qualité des mesures'],scanning:['Scan en cours','Ne touchez pas au trépied'],returning:['Retour au départ','Le scan est terminé et envoyé'],testing:['Test d’envoi','Mesures fictives, le moteur ne tourne pas'],dirtest:['Essai du sens','Regardez la tête de dessus']};
 function ligne(id,cls,txt){const e=$(id);e.className=cls;e.lastChild.textContent=txt}
 function penche(d){const n=Math.hypot(d.imu_gx,d.imu_gy,d.imu_gz);return n?Math.acos(Math.min(1,Math.abs(d.imu_gz)/n))*57.2958:0}
 function sante(d){
@@ -176,11 +184,14 @@ function sante(d){
   const q=d.rssi;ligne('s_wifi',q>-75?'ok':'warn',(q>-60?'très bon':q>-75?'correct':'faible')+' ('+q+' dBm)');
 }
 function scan(d){
-  const p=PHASES[d.state],pct=d.progress_pct,busy=d.scan_busy||d.ota_busy;
+  const p=PHASES[d.state],pct=d.progress_pct,busy=d.scan_busy||d.ota_busy,sens=!busy&&(d.dir==='ask'||d.dir==='unknown'&&d.vin_v>=10.5);
   let t='Prêt à scanner',s='',note='';
   if(d.ota_busy){t='Mise à jour en cours';s='Ne coupez pas l’alimentation'}
   else if(p){t=p[0];s=(d.remaining_s>0?'Encore '+duree(d.remaining_s)+'. ':'')+p[1]}
   else if(d.state==='fault'){t='Scan impossible';s='';note=(d.error?d.error[0].toUpperCase()+d.error.slice(1):'Arrêt d’urgence ou défaut du moteur')+'.'}
+  else if(d.dir==='ask')t='Sens du moteur à confirmer';
+  else if(d.dir==='unknown'&&d.vin_v<10.5){t='Pas encore prêt';s='Branchez le bloc 12 V'}
+  else if(d.dir==='unknown')t='Sens du moteur à vérifier';
   else if(!hostform.udp_host.value&&last)s='Indiquez d’abord la station de réception';
   else if(d.hw_lidar_crc_pct<0&&!d.hw_lidar_warn){t='Pas encore prêt';s='Le LiDAR n’envoie rien'}
   else if(d.vin_v<10.5){t='Pas encore prêt';s='Branchez le bloc 12 V'}
@@ -195,9 +206,9 @@ function scan(d){
     else setMsg('essaimsg','Test arrêté.')}
   else if(d.test==='running'||p){dit='';setMsg('essaimsg','')}
   if(d.state==='testing'&&d.progress_pct>=100)$('sous').textContent='En attente de la réponse de la station';
-  $('qualite').hidden=$('start').hidden=busy;$('stop').hidden=!d.scan_busy;$('estop').classList.toggle('vif',d.scan_busy);
+  $('qualite').hidden=$('start').hidden=busy||d.dir!=='ok'||sens;$('sens').hidden=!sens;$('sens1').hidden=d.dir==='ask';$('sens2').hidden=d.dir!=='ask';$('rehome').disabled=busy||d.dir==='unknown';$('sensb').disabled=busy||d.vin_v<10.5;$('stop').hidden=!d.scan_busy;$('estop').classList.toggle('vif',d.scan_busy);
   $('start').textContent=d.state==='fault'?'Réessayer':'Lancer le scan';
-  ['rehome','reboot'].forEach(i=>$(i).disabled=busy);
+  $('reboot').disabled=busy;
   [form,hostform].forEach(f=>f.querySelectorAll('button').forEach(b=>b.disabled=busy));
   $('flash').disabled=busy||!$('file').files[0];$('flashfs').disabled=busy||!$('filefs').files[0];
 }
@@ -226,7 +237,7 @@ async function refresh(){
   }catch(e){
     // Une réponse manquée arrive ; au-delà, l'affichage serait trompeur.
     if(++missed>=3){$('titre').textContent='Scanner injoignable';$('sous').textContent='Nouvel essai en cours…';$('pct').textContent='';$('barre').hidden=$('note').hidden=true;
-      $('start').hidden=$('qualite').hidden=true;document.querySelectorAll('#sante li').forEach(l=>{l.className='';l.lastChild.textContent='?'})}
+      $('start').hidden=$('qualite').hidden=$('sens').hidden=true;document.querySelectorAll('#sante li').forEach(l=>{l.className='';l.lastChild.textContent='?'})}
   }
   setTimeout(refresh,1000);
 }
@@ -239,6 +250,12 @@ $('start').onclick=()=>{if(last)scan({...last,scan_busy:true,state:'levelling',p
 $('stop').onclick=()=>cmd('stop','Arrêt demandé. Les points déjà pris sont gardés.');
 $('estop').onclick=()=>cmd('estop','Moteur coupé.');
 $('rehome').onclick=()=>{cmd('rehome');scrollTo({top:0,behavior:'smooth'})};
+const essaiSens=()=>{cmd('dirtest');scrollTo({top:0,behavior:'smooth'})};
+$('senst').onclick=$('sensr').onclick=$('sensb').onclick=essaiSens;
+document.querySelectorAll('#sens2 [data-s]').forEach(b=>b.onclick=async()=>{const s=b.dataset.s;setMsg('cmdmsg','');
+  try{await api('/api/direction?seen='+s,{method:'POST'});
+    setMsg('cmdmsg',s==='cw'?'Le sens est bon, c’est enregistré. Essayez maintenant « Refaire la référence », dans Maintenance.':s==='ccw'?'Sens corrigé et enregistré, inutile de toucher aux fils. Essayez maintenant « Refaire la référence », dans Maintenance.':'Coupez le 12 V et vérifiez les quatre fils du moteur, puis refaites l’essai.',s==='none'?'warn':'ok')}
+  catch(e){setMsg('cmdmsg',e.message,'err')}});
 $('essai').onclick=async()=>{
   setMsg('hostmsg','');setMsg('cmdmsg','');
   if(last&&hostform.udp_host.value.trim()!==$('r_host').textContent)return setMsg('hostmsg','Enregistrez d’abord la nouvelle adresse.','err');
@@ -297,6 +314,8 @@ void sendJson(int code, const String& body) {
     server.send(code, "application/json", body);
 }
 
+const char* dirStateName(DirState s);
+
 void handleStatus() {
 
     const DeviceStatus d = statusSnapshot();
@@ -322,7 +341,7 @@ void handleStatus() {
              "\"hw_lidar_crc_pct\":%.1f,\"hw_tmc_ok\":%s,"
              "\"hw_tmc_version\":%u,\"hw_motor_enabled\":%s,"
              "\"hw_motor_ok\":%s,\"hw_motor_warn\":%s,"
-             "\"test\":\"%s\",\"test_sent\":%u,\"test_received\":%u}",
+             "\"dir\":\"%s\",\"test\":\"%s\",\"test_sent\":%u,\"test_received\":%u}",
              FIRMWARE_VERSION, WiFi.localIP().toString().c_str(),
              scanStateName(d.state), d.psi_deg, d.lidar_hz_meas, s.lidar_hz,
              static_cast<unsigned>(d.frames_ok),
@@ -342,7 +361,7 @@ void handleStatus() {
              d.lidar_crc_pct, d.tmc_ok ? "true" : "false", d.tmc_version,
              d.motor_enabled ? "true" : "false",
              d.motor_ok ? "true" : "false", d.motor_warn ? "true" : "false",
-             testResultName(t.result), static_cast<unsigned>(t.sent),
+             dirStateName(scannerDirState()), testResultName(t.result), static_cast<unsigned>(t.sent),
              static_cast<unsigned>(t.received));
     sendJson(200, body);
 }
@@ -370,11 +389,17 @@ void handleCommand() {
         c = ScanCommand::EStop;
     else if (cmd == "test")
         c = ScanCommand::Test;
+    else if (cmd == "dirtest")
+        c = ScanCommand::DirTest;
     else
         return sendJson(400, "{\"error\":\"commande inconnue\"}");
 
-    if ((c == ScanCommand::Start || c == ScanCommand::Rehome || c == ScanCommand::Test) && busy())
+    if ((c == ScanCommand::Start || c == ScanCommand::Rehome || c == ScanCommand::Test ||
+         c == ScanCommand::DirTest) &&
+        busy())
         return sendJson(409, "{\"error\":\"scan ou test déjà en cours\"}");
+    if ((c == ScanCommand::Start || c == ScanCommand::Rehome) && !scannerDirectionKnown())
+        return sendJson(409, "{\"error\":\"sens du moteur à vérifier d'abord, sur la page du scanner\"}");
 
     // Coupure immédiate : la tâche moteur peut être occupée.
     if (c == ScanCommand::EStop) scannerEmergencyStop();
@@ -383,6 +408,28 @@ void handleCommand() {
         return sendJson(503, "{\"error\":\"file de commandes pleine\"}");
 
     sendJson(200, "{\"ok\":true}");
+}
+
+void handleDirection() {
+    if (!fromKnownPage()) return refuse();
+    if (busy()) return sendJson(409, "{\"error\":\"mouvement en cours\"}");
+    const String seen = server.arg("seen");
+    DirAnswer a;
+    if (seen == "cw")
+        a = DirAnswer::Clockwise;
+    else if (seen == "ccw")
+        a = DirAnswer::CounterClockwise;
+    else if (seen == "none")
+        a = DirAnswer::NoMove;
+    else
+        return sendJson(400, "{\"error\":\"réponse inconnue\"}");
+    if (!scannerAnswerDirection(a))
+        return sendJson(409, "{\"error\":\"refaites d'abord l'essai du sens\"}");
+    sendJson(200, "{\"ok\":true}");
+}
+
+const char* dirStateName(DirState s) {
+    return s == DirState::Known ? "ok" : s == DirState::Ask ? "ask" : "unknown";
 }
 
 void handleReboot() {
@@ -594,6 +641,7 @@ bool otaInit(const String& hostname, const OtaHooks& h) {
     });
     server.on("/api/status", HTTP_GET, handleStatus);
     server.on("/api/command", HTTP_POST, handleCommand);
+    server.on("/api/direction", HTTP_POST, handleDirection);
     server.on("/api/reboot", HTTP_POST, handleReboot);
     server.on("/api/settings", HTTP_GET, handleSettingsGet);
     server.on("/api/settings", HTTP_POST, handleSettingsPost);
