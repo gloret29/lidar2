@@ -8,6 +8,7 @@ retourner. Aucun support n'est prévu.
 |---|---|---|---|---|---|---|
 | 1 | `test_ajustements` | 62 × 26 × 8 | 2 | 10 % | non | 12 cm³ |
 | 1 | `test_lidar_fit` | 62 × 52,8 × 7,5 | 2 | 10 % | non | 16 cm³ |
+| 1 | `test_collier` | 18,5 × 27,2 × 21 | 4 | 40 % | non | 6 cm³ |
 | 2 | `butee` | 24 × 9 × 24,5 | 4 | 40 % | **5 mm** | 3 cm³ |
 | 2 | `tour` | 90,8 × 89,9 × 62,5 | 3 | 20 % | non | 53 cm³ |
 | 3 | `berceau` | 43 × 59 × 110,1 | 4 | 40 % | **10 mm** | 42 cm³ |
@@ -26,7 +27,7 @@ au-dessus.
 - Dimensions identiques au tableau, à 100 %.
 - `tour` : platine moteur en bas, contre le plateau. Le bas de la fenêtre du
   câble et celui des fentes sont de courts ponts.
-- `berceau` : deux petits ponts dans le collier, vers 12 mm de haut, et un rebord
+- `berceau` : la fente du collier doit rester ouverte de bas en haut ; un rebord
   de 2,5 mm en porte-à-faux vers 58 mm. S'ils tombent, activer les supports pour
   ce rebord seulement.
 - `boitier` : pont au-dessus des ouvertures USB (24 mm) et 12 V.
@@ -42,6 +43,9 @@ Imprimer `test_ajustements` et essayer les pièces réelles. Les encoches, de 1 
 | Vis M3 dans le plastique | 2,6 | 2,7 | 2,8 | 2,9 | 3,0 | `vis_plast` = valeur |
 
 - **Arbre** : il doit glisser à la main sans jeu sensible, le collier fait le reste.
+- **Collier** : monter `test_collier` sur l'arbre, méplat contre la partie plate du
+  trou, écrou et vis M3 × 16 serrés. Il ne doit plus tourner sur l'arbre. À vérifier
+  avant d'imprimer le `berceau`.
 - **Vis** : elle doit mordre franchement sans fendre la matière.
 
 Le coupon a des trous verticaux. Les trous **horizontaux** (vis latérale de la

@@ -20,7 +20,7 @@ module berceau() mirror([0, 1, 0]) {   // volet et collier dessinés côté +Y, 
             translate([-volet_r, butee_y, hub_z0]) cube([volet_r - 3, 6, 8.5]);
             // bras vers la platine, derrière le plan de balayage
             hull() {
-                translate([-9, -8, 14.5]) cube([10, 16, hub_z1 - 14.5]);
+                translate([-9, -8, 14.5]) cube([9, 16, hub_z1 - 14.5]);   // côté fixe seulement
                 translate([dos, -16, z_pied]) cube([cradle_plate_t, 32, 9]);
             }
             // platine du LiDAR
@@ -32,11 +32,17 @@ module berceau() mirror([0, 1, 0]) {   // volet et collier dessinés côté +Y, 
                 cube([3.5, lidar_w + 5, lidar_h + 5]);
         }
         // arbre moteur et collier
-        translate([0, 0, 0]) cylinder(d = nema_shaft_d + fit_arbre, h = nema_shaft_l - platine_t + 2, $fn = 48);
-        translate([-0.75, 0, 0]) cube([1.5, 20, 13.8]);
-        translate([-20, 1, 13]) cube([40, 20, 0.8]);
+        // trou en D : le méplat de l'arbre est pris par la mâchoire mobile (+X)
+        intersection() {
+            cylinder(d = nema_shaft_d + fit_arbre, h = nema_shaft_l - platine_t + 2, $fn = 48);
+            translate([-5, -5, -1]) cube([5 + nema_meplat + fit_arbre / 2, 10, 40]);
+        }
+        // fente sur toute la hauteur, prolongée derrière l'arbre : il reste une
+        // charnière de 4 mm, et toute la mâchoire +X se referme quand on serre
+        translate([-0.75, -5, 0]) cube([1.5, 25, 30]);
         translate([-8, 12.5, 7]) rotate([0, 90, 0]) cylinder(d = m3_clear, h = 16);
-        translate([-8, 12.5, 7]) rotate([0, 90, 0]) cylinder(d = (m3_nut_af + 0.2) / cos(30), h = 3.2, $fn = 6);
+        // écrou : son passage entame le volet, sinon il ne peut pas entrer
+        translate([-volet_r - 1, 12.5, 7]) rotate([0, 90, 0]) cylinder(d = (m3_nut_af + 0.2) / cos(30), h = volet_r + 1 - 4.8, $fn = 6);
         // logement du LiDAR
         translate([plate_x, -lidar_w / 2 - 0.25, lidar_bottom - 0.25]) cube([5, lidar_w + 0.5, lidar_h + 0.5]);
         for (t = [[-lidar_hole_y, lidar_side_hole_z], [lidar_hole_y, lidar_side_hole_z], [0, lidar_top_hole_z]])

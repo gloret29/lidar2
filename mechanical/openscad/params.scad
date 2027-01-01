@@ -22,6 +22,7 @@ nema_len = 38;
 nema_pitch = 31;
 nema_boss_d = 22;
 nema_shaft_d = 5;
+nema_meplat = 2.0;    // du centre au méplat : 4,5 - 2,5 (fiche moteur), sur les 20 mm du bout
 nema_shaft_l = 24;   // depuis la face avant : 23,5 réels, 0,5 de marge
 
 // ------------------------------------------------------------
