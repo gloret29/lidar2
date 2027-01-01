@@ -14,6 +14,7 @@ enum class ScanState : uint8_t {
     Homing,
     Spinup,
     Scanning,
+    Returning,
     Done,
     Fault,
 };
@@ -26,11 +27,22 @@ void scannerApplySettings(const ScanSettings& s);
 /// Efface un défaut. Le moteur reste coupé jusqu'à scannerHome().
 void scannerClearFault();
 
-/// Au repos : coupe le moteur si le TMC2209 a perdu le 12 V ou ses réglages.
+/// Au repos : coupe le moteur après MOTOR_IDLE_OFF_S, ou si le TMC2209 a perdu
+/// le 12 V ou ses réglages.
 void scannerIdleWatch();
 
 /// Prise de référence sur le fin de course. abort_fn() true => abandon.
 bool scannerHome(bool (*abort_fn)() = nullptr);
+
+/// Ramène la tête au départ puis coupe le moteur. Abandon : moteur coupé sur place.
+void scannerReturn(bool (*abort_fn)() = nullptr);
+
+/// Coupe le moteur sans signaler de défaut ; la référence sera à refaire.
+void scannerRelease();
+
+/// Dernier défaut, affiché sur la page web. Effacé par scannerClearFault().
+void scannerSetError(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+String scannerError();
 
 /// Tension d'alimentation moteur mesurée sur la carte.
 float scannerVinVolts();

@@ -15,7 +15,7 @@ Sept sections, un seul écran :
 
 | Section | Rôle |
 |---|---|
-| **Commande** | Lancer, arrêter, rehomer, arrêt d'urgence, **redémarrer** |
+| **Commande** | Lancer, arrêter, rehomer, arrêt d'urgence, **redémarrer** ; avancement, temps restant, cause du dernier défaut ; qualité |
 | **Matériel** | État opérationnel Wi‑Fi, LiDAR, entraînement (TMC2209 + moteur), MPU6050 |
 | **MPU6050** | Vecteur gravité live, \|g\|, tangage/roulis, réf. scan, dérive, choc |
 | **Diagnostics** | État, ψ, fréquence LiDAR, CRC, file, RSSI |
@@ -27,6 +27,24 @@ Le balayage **ne démarre plus tout seul** au boot. Après connexion Wi‑Fi, le
 scanner reste au repos jusqu'à un clic sur « Lancer le scan » — ou jusqu'à
 l'équivalent API. C'est volontaire : sur le terrain on repositionne, on
 relance, on ne coupe pas l'alimentation entre deux prises de vue.
+
+### Qualité
+
+| Bouton | Vitesse | Durée pour 180° | Points |
+|---|---|---|---|
+| Rapide | 4 °/s | 45 s | 225 000 |
+| Normal | 2 °/s | 1 min 30 | 450 000 |
+| Fin | 1 °/s | 3 min | 900 000 |
+
+Le choix est enregistré : il remplace la vitesse de la section Réglages.
+
+### Contrôle du LiDAR et moteur
+
+Le scan est refusé, avec la raison affichée, si le LiDAR est muet, s'écarte de plus de
+30 % de sa fréquence de consigne ou envoie plus de 10 % de trames abîmées.
+
+Après un scan complet, la tête revient au départ (18 s environ) puis le moteur est
+coupé. Après « Arrêter », il est coupé sur place. Il l'est aussi après 30 s au repos.
 
 ## API
 
@@ -57,8 +75,11 @@ curl -u admin:lidar-ota http://lidar-scanner.local/api/status
 
 | Champ | Signification |
 |---|---|
-| `state` | `idle`, `homing`, `scanning`, … |
-| `scan_busy` | `true` pendant homing / balayage |
+| `state` | `idle`, `homing`, `scanning`, `returning`, … |
+| `scan_busy` | `true` de la mise à niveau au retour de la tête |
+| `progress_pct`, `remaining_s` | Avancement du balayage (-1 hors balayage), secondes restantes |
+| `error` | Cause du dernier défaut, vide sinon |
+| `packets_resent`, `points_lost` | Paquets renvoyés, points perdus dans le scanner |
 | `hw_wifi_ok`, `rssi`, `ip` | Connexion Wi‑Fi |
 | `hw_lidar_ok`, `hw_lidar_warn`, `hw_lidar_crc_pct` | Trames UART + qualité CRC |
 | `hw_tmc_ok`, `hw_tmc_version` | Driver TMC2209 sur UART (GPIO 7/15) |
@@ -116,8 +137,9 @@ Ce qui **n'y figure pas**, volontairement :
 |---|---|
 | CRC % | < ~95 % → câblage UART, débit, ou alimentation LiDAR |
 | Fréquence mesurée | Doit coller à la consigne ±0,3 Hz |
-| File | Monte sans redescendre → Wi‑Fi saturé ou hôte absent |
-| RSSI | < −75 dBm → risque de pertes UDP |
+| File | Monte sans redescendre → scanner surchargé |
+| Paquets renvoyés | Nombreux → Wi‑Fi faible, mais rien n'est perdu |
+| RSSI | < −75 dBm → risque de coupures |
 
 ## Sécurité
 

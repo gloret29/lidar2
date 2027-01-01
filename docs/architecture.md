@@ -47,14 +47,15 @@ une erreur de conception s'était glissée initialement (voir
 |---|---|---|---|
 | `lidar_task` | 1 | 5 | Lecture UART, décodage des trames LD19, mise en file |
 | `motion_task` | 1 | 4 | Nivellement IMU (10 s), homing sur fin de course, profil de balayage |
-| `network_task` | 0 | 3 | Agrégation en datagrammes, émission UDP |
+| `network_task` | 0 | 3 | Agrégation en datagrammes, émission UDP, renvoi des paquets perdus |
 | `ota_task` / `web_task` | 0 | 2 | Panneau web + OTA firmware **et** LittleFS ([web.md](web.md), [ota.md](ota.md)) |
 | `loop()` | 0 | 1 | Télémétrie sur le port série |
 
 La file entre `lidar_task` et `network_task` compte 2 048 entrées, soit environ
 410 ms de marge à 5 000 pts/s. En cas de saturation, `lidar_task` **abandonne
 le point** plutôt que de bloquer : perdre un point est sans conséquence, perdre
-la synchronisation de l'UART corromprait toute une salve de trames.
+la synchronisation de l'UART corromprait toute une salve de trames. Les points
+ainsi abandonnés sont comptés et annoncés en fin de scan.
 
 ### Synchronisation des angles
 
@@ -70,7 +71,7 @@ si l'on décide un jour d'accélérer le balayage.
 
 | Port | Protocole | Rôle |
 |---|---|---|
-| 9000 | UDP, sortant | Flux de points vers la station hôte |
+| 9000 | UDP | Flux de points vers la station hôte, demandes de renvoi en retour |
 | 3232 | TCP | Mise à jour ArduinoOTA / espota |
 | 80 | TCP | Page de commande, `/info`, OTA web (`/update`, `/updatefs`) |
 
@@ -120,14 +121,36 @@ WiFiManager ([wifi.md](wifi.md)). Tout est en little-endian.
 | 1 | `SCAN_END` | Balayage terminé |
 | 2 | `LEVEL_VALID` | Nivellement IMU réussi |
 | 3 | `SHOCK_DETECTED` | Le trépied a bougé : scan suspect |
+| 8-15 | — | Numéro du scan, 1 à 255 (0 avant le firmware 0.7.0) |
+
+La séquence repart de 0 à chaque scan numéroté. Le paquet de fin est sans point et
+porte un `uint32` : les points perdus dans le scanner lui-même.
 
 120 points par datagramme, soit 992 octets — sous la MTU, donc jamais de
 fragmentation IP.
 
-Le numéro de séquence permet à l'hôte de chiffrer les pertes. UDP est retenu
-sciemment : sur un nuage de plusieurs centaines de milliers de points, quelques
-pertes sont sans importance, alors que la latence de retransmission de TCP
-perturberait l'affichage temps réel.
+### Renvoi des paquets perdus (firmware 0.7.0)
+
+Le scanner garde en PSRAM ses 7 600 derniers paquets, soit un peu plus de trois
+minutes de balayage. Ils y sont rangés même quand le Wi-Fi est coupé. La station
+repère les trous dans la séquence, les redemande, et attend qu'ils soient comblés
+pour traiter la suite dans l'ordre. Une coupure se rattrape donc dès le retour du Wi-Fi.
+
+La demande part vers l'adresse et le port d'où viennent les points :
+
+| Offset | Type | Champ |
+|---|---|---|
+| 0 | `uint32` | Magic `0x5152444C` (« LDRQ ») |
+| 4 | `uint16` | Numéro du scan |
+| 6 | `uint16` | Nombre de plages, 32 au plus |
+| 8 | 2 × `uint32` par plage | Première séquence, nombre de paquets (0 : toute la suite) |
+
+- Seule l'adresse de la station configurée est servie.
+- La station renonce à un trou après 5 s sans progrès alors que le scanner répond ;
+  les paquets manquants sont alors comptés comme perdus.
+- Code : `firmware/include/replay.h` et `host/src/lidar_host/reliable.py`, testés
+  l'un contre l'autre par `host/tests/test_reliable.py` (un compilateur C++ est requis).
+- Les anciennes versions restent compatibles, sans renvoi.
 
 ## Station hôte
 
@@ -135,6 +158,7 @@ perturberait l'affichage temps réel.
 host/src/lidar_host/
 ├── protocol.py      décodage v2, vectorisé NumPy
 ├── transform.py     polaire -> cartésien, calibration, nivellement
+├── reliable.py      remise en ordre, demandes de renvoi
 ├── receiver.py      socket UDP, accumulation, export
 ├── visualize.py     affichage temps réel Open3D
 └── postprocess.py   filtrage, recalage ICP, maillage Poisson

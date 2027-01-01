@@ -156,7 +156,7 @@ cd C:\lidar2\host
 6. La réception s'arrête seule et enregistre le fichier.
 
 **Ce qu'il faut vérifier**
-- Le nombre de points : environ 450 000, avec peu de paquets perdus.
+- Le nombre de points : environ 450 000, sans paquet perdu.
 - Un objet placé à droite d'une porte est bien **à droite** dans le nuage. Sinon, le
   nuage est en miroir : voir la [calibration](calibration.md#2-bis-nuage-en-miroir).
 - Le sol est horizontal et les murs sont plats.
@@ -196,7 +196,7 @@ firmware**. Le « filesystem » n'est pas nécessaire. Détails : [ota.md](ota.m
 | `LiDAR-Scanner-Setup` n'apparaît pas | appuyer sur RST, attendre 30 s ; sinon recommencer la partie 3 |
 | La page ne s'ouvre pas | utiliser l'adresse IP ; vérifier que le PC est sur le même réseau |
 | 0 point reçu | adresse dans **Station de réception**, pare-feu, réseau Windows en « privé » |
-| Beaucoup de paquets perdus | se rapprocher de la box |
+| Des paquets perdus | le Wi-Fi a été coupé plus d'une minute : se rapprocher de la box |
 | LiDAR « Ko » | câble, 5 V sur la borne, fil blanc sur TX |
 | « TMC2209 absent » | 12 V branché ? module bien enfoncé ? |
 | Le scan s'arrête avec « tension moteur insuffisante » dans le journal | bloc 12 V trop faible ou débranché |

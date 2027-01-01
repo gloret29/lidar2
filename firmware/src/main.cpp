@@ -10,7 +10,7 @@
  *
  * Tâches :
  *   lidar_task    cœur 1  UART LD19 -> file de points
- *   network_task  cœur 0  agrégation -> datagrammes UDP
+ *   network_task  cœur 0  agrégation -> datagrammes UDP, renvoi des paquets perdus
  *   motion_task   cœur 1  commandes start/stop/rehome/estop
  *   web_task      cœur 0  panneau web + OTA (voir ota.cpp)
  */
@@ -28,6 +28,7 @@
 #include "imu.h"
 #include "ota.h"
 #include "protocol.h"
+#include "replay.h"
 #include "scanner.h"
 #include "settings.h"
 #include "status.h"
@@ -44,10 +45,21 @@ QueueHandle_t point_queue = nullptr;
 TaskHandle_t lidar_task_handle = nullptr;
 TaskHandle_t network_task_handle = nullptr;
 
+// Propriété de la tâche réseau.
 uint32_t packet_sequence = 0;
+uint16_t scan_id = 0;
+uint32_t packets_sent = 0;
+uint32_t packets_resent = 0;
+PacketStore store;
+ReplayQueue replay;
+
+// Levé par la tâche moteur : la séquence repart de 0 sous un nouveau numéro.
+std::atomic<bool> new_scan{false};
+std::atomic<uint32_t> points_lost{0};
 volatile bool level_to_send = false;
 float level_vec[3] = {0.0f, 0.0f, 0.0f};
 volatile uint16_t lidar_speed_dhz = 0;
+volatile uint32_t lidar_last_ms = 0;  // dernière trame valide
 // Écrit par la tâche moteur (cœur 1), lu et effacé par le réseau (cœur 0).
 std::atomic<uint16_t> pending_flags{0};
 
@@ -97,6 +109,7 @@ void lidarTask(void*) {
             if (!g_parser.feed(static_cast<uint8_t>(Serial1.read()), frame)) continue;
 
             lidar_speed_dhz = static_cast<uint16_t>(frame.speed_dps / 36);
+            lidar_last_ms = millis();
             statusSetLidarStats(g_parser.framesOk(), g_parser.framesBad(),
                                 lidar_speed_dhz);
             ld19SpeedControl(frame.speed_dps / 360.0f);
@@ -117,7 +130,7 @@ void lidarTask(void*) {
                 q.pt.dt_us = 0;
                 q.t_us = now;
                 q.psi_mdeg = psi;
-                xQueueSend(point_queue, &q, 0);
+                if (xQueueSend(point_queue, &q, 0) != pdTRUE) statusSetPointsLost(++points_lost);
             }
         }
         statusSetQueueDepth(uxQueueMessagesWaiting(point_queue));
@@ -125,14 +138,23 @@ void lidarTask(void*) {
     }
 }
 
+bool transmit(const uint8_t* data, size_t len) {
+    const uint32_t host = udp_host.load();
+    if (host == 0 || WiFi.status() != WL_CONNECTED) return false;
+    if (!udp.beginPacket(IPAddress(host), UDP_PORT)) return false;
+    udp.write(data, len);
+    return udp.endPacket() == 1;
+}
+
 // Les points sont déjà en place derrière l'en-tête ; `extra` sert aux paquets
-// sans point.
+// sans point. Un paquet non parti (Wi-Fi coupé) reste en mémoire : la station
+// verra le trou dans la séquence et le redemandera.
 void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_start,
                 int32_t psi_end, uint16_t flags, const void* extra, size_t extra_len) {
     PacketHeader h{};
     h.magic = PACKET_MAGIC;
     h.version = PROTOCOL_VERSION;
-    h.flags = flags;
+    h.flags = flags | (scan_id << PKT_SCAN_ID_SHIFT);
     h.sequence = packet_sequence++;
     h.point_count = count;
     h.lidar_speed_dhz = lidar_speed_dhz;
@@ -142,28 +164,58 @@ void sendPacket(uint8_t* buffer, uint16_t count, uint64_t t_start, int32_t psi_s
     memcpy(buffer, &h, sizeof(h));
     if (extra_len) memcpy(buffer + sizeof(h), extra, extra_len);
 
-    const uint32_t host = udp_host.load();
-    if (host == 0) return;
-    udp.beginPacket(IPAddress(host), UDP_PORT);
-    udp.write(buffer, sizeof(h) + count * sizeof(RawPoint) + extra_len);
-    udp.endPacket();
-    statusSetPackets(packet_sequence);
+    const size_t len = sizeof(h) + count * sizeof(RawPoint) + extra_len;
+    store.put(scan_id, h.sequence, buffer, len);
+    if (transmit(buffer, len)) statusSetPackets(++packets_sent);
+}
+
+// Demandes de la station, puis quelques renvois : jamais au point de retarder
+// les points en cours d'acquisition.
+void serveReplay(int burst) {
+    static uint8_t request[sizeof(ReplayRequest) + REPLAY_MAX_RANGES * sizeof(ReplayRange)];
+    for (int i = 0; i < 4; i++) {
+        const int len = udp.parsePacket();
+        if (len <= 0) break;
+        // Seule la station configurée est servie.
+        const bool known = static_cast<uint32_t>(udp.remoteIP()) == udp_host.load();
+        const int n = udp.read(request, sizeof(request));
+        udp.flush();
+        if (known && n > 0) replay.parse(request, n, scan_id, packet_sequence);
+    }
+    uint32_t sequence;
+    while (burst-- > 0 && replay.next(sequence)) {
+        const PacketStore::Slot* s = store.get(scan_id, sequence);
+        if (!s) continue;  // trop ancien : la station finira par y renoncer
+        if (!transmit(s->data, s->len)) {
+            replay.clear();  // réseau saturé ou coupé : elle redemandera
+            return;
+        }
+        statusSetResent(++packets_resent);
+    }
 }
 
 void networkTask(void*) {
     static uint8_t buffer[sizeof(PacketHeader) + POINTS_PER_PACKET * sizeof(RawPoint)];
+    static_assert(sizeof(buffer) <= PacketStore::kMaxPacket, "paquet trop grand pour la réserve");
     QueuedPoint q;
 
     for (;;) {
         uint16_t count = 0;
         uint64_t t_start = 0;
+        int64_t fill_start = 0;
         int32_t psi_start = 0, psi_end = 0;
 
         while (count < POINTS_PER_PACKET) {
-            const TickType_t wait = (count == 0) ? pdMS_TO_TICKS(200) : 0;
+            TickType_t wait = pdMS_TO_TICKS(replay.pending() ? 5 : 50);
+            if (count > 0) {
+                const int64_t left = PACKET_FILL_US - (esp_timer_get_time() - fill_start);
+                if (left <= 0) break;
+                wait = pdMS_TO_TICKS(left / 1000 + 1);
+            }
             if (xQueueReceive(point_queue, &q, wait) != pdTRUE) break;
 
             if (count == 0) {
+                fill_start = esp_timer_get_time();
                 t_start = q.t_us;
                 psi_start = q.psi_mdeg;
             }
@@ -177,7 +229,13 @@ void networkTask(void*) {
             count++;
         }
 
-        if (WiFi.status() != WL_CONNECTED) continue;
+        if (new_scan.exchange(false)) {
+            packet_sequence = 0;
+            scan_id = scan_id >= 255 ? 1 : scan_id + 1;
+            replay.clear();
+            packets_resent = 0;
+            statusSetResent(0);
+        }
 
         // Vecteur gravité du scan : paquet sans point, suivi de 3 floats.
         if (level_to_send) {
@@ -187,14 +245,28 @@ void networkTask(void*) {
             level_to_send = false;
         }
 
-        // La fin de scan ne part qu'une fois la file vidée, au besoin seule.
         uint16_t flags = pending_flags.load();
-        if (uxQueueMessagesWaiting(point_queue) > 0) flags &= ~PKT_FLAG_SCAN_END;
-        if (count == 0 && !(flags & PKT_FLAG_SCAN_END)) continue;
+        if (count > 0) {
+            flags &= ~PKT_FLAG_SCAN_END;
+            sendPacket(buffer, count, t_start, psi_start, psi_end, flags, nullptr, 0);
+            pending_flags &= ~flags;
+        } else if ((flags & PKT_FLAG_SCAN_END) && uxQueueMessagesWaiting(point_queue) == 0) {
+            // La fin ne part qu'une fois la file vidée, seule.
+            const uint32_t lost = points_lost.load();
+            uint8_t end_buf[sizeof(PacketHeader) + sizeof(lost)];
+            sendPacket(end_buf, 0, 0, 0, 0, flags, &lost, sizeof(lost));
+            pending_flags &= ~flags;
+        }
 
-        sendPacket(buffer, count, t_start, psi_start, psi_end, flags, nullptr, 0);
-        pending_flags &= ~flags;
+        serveReplay(count > 0 ? REPLAY_BURST_SCAN : REPLAY_BURST_IDLE);
     }
+}
+
+bool lidarSilent() { return millis() - lidar_last_ms > LIDAR_SILENCE_MS; }
+
+bool lidarSpeedOk() {
+    const float target = settings().lidar_hz;
+    return fabsf(lidar_speed_dhz / 10.0f - target) <= target * LIDAR_SPEED_TOL;
 }
 
 bool runScanSequence() {
@@ -204,6 +276,18 @@ bool runScanSequence() {
     }
 
     scannerClearFault();
+    // Inutile de niveler et de tourner si le capteur ne parle pas.
+    if (lidarSilent()) {
+        scannerSetError("LiDAR muet : vérifier son câble et son alimentation");
+        scannerSetState(ScanState::Fault);
+        return false;
+    }
+
+    // Laisser partir la fin du scan précédent avant de remettre la séquence à 0.
+    for (int i = 0; i < 20 && (pending_flags & PKT_FLAG_SCAN_END); i++) vTaskDelay(pdMS_TO_TICKS(50));
+    points_lost = 0;
+    statusSetPointsLost(0);
+    new_scan = true;
     pending_flags |= PKT_FLAG_SCAN_START;
     imuSetShockFlag(false);
 
@@ -211,7 +295,7 @@ bool runScanSequence() {
     if (imuReady()) {
         scannerSetState(ScanState::Levelling);
         if (!imuMeasureLevel(g_ref, imuAbortRequested)) {
-            Serial.println("[main] nivellement IMU échoué");
+            scannerSetError("mise à niveau interrompue ou scanner instable");
             pending_flags |= PKT_FLAG_SCAN_END;
             scannerSetState(ScanState::Fault);
             return false;
@@ -246,7 +330,9 @@ bool runScanSequence() {
 
     Serial.println("[main] montée en vitesse du LiDAR");
     scannerSetState(ScanState::Spinup);
-    for (int i = 0; i < 30; i++) {
+    bool lidar_ok = false;
+    uint32_t ok0 = g_parser.framesOk(), bad0 = g_parser.framesBad();
+    for (int i = 1; i <= LIDAR_SPINUP_MAX_S * 10 && !lidar_ok; i++) {
         bool estop = false, stop = false;
         pollScanCommands(estop, stop);
         if (estop) {
@@ -261,15 +347,38 @@ bool runScanSequence() {
         }
         if (imuHasLevelRef()) pollScanShock(g_ref);
         vTaskDelay(pdMS_TO_TICKS(100));
+        if (i % 10) continue;
+        // Verdict chaque seconde : vitesse proche de la consigne, 90 % de trames saines.
+        const uint32_t ok = g_parser.framesOk() - ok0, bad = g_parser.framesBad() - bad0;
+        ok0 += ok;
+        bad0 += bad;
+        lidar_ok = i >= LIDAR_SPINUP_MIN_S * 10 && !lidarSilent() && lidarSpeedOk() &&
+                   ok >= bad * 9;
+    }
+    if (!lidar_ok) {
+        if (lidarSilent())
+            scannerSetError("LiDAR muet : vérifier son câble et son alimentation");
+        else if (!lidarSpeedOk())
+            scannerSetError("LiDAR à %.1f Hz au lieu de %.1f : vérifier le fil PWM, ou régler la "
+                            "fréquence sur la valeur mesurée",
+                            lidar_speed_dhz / 10.0f, settings().lidar_hz);
+        else
+            scannerSetError("LiDAR : trop de trames abîmées, vérifier son câble");
+        scannerRelease();
+        pending_flags |= PKT_FLAG_SCAN_END;
+        scannerSetState(ScanState::Fault);
+        return false;
     }
 
     if (!scannerStartSweep()) {
         pending_flags |= PKT_FLAG_SCAN_END;
         return false;
     }
+    bool stopped = false;
     while (scannerState() == ScanState::Scanning) {
         bool estop = false, stop = false;
         pollScanCommands(estop, stop);
+        stopped |= stop;
         if (estop) {
             scannerEmergencyStop();
             pending_flags |= PKT_FLAG_SCAN_END;
@@ -296,6 +405,7 @@ bool runScanSequence() {
             pollScanShock(g_ref);
             bool estop = false, stop = false;
             pollScanCommands(estop, stop);
+            stopped |= stop;
             if (estop) {
                 scannerEmergencyStop();
                 pending_flags |= PKT_FLAG_SCAN_END;
@@ -306,6 +416,12 @@ bool runScanSequence() {
     }
 
     pending_flags |= PKT_FLAG_SCAN_END;
+    // Scan arrêté à la main : la tête ne bouge plus. Sinon retour au départ.
+    // Dans les deux cas le moteur est coupé : il ne chauffe plus les pièces.
+    if (stopped)
+        scannerRelease();
+    else if (scannerState() == ScanState::Done)
+        scannerReturn(imuAbortRequested);
     if (scannerState() == ScanState::Done) scannerSetState(ScanState::Idle);
     Serial.println("[main] scan terminé");
     return true;
@@ -353,6 +469,7 @@ bool otaIsBusy() {
         case ScanState::Homing:
         case ScanState::Spinup:
         case ScanState::Scanning:
+        case ScanState::Returning:
             return true;
         default:
             return false;
@@ -405,7 +522,16 @@ void setup() {
         delay(3000);
         ESP.restart();
     }
+    WiFi.setSleep(false);  // alimenté en permanence : demandes de renvoi reçues sans délai
     udp.begin(UDP_PORT);
+    scan_id = static_cast<uint16_t>(esp_random() % 255 + 1);  // ne pas reprendre celui d'avant
+
+    size_t bytes = REPLAY_BYTES;
+    void* mem = nullptr;
+    while (bytes > 200000 && !(mem = ps_malloc(bytes))) bytes /= 2;
+    store.attach(mem, bytes);
+    Serial.printf("[main] réserve de renvoi : %u paquets\n",
+                  static_cast<unsigned>(store.capacity()));
 
     // Le portail accepte aussi un nom : il est résolu une fois, ici.
     IPAddress host;

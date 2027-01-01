@@ -20,6 +20,10 @@ struct DeviceStatus {
     int8_t rssi;
     uint32_t heap_free;
     uint32_t uptime_s;
+    uint32_t packets_resent;
+    uint32_t points_lost;  // perdus dans le scanner pendant le scan
+    float progress_pct;    // balayage ou retour, -1 sinon
+    float remaining_s;
     bool ota_busy;
     bool scan_busy;
     bool imu_ok;
@@ -47,6 +51,8 @@ struct DeviceStatus {
 void statusSetLidarStats(uint32_t ok, uint32_t bad, uint16_t speed_dhz);
 void statusSetQueueDepth(uint32_t depth);
 void statusSetPackets(uint32_t n);
+void statusSetResent(uint32_t n);
+void statusSetPointsLost(uint32_t n);
 DeviceStatus statusSnapshot();
 
 const char* scanStateName(ScanState s);

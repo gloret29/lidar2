@@ -12,6 +12,7 @@ import open3d as o3d
 from lidar_host import FLAG_SCAN_END, FLAG_SCAN_START
 from lidar_host.protocol import parse_packet
 from lidar_host.receiver import CloudAccumulator
+from lidar_host.reliable import Reassembler
 from lidar_host.transform import Calibration
 
 BASE = Path(os.environ.get("LIDAR_BASE", "/var/lib/lidar2"))
@@ -22,6 +23,7 @@ UDP_PORT = int(os.environ.get("LIDAR_UDP", "9000"))
 HTTP_PORT = int(os.environ.get("LIDAR_HTTP", "80"))
 SCANNER = os.environ.get("LIDAR_SCANNER", "")   # adresse proposée pour l'envoi du firmware
 SILENCE_S = 15        # sans paquet : scan considéré comme interrompu
+SILENCE_REPRISE_S = 60  # idem si le scanner sait renvoyer : il garde tout pendant une coupure Wi-Fi
 MIN_POINTS = 1000
 DEPOT = BASE / "depot"                 # copie du dépôt GitHub
 FIRMWARE = BASE / "firmware"           # dernier firmware compilé
@@ -40,6 +42,9 @@ class Recepteur:
         self.acc = CloudAccumulator(Calibration.load(CALIB))
         self.dernier = 0.0
         self.source = None
+        self.flux = Reassembler()
+        self.scan_id = 0
+        self.adresse = None
         self.message = ""
 
     def nouveau(self):
@@ -69,6 +74,7 @@ class Recepteur:
             if acc.shock: notes.append("choc détecté, scan suspect")
             if acc.calib.g_scan is None: notes.append("inclinaison non mesurée")
             if acc.dropped: notes.append(f"{acc.dropped} paquets perdus")
+            if acc.points_lost: notes.append(f"{acc.points_lost} points perdus dans le scanner")
             (dossier / f"{nom}.json").write_text(json.dumps({"points": len(pts), "notes": notes}))
             self.message = f"{nom} enregistré{f' dans {dossier.name}' if dossier != SCANS else ''} : {len(pts)} points"
             print(self.message, notes, flush=True)
@@ -77,27 +83,46 @@ class Recepteur:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22)
         s.bind(("", UDP_PORT))
-        s.settimeout(1)
+        s.settimeout(0.1)
         while True:
+            a = None
             try:
                 d, a = s.recvfrom(65535)
             except socket.timeout:
-                if len(self.acc) and time.time() - self.dernier > SILENCE_S:
-                    self.clore(False)
-                continue
+                d = b""
+            t = time.monotonic()
             try:
-                p = parse_packet(d)
-                if p is None:
-                    continue
-                self.dernier, self.source = time.time(), a[0]
-                # Un nouveau scan commence alors que le précédent n'a pas été clos.
-                if len(self.acc) and (p.gravity is not None or p.flags & FLAG_SCAN_START):
-                    self.clore(False)
-                self.acc.add_datagram(d)
-                if p.flags & FLAG_SCAN_END:
-                    self.clore(True)
+                if d and parse_packet(d) is not None:
+                    self.dernier, self.source, self.adresse = time.time(), a[0], a
+                prets = self.flux.feed(d, t) if d else []
+                tardifs, demande = self.flux.tick(t)
+                for p in prets + tardifs:
+                    self.traiter(p)
+                if demande and self.adresse:
+                    s.sendto(demande, self.adresse)
+                patience = SILENCE_REPRISE_S if self.flux.active else SILENCE_S
+                if len(self.acc) and time.time() - self.dernier > patience:
+                    for p in self.flux.flush():
+                        self.traiter(p)
+                    if len(self.acc):
+                        self.clore(False)
+            except OSError:
+                pass             # réseau coupé : nouvelle demande au prochain tour
             except Exception as e:
                 print("paquet ignoré :", e, flush=True)
+
+    def traiter(self, d):
+        p = parse_packet(d)
+        if p is None:
+            return
+        # Un nouveau scan commence alors que le précédent n'a pas été clos.
+        nouveau = p.scan_id != self.scan_id or p.gravity is not None or p.flags & FLAG_SCAN_START
+        if len(self.acc) and nouveau:
+            self.clore(False)
+        self.scan_id = p.scan_id
+        self.acc.add_datagram(d)
+        if p.flags & FLAG_SCAN_END:
+            self.clore(True)
 
 
 rec = Recepteur()

@@ -2,6 +2,7 @@
 
 #include <WiFi.h>
 
+#include "config.h"
 #include "imu.h"
 #include "ota.h"
 #include "settings.h"
@@ -13,6 +14,8 @@ volatile uint32_t g_frames_bad = 0;
 volatile uint16_t g_speed_dhz = 0;
 volatile uint32_t g_queue = 0;
 volatile uint32_t g_packets = 0;
+volatile uint32_t g_resent = 0;
+volatile uint32_t g_points_lost = 0;
 
 void fillHardwareHealth(DeviceStatus& d) {
     d.wifi_ok = WiFi.status() == WL_CONNECTED;
@@ -84,6 +87,10 @@ void statusSetQueueDepth(uint32_t depth) { g_queue = depth; }
 
 void statusSetPackets(uint32_t n) { g_packets = n; }
 
+void statusSetResent(uint32_t n) { g_resent = n; }
+
+void statusSetPointsLost(uint32_t n) { g_points_lost = n; }
+
 const char* scanStateName(ScanState s) {
     switch (s) {
         case ScanState::Idle:
@@ -96,6 +103,8 @@ const char* scanStateName(ScanState s) {
             return "spinup";
         case ScanState::Scanning:
             return "scanning";
+        case ScanState::Returning:
+            return "returning";
         case ScanState::Done:
             return "done";
         case ScanState::Fault:
@@ -119,7 +128,18 @@ DeviceStatus statusSnapshot() {
     d.uptime_s = millis() / 1000;
     d.ota_busy = otaInProgress();
     d.scan_busy = (d.state == ScanState::Levelling || d.state == ScanState::Homing ||
-                   d.state == ScanState::Spinup || d.state == ScanState::Scanning);
+                   d.state == ScanState::Spinup || d.state == ScanState::Scanning ||
+                   d.state == ScanState::Returning);
+    d.packets_resent = g_resent;
+    d.points_lost = g_points_lost;
+    d.progress_pct = -1.0f;
+    const ScanSettings& s = settings();
+    if (d.state == ScanState::Scanning) {
+        d.progress_pct = constrain(100.0f * d.psi_deg / s.scan_end_deg, 0.0f, 100.0f);
+        d.remaining_s = max(0.0f, s.scan_end_deg - d.psi_deg) / s.scan_speed_deg_s;
+    } else if (d.state == ScanState::Returning) {
+        d.remaining_s = max(0.0f, d.psi_deg) / RETURN_SPEED_DEG_S;
+    }
     fillHardwareHealth(d);
     return d;
 }

@@ -3,6 +3,7 @@
 #include <TMCStepper.h>
 #include <esp_timer.h>
 #include <freertos/semphr.h>
+#include <stdarg.h>
 
 #include "config.h"
 
@@ -16,6 +17,9 @@ volatile ScanState state = ScanState::Idle;
 volatile bool stop_requested = false;
 
 int32_t target_steps = 0;
+char last_error[160] = "";
+portMUX_TYPE error_mux = portMUX_INITIALIZER_UNLOCKED;
+
 uint32_t step_interval_us = 0;
 uint64_t next_step_us = 0;
 
@@ -83,6 +87,23 @@ uint32_t intervalFor(float deg_per_s) {
     return static_cast<uint32_t>(1e6f / steps_per_s);
 }
 
+// Un pas cadencé ; false si l'arrêt a été demandé ou l'alimentation perdue.
+bool timedStep(uint32_t interval, bool (*abort_fn)()) {
+    if (supplyLost()) {
+        scannerSetError("alimentation 12 V du moteur perdue");
+        scannerEmergencyStop();
+        return false;
+    }
+    if (stop_requested || (abort_fn && abort_fn())) return false;
+    pulse();
+    // Attente passive, puis fin précise : le cœur reste disponible.
+    const int64_t fin = esp_timer_get_time() + interval;
+    while (fin - esp_timer_get_time() > 2000) vTaskDelay(1);
+    const int64_t reste = fin - esp_timer_get_time();
+    if (reste > 0) delayMicroseconds(static_cast<uint32_t>(reste));
+    return true;
+}
+
 }  // namespace
 
 void scannerInit() {
@@ -109,17 +130,71 @@ void scannerApplySettings(const ScanSettings& s) {
     setCurrent(i_scan_ma);
 }
 
+void scannerSetError(const char* fmt, ...) {
+    char text[sizeof(last_error)];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(text, sizeof(text), fmt, args);
+    va_end(args);
+    portENTER_CRITICAL(&error_mux);
+    memcpy(last_error, text, sizeof(last_error));
+    portEXIT_CRITICAL(&error_mux);
+    Serial.printf("[scanner] DÉFAUT : %s\n", text);
+}
+
+String scannerError() {
+    char text[sizeof(last_error)];
+    portENTER_CRITICAL(&error_mux);
+    memcpy(text, last_error, sizeof(text));
+    portEXIT_CRITICAL(&error_mux);
+    return String(text);
+}
+
 void scannerClearFault() {
+    portENTER_CRITICAL(&error_mux);
+    last_error[0] = '\0';
+    portEXIT_CRITICAL(&error_mux);
     if (state == ScanState::Fault) state = ScanState::Idle;
 }
 
+void scannerRelease() {
+    digitalWrite(EN_PIN, HIGH);
+    homed_ok = false;
+}
+
+void scannerReturn(bool (*abort_fn)()) {
+    stop_requested = false;
+    state = ScanState::Returning;
+    Serial.println("[scanner] retour au départ");
+    digitalWrite(DIR_PIN, LOW);
+    delay(50);
+    const uint32_t interval = intervalFor(RETURN_SPEED_DEG_S);
+    // La butée arrête aussi le retour, au cas où des pas auraient été perdus.
+    while (position_steps > 0 && !endstopActive()) {
+        if (!timedStep(interval, abort_fn)) break;
+        position_steps--;
+    }
+    scannerRelease();
+    if (state == ScanState::Returning) state = ScanState::Idle;
+}
+
 void scannerIdleWatch() {
-    if (!scannerMotorEnabled()) return;
+    static uint32_t idle_since = 0;
+    if (!scannerMotorEnabled()) {
+        idle_since = 0;
+        return;
+    }
+    if (idle_since == 0) idle_since = millis() | 1;
+    if (millis() - idle_since > MOTOR_IDLE_OFF_S * 1000UL) {
+        idle_since = 0;
+        scannerRelease();
+        Serial.println("[scanner] moteur coupé au repos");
+        return;
+    }
     if (scannerVinVolts() >= VIN_MIN_V && driverConfigured()) return;
     delay(5);  // une mesure ou une trame perturbée ne suffit pas
     if (scannerVinVolts() >= VIN_MIN_V && driverConfigured()) return;
-    digitalWrite(EN_PIN, HIGH);
-    homed_ok = false;
+    scannerRelease();
     Serial.println("[scanner] 12 V coupé au repos : moteur désactivé, référence à refaire");
 }
 
@@ -136,7 +211,7 @@ bool scannerHome(bool (*abort_fn)()) {
         digitalWrite(EN_PIN, HIGH);
         setCurrent(i_scan_ma);
         state = ScanState::Fault;
-        Serial.printf("[scanner] ÉCHEC du homing : %s\n", why);
+        scannerSetError("prise de référence impossible : %s", why);
         return false;
     };
 
@@ -147,22 +222,7 @@ bool scannerHome(bool (*abort_fn)()) {
     digitalWrite(EN_PIN, LOW);
 
     const uint32_t interval = intervalFor(HOMING_SPEED_DEG_S);
-    // Un pas ; false si l'arrêt a été demandé ou l'alimentation perdue.
-    auto step = [&]() {
-        if (supplyLost()) {
-            Serial.println("[scanner] alimentation moteur perdue");
-            scannerEmergencyStop();
-            return false;
-        }
-        if (stop_requested || (abort_fn && abort_fn())) return false;
-        pulse();
-        // Attente passive, puis fin précise : le cœur reste disponible.
-        const int64_t fin = esp_timer_get_time() + interval;
-        while (fin - esp_timer_get_time() > 2000) vTaskDelay(1);
-        const int64_t reste = fin - esp_timer_get_time();
-        if (reste > 0) delayMicroseconds(static_cast<uint32_t>(reste));
-        return true;
-    };
+    auto step = [&]() { return timedStep(interval, abort_fn); };
     auto abandon = []() {
         setCurrent(i_scan_ma);
         if (state == ScanState::Homing) state = ScanState::Idle;
@@ -204,7 +264,7 @@ bool scannerHome(bool (*abort_fn)()) {
 
 bool scannerStartSweep() {
     if (scannerVinVolts() < VIN_MIN_V || !driverConfigured()) {
-        Serial.println("[scanner] balayage refusé : le driver a perdu son alimentation, refaire la référence");
+        scannerSetError("balayage refusé : le moteur a perdu son alimentation 12 V");
         scannerEmergencyStop();
         state = ScanState::Fault;
         return false;
@@ -229,7 +289,7 @@ void scannerTick() {
     if (state != ScanState::Scanning) return;
 
     if (supplyLost()) {
-        Serial.println("[scanner] alimentation moteur perdue pendant le balayage");
+        scannerSetError("alimentation 12 V perdue pendant le balayage");
         scannerEmergencyStop();
         return;
     }
@@ -262,7 +322,7 @@ void scannerEmergencyStop() {
     digitalWrite(EN_PIN, HIGH);
     homed_ok = false;
     if (state == ScanState::Scanning || state == ScanState::Homing ||
-        state == ScanState::Spinup)
+        state == ScanState::Spinup || state == ScanState::Returning)
         state = ScanState::Fault;
     Serial.println("[scanner] arrêt d'urgence : moteur désactivé");
 }

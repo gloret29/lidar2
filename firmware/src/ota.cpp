@@ -70,6 +70,7 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
 .pill.busy{background:#3a2f1a;color:var(--warn)}
 .pill.fault{background:#3a1f1f;color:var(--err)}
 .pill.ok{background:#1f2a22;color:var(--ok)}
+button.sel{outline:2px solid var(--acc);background:#1f2a38}
 </style>
 </head>
 <body>
@@ -88,6 +89,18 @@ label.field input{width:110px;padding:7px 8px;border-radius:7px;border:1px solid
     <button class="secondary" id="reboot">Redémarrer</button>
   </div>
   <div class="msg" id="cmdmsg"></div>
+  <div id="prog" hidden style="margin-top:10px">
+    <div id="progtxt" style="font-size:13px;font-variant-numeric:tabular-nums"></div>
+    <div class="bar" style="display:block;margin-top:6px"><i id="progbar"></i></div>
+  </div>
+  <div class="msg err" id="fault"></div>
+  <h2 style="margin:16px 0 8px">Qualité</h2>
+  <div class="row" id="presets">
+    <button class="secondary" data-v="4">Rapide</button>
+    <button class="secondary" data-v="2">Normal</button>
+    <button class="secondary" data-v="1">Fin</button>
+  </div>
+  <div class="msg" id="presetmsg"></div>
 </section>
 <section>
   <h2>Matériel</h2>
@@ -183,7 +196,7 @@ async function api(path,opts){
 }
 function pill(el,state){
   el.textContent=state;
-  el.className='pill'+(state==='scanning'||state==='homing'||state==='spinup'||state==='levelling'?' busy'
+  el.className='pill'+(state==='scanning'||state==='homing'||state==='spinup'||state==='returning'||state==='levelling'?' busy'
     :state==='fault'?' fault':state==='idle'||state==='done'?' ok':'');
 }
 function hwLine(ok,warn,detail,warnLabel){
@@ -229,12 +242,26 @@ function refreshImu(d){
     ?'<span class="pill fault">Oui</span> (> 0,3° vs réf.)'
     :'<span class="pill ok">Non</span>';
 }
+const PHASES={levelling:'Mise à niveau, ne pas toucher le trépied',homing:'Prise de référence',
+  spinup:'Contrôle du LiDAR',scanning:'Scan en cours',returning:'Retour au départ'};
+function duree(s){s=Math.round(s);return s<60?s+' s':Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'}
+function progress(d){
+  const p=PHASES[d.state];
+  $('prog').hidden=!p;
+  $('fault').textContent=d.error?'Défaut : '+d.error:'';
+  if(!p)return;
+  const pct=d.progress_pct;
+  $('progtxt').textContent=p+(pct>=0?' : '+Math.floor(pct)+' %':'')
+    +(d.remaining_s>0?' · encore '+duree(d.remaining_s):'');
+  $('progbar').style.width=Math.max(0,pct)+'%';
+}
 async function refresh(){
   try{
     const d=await api('/api/status');
     $('ver').textContent=d.version;
     $('ip').textContent=d.ip;
     pill($('state'),d.state);
+    progress(d);
     $('hw_wifi').innerHTML=hwLine(d.hw_wifi_ok,false,d.hw_wifi_ok?(d.rssi+' dBm · '+d.ip):'déconnecté');
     const crcTxt=d.hw_lidar_crc_pct<0?'aucune trame':d.hw_lidar_crc_pct.toFixed(1)+' % CRC';
     $('hw_lidar').innerHTML=hwLine(d.hw_lidar_ok,d.hw_lidar_warn,
@@ -256,13 +283,15 @@ async function refresh(){
     const tot=d.frames_ok+d.frames_bad;
     const pct=tot? (100*d.frames_ok/tot).toFixed(1):'—';
     $('crc').textContent=d.frames_ok+' ok / '+d.frames_bad+' mauvais ('+pct+' %)';
-    $('queue').textContent=d.queue_depth+' · '+d.packets_sent+' paquets';
+    $('queue').textContent=d.queue_depth+' · '+d.packets_sent+' paquets, '+d.packets_resent+' renvoyés'
+      +(d.points_lost?' · '+d.points_lost+' points perdus':'');
     $('sg').textContent=d.sg_result<0?'n/d':String(d.sg_result);
     $('net').textContent=d.rssi+' dBm · '+(d.heap_free/1024).toFixed(0)+' ko';
     const busy=d.scan_busy||d.ota_busy;
     $('start').disabled=busy;
     $('rehome').disabled=busy;
     $('reboot').disabled=busy;
+    document.querySelectorAll('#presets button').forEach(b=>b.disabled=busy);
     $('flash').disabled=busy||!$('file').files[0];
     $('flashfs').disabled=busy||!$('filefs').files[0];
     if(d.ota_busy){setMsg('otamsg','Écriture en flash…','warn');setMsg('otamsgfs','Écriture en flash…','warn')}
@@ -298,13 +327,31 @@ async function loadSettings(){
   form.end_deg.value=s.scan_end_deg;
   form.i_scan.value=s.current_scan_ma;
   form.i_home.value=s.current_homing_ma;
+  showPreset();
 }
+const presets=[...document.querySelectorAll('#presets button')];
+function showPreset(){
+  const v=Number(form.speed.value),fin=Number(form.end_deg.value);
+  presets.forEach(b=>{
+    b.classList.toggle('sel',Number(b.dataset.v)===v);
+    b.title=duree(fin/b.dataset.v);
+  });
+  setMsg('presetmsg',v?'Balayage : '+duree(fin/v)+', environ '+Math.round(fin/v*5)+' 000 points.':'');
+}
+presets.forEach(b=>b.onclick=async()=>{
+  try{
+    await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({speed:b.dataset.v})});
+    await loadSettings();
+  }catch(e){setMsg('presetmsg',e.message,'err')}
+});
 form.onsubmit=async ev=>{
   ev.preventDefault();
   const body=new URLSearchParams(new FormData(form));
   try{
     await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
     setMsg('setmsg','Réglages enregistrés.','ok');
+    loadSettings();
     refresh();
   }catch(e){setMsg('setmsg',e.message,'err')}
 };
@@ -387,11 +434,14 @@ void handleStatus() {
     const DeviceStatus d = statusSnapshot();
     const ScanSettings& s = settings();
 
-    char body[1792];
+    const String error = scannerError();
+    char body[2304];
     snprintf(body, sizeof(body),
              "{\"version\":\"%s\",\"ip\":\"%s\",\"state\":\"%s\","
              "\"psi_deg\":%.3f,\"lidar_hz_meas\":%.2f,\"lidar_hz\":%.2f,"
              "\"frames_ok\":%u,\"frames_bad\":%u,\"queue_depth\":%u,"
+             "\"packets_resent\":%u,\"points_lost\":%u,\"progress_pct\":%.1f,"
+             "\"remaining_s\":%.0f,\"error\":\"%s\","
              "\"packets_sent\":%u,\"sg_result\":%d,\"vin_v\":%.1f,"
              "\"rssi\":%d,\"heap_free\":%u,\"uptime_s\":%u,"
              "\"ota_busy\":%s,\"scan_busy\":%s,"
@@ -408,6 +458,9 @@ void handleStatus() {
              static_cast<unsigned>(d.frames_ok),
              static_cast<unsigned>(d.frames_bad),
              static_cast<unsigned>(d.queue_depth),
+             static_cast<unsigned>(d.packets_resent),
+             static_cast<unsigned>(d.points_lost), d.progress_pct, d.remaining_s,
+             error.c_str(),
              static_cast<unsigned>(d.packets_sent), d.sg_result, scannerVinVolts(),
              static_cast<int>(d.rssi), static_cast<unsigned>(d.heap_free),
              static_cast<unsigned>(d.uptime_s), d.ota_busy ? "true" : "false",

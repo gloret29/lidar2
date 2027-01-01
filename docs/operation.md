@@ -101,10 +101,10 @@ Voir [web.md](web.md) pour la commande, les diagnostics et les réglages.
 ```
   1. Nivellement IMU        10 s   moyennage de la gravité
   2. Homing sur fin de course       5 s   zéro d'azimut absolu
-  3. Stabilisation STL-19P   3 s   montée en vitesse
+  3. Contrôle du STL-19P  3-10 s   vitesse et qualité des trames
   4. Balayage 0 → fin °  45-180 s  selon vitesse / amplitude
   5. Contrôle de choc        2 s   relecture de l'IMU
-  6. Vidange des tampons     2 s
+  6. Retour au départ       18 s   puis moteur coupé
 ```
 
 Le scanner ne démarre **pas** tout seul : chaque prise se lance depuis le
@@ -212,7 +212,7 @@ des dizaines de millions de points — pour 15 000 à 50 000 €.
 | Pièce fantôme | Miroir | Le couvrir |
 | Trous sur surfaces sombres | Réflectivité faible | Se rapprocher |
 | Nuage bruité près du sol | Réflexion rasante | Normal, filtrer |
-| Perte de paquets UDP | Wi-Fi saturé | Se rapprocher du point d'accès |
+| Paquets perdus malgré les renvois | Wi-Fi coupé plus d'une minute | Se rapprocher du point d'accès |
 | Le scan s'arrête en cours | Coupure du 12 V | Vérifier le bloc secteur (2 A) et la prise |
 | Balayage bruyant | StealthChop non actif | Vérifier la liaison UART du TMC2209 |
 | Pastille Entraînement Ko | TMC2209 absent ou EN relâché | Câblage UART GPIO 7/15 ; rehomer après estop |

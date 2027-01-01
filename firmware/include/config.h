@@ -5,7 +5,7 @@
 //  Voir docs/wiring.md pour la justification du brochage.
 // ============================================================
 
-#define FIRMWARE_VERSION "0.6.2"
+#define FIRMWARE_VERSION "0.7.0"
 
 // ---- WiFiManager : portail captif, aucun identifiant en dur ----
 #define WIFIMANAGER_AP_NAME "LiDAR-Scanner-Setup"
@@ -37,6 +37,12 @@
 #define UDP_HOST_DEFAULT "192.168.1.100"
 #define UDP_PORT 9000
 #define POINTS_PER_PACKET 120  // 120 x 8 o + 32 o d'en-tête = 992 o < MTU
+#define PACKET_FILL_US 40000   // attente maximale pour remplir un paquet
+// Paquets gardés en PSRAM pour être renvoyés : environ 7 600, soit un peu plus
+// de 3 minutes de balayage à 5 000 points/s.
+#define REPLAY_BYTES (7600u * 1000u)
+#define REPLAY_BURST_SCAN 8    // renvois par tour pendant un balayage
+#define REPLAY_BURST_IDLE 16
 
 // ---- LiDAR LD19 (UART1) ----
 // ATTENTION : ne pas utiliser les GPIO 33-37, occupés par la PSRAM
@@ -90,6 +96,14 @@
 #define HOMING_SPEED_DEG_S 10.0f
 #define HOMING_MAX_DEG 200.0f    // course maximale avant de déclarer un défaut
 #define HOMING_BACKOFF_DEG 2.0f
+#define RETURN_SPEED_DEG_S 10.0f  // retour au départ après un scan
+#define MOTOR_IDLE_OFF_S 30       // moteur coupé après ce temps au repos
+
+// ---- Contrôle du LiDAR avant balayage ----
+#define LIDAR_SILENCE_MS 500      // sans trame valide : capteur absent
+#define LIDAR_SPINUP_MIN_S 3
+#define LIDAR_SPINUP_MAX_S 10
+#define LIDAR_SPEED_TOL 0.3f      // écart admis avec la consigne
 
 // ---- Protocole ----
 #define PACKET_MAGIC 0x4C444152  // "LDAR"

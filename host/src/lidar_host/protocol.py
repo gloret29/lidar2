@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from lidar_host import (FLAG_LEVEL_VALID, HEADER_SIZE, PACKET_MAGIC, POINT_SIZE,
+from lidar_host import (FLAG_LEVEL_VALID, FLAG_SCAN_END, HEADER_SIZE, PACKET_MAGIC, POINT_SIZE,
                         PROTOCOL_VERSION)
 
 _HEADER = struct.Struct("<IHHIHHQii")
@@ -29,6 +29,8 @@ class Packet:
     intensity: np.ndarray   # (N,) uint8
     dt_us: np.ndarray       # (N,) décalage depuis t_start
     gravity: tuple[float, float, float] | None = None  # paquet de nivellement
+    scan_id: int = 0        # 0 : firmware antérieur à 0.7.0
+    points_lost: int = 0    # perdus dans le scanner, annoncés par le paquet de fin
 
     def __len__(self) -> int:
         return int(self.rho_m.shape[0])
@@ -78,6 +80,10 @@ def parse_packet(data: bytes) -> Packet | None:
     if count == 0 and flags & FLAG_LEVEL_VALID and len(data) >= HEADER_SIZE + 12:
         gravity = struct.unpack_from("<3f", data, HEADER_SIZE)
 
+    lost = 0
+    if count == 0 and flags & FLAG_SCAN_END and len(data) >= HEADER_SIZE + 4:
+        lost = struct.unpack_from("<I", data, HEADER_SIZE)[0]
+
     return Packet(
         sequence=sequence,
         flags=flags,
@@ -90,4 +96,6 @@ def parse_packet(data: bytes) -> Packet | None:
         intensity=raw["intensity"].copy(),
         dt_us=raw["dt_us"].astype(np.float64),
         gravity=gravity,
+        scan_id=flags >> 8,
+        points_lost=lost,
     )

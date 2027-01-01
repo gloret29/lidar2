@@ -44,3 +44,8 @@ static_assert(sizeof(RawPoint) == 8, "point de 8 octets attendu");
 #define PKT_FLAG_SCAN_END 0x0002
 #define PKT_FLAG_LEVEL_VALID 0x0004
 #define PKT_FLAG_SHOCK_DETECTED 0x0008
+
+// Octet de poids fort des drapeaux : numéro du scan, de 1 à 255 (0 avant la
+// version 0.7.0). La séquence repart de 0 à chaque scan. Le paquet de fin est
+// sans point et porte un uint32 : points perdus dans le scanner.
+#define PKT_SCAN_ID_SHIFT 8

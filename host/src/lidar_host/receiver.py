@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import socket
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
 
 from lidar_host import FLAG_SCAN_END, FLAG_SHOCK_DETECTED
 from lidar_host.protocol import parse_packet
+from lidar_host.reliable import Reassembler
 from lidar_host.transform import Calibration, polar_to_cartesian, valid_mask
 
 
@@ -25,6 +27,7 @@ class CloudAccumulator:
         self.calib = calib
         self.packets = 0
         self.dropped = 0
+        self.points_lost = 0     # perdus dans le scanner lui-même
         self.shock = False
         self.finished = False
         self._next_seq: int | None = None
@@ -34,6 +37,9 @@ class CloudAccumulator:
         if packet is None:
             return 0
 
+        self.points_lost += packet.points_lost
+        if self._next_seq is None and packet.scan_id:
+            self._next_seq = 0   # la séquence d'un scan numéroté part de 0
         if self._next_seq is not None and packet.sequence != self._next_seq:
             self.dropped += max(0, packet.sequence - self._next_seq)
         self._next_seq = packet.sequence + 1
@@ -80,17 +86,30 @@ def listen(
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
     sock.bind(("", port))
-    sock.settimeout(0.5)
+    sock.settimeout(0.1)
+    flow = Reassembler()
+    source = None
     print(f"[receiver] écoute UDP sur le port {port}")
 
     try:
         while not stop.is_set():
             try:
-                data, _ = sock.recvfrom(65535)
+                data, source = sock.recvfrom(65535)
             except (TimeoutError, socket.timeout):
-                continue
-            accumulator.add_datagram(data)
+                data = b""
+            now = time.monotonic()
+            ready = flow.feed(data, now) if data else []
+            late, request = flow.tick(now)
+            for datagram in ready + late:
+                accumulator.add_datagram(datagram)
+            if request and source:
+                try:
+                    sock.sendto(request, source)
+                except OSError:
+                    pass         # réseau coupé : nouvelle demande plus tard
     finally:
+        for datagram in flow.flush():
+            accumulator.add_datagram(datagram)
         sock.close()
 
 
@@ -134,6 +153,9 @@ def main() -> None:
 
     if acc.shock:
         print("[receiver] ATTENTION : choc détecté, le scan est suspect")
+
+    if acc.points_lost:
+        print(f"[receiver] {acc.points_lost} points perdus dans le scanner")
 
     if acc.calib.g_scan is None:
         print("[receiver] pas de mesure d'inclinaison reçue : nuage non redressé")

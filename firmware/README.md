@@ -73,6 +73,7 @@ firmware/
 ├── include/
 │   ├── config.h        brochage et défauts
 │   ├── protocol.h      datagrammes UDP (v2)
+│   ├── replay.h        réserve et renvoi des paquets perdus
 │   ├── ld19.h          analyseur de trames LiDAR
 │   ├── mpu6050.h       nivellement IMU, détection de choc
 │   ├── scanner.h       axe de lacet
@@ -108,7 +109,7 @@ setup()
 
 motion_task    attend start/stop/rehome/estop (file FreeRTOS)
 lidar_task     UART -> décodage -> file
-network_task   file -> datagrammes UDP
+network_task   file -> datagrammes UDP, renvoi des paquets perdus
 web_task       HTTP + ArduinoOTA.handle()
 ```
 
